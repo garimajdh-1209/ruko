@@ -1,0 +1,7 @@
+services:
+  ruko:
+    build: .
+    image: ruko:latest
+    ports:
+      - "${RUKO_PORT:-8080}:80"
+    restart: unless-stopped
