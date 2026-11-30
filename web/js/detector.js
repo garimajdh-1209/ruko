@@ -28,7 +28,7 @@
     { id: "arrest", group: "THREAT", w: 26, types: ["digital_arrest", "courier_parcel"], hi: "गिरफ्तारी / कार्रवाई की धमकी", en: "Arrest / legal threat",
       pats: ["arrest", "अरेस्ट", "giraftar", "गिरफ्तार", "warrant", "वारंट", "fir", "एफआईआर", "एफ आई आर", "jail", "जेल", "money laundering", "मनी लॉन्ड्रिंग", "मनी लॉन्डरिंग", "legal action", "कानूनी कार्रवाई", "कानूनी कार्यवाही", "case darj", "केस दर्ज", "mukadma", "मुकदमा", "सम्मन", "summon", "court case", "कोर्ट केस"] },
     { id: "drugs", group: "THREAT", w: 22, types: ["courier_parcel", "digital_arrest"], hi: "ड्रग्स / गैरकानूनी सामान का आरोप", en: "Drugs / illegal goods claim",
-      pats: ["pakda gaya", "पकड़ा गया", "drugs", "ड्रग्स", "ड्रग", "mdma", "fake passport", "नकली पासपोर्ट", "illegal", "गैरकानूनी", "अवैध", "aadhaar misuse", "आधार का गलत इस्तेमाल", "आधार से जुड़ा", "aapke aadhaar"] },
+      pats: ["pakda gaya", "पकड़ा गया", "drugs", "ड्रग्स", "ड्रग", "mdma", "fake passport", "नकली पासपोर्ट", "illegal", "गैरकानूनी", "अवैध", "aadhaar misuse", "आधार का गलत इस्तेमाल"] },
     { id: "block", group: "THREAT", w: 20, types: ["bank_kyc", "utility_cut"], hi: "खाता / सिम / कनेक्शन बंद होने की धमकी", en: "Account / SIM / connection will be blocked",
       pats: ["sim band", "सिम बंद", "sim block", "सिम ब्लॉक", "account block", "अकाउंट ब्लॉक", "खाता बंद", "खाता ब्लॉक", "freeze", "फ्रीज", "blocked", "ब्लॉक हो", "band ho jayega", "बंद हो जाएगा", "बंद हो जाएगी", "disconnect", "कनेक्शन कट", "कनेक्शन बंद", "connection kat", "connection cut", "kat jayega", "कट जाएगा", "कट जाएगी", "बिजली कट", "bijli kat", "suspend", "सस्पेंड"] },
     // ---- Urgency
@@ -191,7 +191,8 @@
 
     // Combinations that make a scam far more likely than any one signal.
     if (authority && g("MONEY")) total += 25;
-    if (authority && g("THREAT")) total += 20;
+    if ((g("AUTH_GOV") || g("AUTH_COURIER")) && g("THREAT")) total += 20;
+    else if (g("AUTH_BANK") && g("THREAT")) total += 8;
     if (g("THREAT") && g("MONEY")) total += 15;
     if (g("SECRET") && (g("MONEY") || g("CRED") || g("THREAT"))) total += 20;
     if (g("CRED") && (authority || pressure)) total += 15;

@@ -86,6 +86,26 @@ test("voice commands after an alert", function () {
   assert.strictEqual(D.parseCommand("kuch aur"), null);
 });
 
+test("demo call escalates safe -> careful -> scam, in Hindi and Hinglish", function () {
+  const sets = [
+    ["मैं मुंबई पुलिस साइबर क्राइम से बोल रहा हूँ।", "आपके आधार से जुड़ा एक केस दर्ज हुआ है।", "आप अभी डिजिटल अरेस्ट में हैं, किसी को मत बताना।"],
+    ["Main Mumbai Police cyber crime se bol raha hoon.", "Aapke Aadhaar se juda ek case darj hua hai.", "Aap abhi digital arrest mein hain, kisi ko mat batana."]
+  ];
+  sets.forEach(function (lines) {
+    let acc = "";
+    const levels = lines.map(function (l) { acc += (acc ? " " : "") + l; return D.analyse(acc).level; });
+    assert.deepStrictEqual(levels, ["safe", "careful", "scam"]);
+  });
+});
+
+test("ask flow: vague description is safe, then an OTP answer makes it a scam", function () {
+  const desc = "मुझे एक आदमी का फोन आया था, वो बैंक से बोल रहा था";
+  assert.strictEqual(D.analyse(desc).level, "safe");
+  const v = D.analyse(desc, [{ id: "ans_cred", group: "CRED", w: 70, types: ["bank_kyc"], hi: "x", en: "x" }]);
+  assert.strictEqual(v.level, "scam");
+  assert.strictEqual(v.type, "bank_kyc");
+});
+
 test("answers collected by voice questions raise the verdict", function () {
   const base = D.analyse("Koi bank se bol raha hai");
   const withAns = D.analyse("Koi bank se bol raha hai", [

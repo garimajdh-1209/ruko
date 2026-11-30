@@ -6,7 +6,7 @@
       key: "demoDigital",
       text:
         "Hello, main Mumbai Police cyber crime se Inspector Rathore bol raha hoon. " +
-        "Aapke Aadhaar se ek parcel pakda gaya hai jisme drugs mile hain. " +
+        "Aapke Aadhaar se juda ek case darj hua hai. " +
         "Aapke naam par warrant nikla hai. Aap abhi se digital arrest mein hain. " +
         "Kisi ko mat batana aur video call par rahiye. " +
         "Case band karne ke liye abhi paise transfer kijiye."

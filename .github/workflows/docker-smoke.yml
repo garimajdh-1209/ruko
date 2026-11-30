@@ -1,0 +1,34 @@
+name: Docker smoke test
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  compose-up:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: docker compose up (no .env, no keys)
+        run: |
+          test ! -f .env
+          docker compose up -d --build
+
+      - name: Main screen and assets are served
+        run: |
+          for i in $(seq 1 30); do
+            curl -fsS http://localhost:8080/ -o /tmp/index.html && break
+            sleep 2
+          done
+          grep -q "Ruko" /tmp/index.html
+          curl -fsSI http://localhost:8080/js/app.js | grep -i "content-type: .*javascript"
+          curl -fsSI http://localhost:8080/styles.css | grep -i "content-type: text/css"
+          curl -fsSI http://localhost:8080/ | grep -i "permissions-policy: microphone=(self)"
+
+      - name: Show logs on failure
+        if: failure()
+        run: docker compose logs
+
+      - run: docker compose down

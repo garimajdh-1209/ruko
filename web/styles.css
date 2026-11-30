@@ -36,7 +36,7 @@ a { color: var(--saffron); }
 .top { display: flex; align-items: center; justify-content: space-between; padding: 14px 0 6px; }
 .brand { display: flex; align-items: center; gap: 10px; }
 .logo { font-size: 26px; background: var(--saffron); border-radius: 12px; width: 42px; height: 42px; display: grid; place-items: center; }
-.brand-name { font-size: 24px; font-weight: 800; letter-spacing: .5px; }
+.brand-name { font-size: 24px; font-weight: 800; letter-spacing: .5px; white-space: nowrap; }
 .brand-name small { font-size: 13px; font-weight: 600; color: var(--muted); margin-left: 4px; }
 .lang { display: flex; background: var(--bg2); border: 1px solid var(--line); border-radius: 999px; overflow: hidden; }
 .lang-btn { background: none; border: 0; padding: 8px 14px; color: var(--muted); font-weight: 700; }

@@ -291,6 +291,7 @@
       g.recId = recordEvent(verdict, full, g.recId);
     } else if (verdict.level === "scam" && g.spoken < 2) {
       g.spoken = 2;
+      g.cmdPos = g.finals.length; // only speech after the alert counts as a command
       buzz([300, 120, 300, 120, 300]);
       beep(4);
       openAlert(verdict, { listening: !g.demo && Speech.supported() });
