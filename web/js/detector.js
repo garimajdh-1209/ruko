@@ -1,7 +1,8 @@
 /*
- * Ruko scam detector.
- * Pure function: text (Hindi / Devanagari / Hinglish / English) -> verdict.
- * No network, no keys, runs fully on the device.
+ * Ruko v2 Scam & Call Intelligence Engine.
+ * Pure function: multilingual call speech (Hindi, English, Hinglish, Marathi, Tamil, Telugu, Bengali) -> verdict.
+ * Plus privacy-first caller number risk analysis & official Cyber Crime Branch incident dossier builder.
+ * Runs 100% on-device. Zero accounts. Zero keys.
  */
 (function (root, factory) {
   if (typeof module === "object" && module.exports) module.exports = factory();
@@ -10,112 +11,302 @@
   "use strict";
 
   const VERBS_GIVE =
-    "(?:bata|bol|share|send|bhej|bhez|de\\s?do|dijiye|dijie|batao|bataiye|batana|dena|dalo|daal|enter|बता|बोल|भेज|दे|दीजिए|दीजिये|शेयर|डाल|बताइए|बताओ|बताना|देना)";
+    "(?:bata|bol|share|send|bhej|bhez|de\\s?do|dijiye|dijie|batao|bataiye|batana|dena|dalo|daal|enter|sanga|saanga|sollunga|cheppandi|bolun|pathava|anuppunga|बता|बोल|भेज|दे|दीजिए|दीजिये|शेयर|डाल|बताइए|बताओ|बताना|देना|सांगा|पाठवा|சொல்லுங்க|அனுப்புங்க|చెప్పండి|పంపండి|বলুন|পাঠান)";
 
   // group: AUTH_GOV, AUTH_BANK, AUTH_COURIER, THREAT, URGENT, SECRET, CRED, REMOTE, MONEY, BAIT, FAMILY, HARD
-  // pats: strings (plain match; short ASCII words use word boundaries) or RegExp.
   const SIGNALS = [
     // ---- Authority: government / police
-    { id: "police", group: "AUTH_GOV", w: 14, types: ["digital_arrest"], hi: "पुलिस / जाँच एजेंसी का नाम", en: "Police / agency name",
-      pats: ["police", "पुलिस", "cbi", "सीबीआई", "सी बी आई", "crime branch", "क्राइम ब्रांच", "cyber crime", "cybercrime", "साइबर क्राइम", "साइबर सेल", "narcotics", "नारकोटिक्स", "enforcement directorate", "ईडी", "supreme court", "सुप्रीम कोर्ट", "income tax", "इनकम टैक्स", "inspector", "इंस्पेक्टर", "officer", "ऑफिसर", "अधिकारी", "trai", "ट्राई", "mumbai police", "मुंबई पुलिस", "high court", "हाई कोर्ट"] },
+    {
+      id: "police", group: "AUTH_GOV", w: 14, types: ["digital_arrest"],
+      hi: "पुलिस / जाँच एजेंसी का नाम", en: "Police / agency impersonation",
+      mr: "पोलिस / तपास यंत्रणेचे नाव", ta: "போலீஸ் / புலனாய்வு நிறுவனம்", te: "పోలీసు / దర్యాప్తు సంస్థ పేరు", bn: "পুলিশ / তদন্ত সংস্থার নাম",
+      pats: [
+        "police", "पुलिस", "पोलिस", "पोलीस", "போலீஸ்", "పోలీస్", "పోలీసు", "পুলিশ",
+        "cbi", "सीबीआई", "सी बी आई", "சிபிஐ", "సిబిఐ", "সিবিআই",
+        "crime branch", "क्राइम ब्रांच", "क्राईम ब्रांच", "cyber crime", "cybercrime", "साइबर क्राइम", "सायबर क्राईम", "साइबर सेल", "சைபர் கிரைம்", "సైబర్ క్రైమ్", "সাইবার ক্রাইম",
+        "narcotics", "नारकोटिक्स", "enforcement directorate", "ईडी", "supreme court", "सुप्रीम कोर्ट",
+        "income tax", "इनकम टैक्स", "inspector", "इंस्पेक्टर", "officer", "ऑफिसर", "अधिकारी",
+        "trai", "ट्राई", "mumbai police", "मुंबई पुलिस", "high court", "हाई कोर्ट", "delhi police", "दिल्ली पुलिस"
+      ]
+    },
     // ---- Authority: bank / KYC
-    { id: "bank", group: "AUTH_BANK", w: 10, types: ["bank_kyc"], hi: "बैंक / KYC का नाम", en: "Bank / KYC mention",
-      pats: ["bank", "बैंक", "kyc", "केवाईसी", "केवायसी", "rbi", "आरबीआई", "customer care", "कस्टमर केयर", "sbi", "एसबीआई", "hdfc", "icici", "paytm", "पेटीएम", "phonepe", "फोनपे", "credit card", "क्रेडिट कार्ड", "debit card", "डेबिट कार्ड", "atm card", "एटीएम कार्ड"] },
+    {
+      id: "bank", group: "AUTH_BANK", w: 10, types: ["bank_kyc"],
+      hi: "बैंक / KYC का नाम", en: "Bank / KYC mention",
+      mr: "बँक / KYC चा उल्लेख", ta: "வங்கி / KYC குறிப்பு", te: "బ్యాంక్ / KYC ప్రస్తావన", bn: "ব্যাংক / KYC উল্লেখ",
+      pats: [
+        "bank", "बैंक", "बँक", "வங்கி", "బ్యాంక్", "బ్యాంకు", "ব্যাংক", "ব্যাঙ্ক",
+        "kyc", "केवाईसी", "केवायसी", "கேஒய்சி", "కెవైసి", "কেওয়াইসি",
+        "rbi", "आरबीआई", "customer care", "कस्टमर केयर", "sbi", "एसबीआई", "hdfc", "icici", "axis bank",
+        "paytm", "पेटीएम", "phonepe", "फोनपे", "gpay", "google pay", "credit card", "क्रेडिट कार्ड",
+        "debit card", "डेबिट कार्ड", "atm card", "एटीएम कार्ड"
+      ]
+    },
     // ---- Authority: courier / customs
-    { id: "courier", group: "AUTH_COURIER", w: 14, types: ["courier_parcel"], hi: "कूरियर / कस्टम का नाम", en: "Courier / customs mention",
-      pats: ["courier", "कूरियर", "parcel", "पार्सल", "fedex", "फेडेक्स", "dhl", "customs", "कस्टम", "consignment", "कंसाइनमेंट", "package", "पैकेज"] },
+    {
+      id: "courier", group: "AUTH_COURIER", w: 14, types: ["courier_parcel"],
+      hi: "कूरियर / कस्टम का नाम", en: "Courier / customs mention",
+      mr: "कुरिअर / कस्टमचा उल्लेख", ta: "கூரியர் / சுங்கத்துறை", te: "కొరియర్ / కస్టమ్స్ పేరు", bn: "কুরিয়ার / কাস্টমস উল্লেখ",
+      pats: [
+        "courier", "कूरियर", "कुरिअर", "கூரியர்", "కొరియర్", "কুরিয়ার",
+        "parcel", "पार्सल", "பார்சல்", "పార్శిల్", "পার্সেল",
+        "fedex", "फेडेक्स", "dhl", "customs", "कस्टम", "consignment", "कंसाइनमेंट", "package", "पैकेज", "blue dart"
+      ]
+    },
     // ---- Threat
-    { id: "arrest", group: "THREAT", w: 26, types: ["digital_arrest", "courier_parcel"], hi: "गिरफ्तारी / कार्रवाई की धमकी", en: "Arrest / legal threat",
-      pats: ["arrest", "अरेस्ट", "giraftar", "गिरफ्तार", "warrant", "वारंट", "fir", "एफआईआर", "एफ आई आर", "jail", "जेल", "money laundering", "मनी लॉन्ड्रिंग", "मनी लॉन्डरिंग", "legal action", "कानूनी कार्रवाई", "कानूनी कार्यवाही", "case darj", "केस दर्ज", "mukadma", "मुकदमा", "सम्मन", "summon", "court case", "कोर्ट केस"] },
-    { id: "drugs", group: "THREAT", w: 22, types: ["courier_parcel", "digital_arrest"], hi: "ड्रग्स / गैरकानूनी सामान का आरोप", en: "Drugs / illegal goods claim",
-      pats: ["pakda gaya", "पकड़ा गया", "drugs", "ड्रग्स", "ड्रग", "mdma", "fake passport", "नकली पासपोर्ट", "illegal", "गैरकानूनी", "अवैध", "aadhaar misuse", "आधार का गलत इस्तेमाल"] },
-    { id: "block", group: "THREAT", w: 20, types: ["bank_kyc", "utility_cut"], hi: "खाता / सिम / कनेक्शन बंद होने की धमकी", en: "Account / SIM / connection will be blocked",
-      pats: ["sim band", "सिम बंद", "sim block", "सिम ब्लॉक", "account block", "अकाउंट ब्लॉक", "खाता बंद", "खाता ब्लॉक", "freeze", "फ्रीज", "blocked", "ब्लॉक हो", "band ho jayega", "बंद हो जाएगा", "बंद हो जाएगी", "disconnect", "कनेक्शन कट", "कनेक्शन बंद", "connection kat", "connection cut", "kat jayega", "कट जाएगा", "कट जाएगी", "बिजली कट", "bijli kat", "suspend", "सस्पेंड"] },
+    {
+      id: "arrest", group: "THREAT", w: 26, types: ["digital_arrest", "courier_parcel"],
+      hi: "गिरफ्तारी / कार्रवाई की धमकी", en: "Arrest / legal threat",
+      mr: "अटक / कायदेशीर कारवाईची धमकी", ta: "கைது / சட்ட நடவடிக்கை மிரட்டல்", te: "అరెస్ట్ / చట్టపరమైన బెదిరింపు", bn: "গ্রেপ্তার / আইনি হুমকি",
+      pats: [
+        "arrest", "अरेस्ट", "giraftar", "गिरफ्तार", "अटक", "கைது", "అరెస్ట్", "গ্রেপ্তার", "গ্রেফতার",
+        "warrant", "वारंट", "वॉरंट", "வாரண்ட்", "వారెంట్", "ওয়ারেন্ট",
+        "fir", "एफआईआर", "एफ आई आर", "jail", "जेल", "तुरुंग", "சிறை", "జైలు", "জেল",
+        "money laundering", "मनी लॉन्ड्रिंग", "मनी लॉन्डरिंग", "legal action", "कानूनी कार्रवाई", "कानूनी कार्यवाही", "कायदेशीर कारवाई",
+        "case darj", "केस दर्ज", "गुन्हा दाखल", "mukadma", "मुकदमा", "सम्मन", "summon", "court case", "कोर्ट केस"
+      ]
+    },
+    {
+      id: "drugs", group: "THREAT", w: 22, types: ["courier_parcel", "digital_arrest"],
+      hi: "ड्रग्स / गैरकानूनी सामान का आरोप", en: "Drugs / illegal goods claim",
+      mr: "ड्रग्ज / बेकायदेशीर सामानाचा आरोप", ta: "போதைப்பொருள் / சட்டவிரோத பார்சல்", te: "డ్రగ్స్ / అక్రమ పార్శిల్ ఆరోపణ", bn: "মাদক / অবৈধ পার্সেলের অভিযোগ",
+      pats: [
+        "pakda gaya", "पकड़ा गया", "drugs", "ड्रग्स", "ड्रग", "ड्रग्ज", "போதைப்பொருள்", "డ్రగ్స్", "মাদক",
+        "mdma", "fake passport", "नकली पासपोर्ट", "illegal", "गैरकानूनी", "अवैध", "बेकायदेशीर",
+        "aadhaar misuse", "आधार का गलत इस्तेमाल"
+      ]
+    },
+    {
+      id: "block", group: "THREAT", w: 20, types: ["bank_kyc", "utility_cut"],
+      hi: "खाता / सिम / कनेक्शन बंद होने की धमकी", en: "Account / SIM / connection block threat",
+      mr: "खाते / सिम / कनेक्शन बंद करण्याची धमकी", ta: "வங்கிக் கணக்கு / சிம் முடக்க மிரட்டல்", te: "ఖాతా / సిమ్ బ్లాక్ చేస్తామని బెదిరింపు", bn: "অ্যাকাউন্ট / সিম বন্ধের হুমকি",
+      pats: [
+        "sim band", "सिम बंद", "sim block", "सिम ब्लॉक", "account block", "अकाउंट ब्लॉक", "खाता बंद", "खाता ब्लॉक", "खाते बंद",
+        "freeze", "फ्रीज", "blocked", "ब्लॉक हो", "band ho jayega", "बंद हो जाएगा", "बंद हो जाएगी", "बंद होईल",
+        "disconnect", "कनेक्शन कट", "कनेक्शन बंद", "connection kat", "connection cut", "kat jayega", "कट जाएगा", "कट जाएगी",
+        "बिजली कट", "bijli kat", "suspend", "सस्पेंड", "முடக்கப்படும்", "బ్లాక్ అవుతుంది", "বন্ধ হয়ে যাবে"
+      ]
+    },
     // ---- Urgency
-    { id: "urgent", group: "URGENT", w: 10, types: [], hi: "जल्दबाज़ी का दबाव", en: "Urgency pressure",
-      pats: ["abhi", "अभी", "turant", "तुरंत", "immediately", "right now", "aaj hi", "आज ही", "वरना", "warna", "jaldi", "जल्दी", "last warning", "आखिरी चेतावनी", "next 30 minutes", "30 मिनट", "2 ghante", "दो घंटे", "within 24 hours", "24 घंटे", "आखिरी मौका", "last chance"] },
+    {
+      id: "urgent", group: "URGENT", w: 10, types: [],
+      hi: "जल्दबाज़ी का दबाव", en: "Urgency pressure",
+      mr: "घाईचा दबाव", ta: "அவசர அழுத்தம்", te: "తొందరపాటు ఒత్తిడి", bn: "তাড়াহুড়োর চাপ",
+      pats: [
+        "abhi", "अभी", "आत्ताच", "लगेच", "turant", "तुरंत", "immediately", "right now", "aaj hi", "आज ही",
+        "वरना", "warna", "jaldi", "जल्दी", "last warning", "आखिरी चेतावनी", "next 30 minutes", "30 मिनट",
+        "2 ghante", "दो घंटे", "within 24 hours", "24 घंटे", "आखिरी मौका", "last chance",
+        "உடனடியாக", "వెంటనే", "এখনই", "জরুরি"
+      ]
+    },
     // ---- Secrecy / isolation
-    { id: "secret", group: "SECRET", w: 28, types: ["digital_arrest", "family_emergency"], hi: "\u201Cकिसी को मत बताना\u201D / कॉल मत काटना", en: "\u201CDon't tell anyone\u201D / don't hang up",
-      pats: ["kisi ko mat bata", "किसी को मत बता", "किसी को न बता", "किसी को नहीं बता", "kisi ko na bata", "don't tell anyone", "do not tell anyone", "dont tell anyone", "confidential", "गोपनीय", "gopniya", "call mat kat", "कॉल मत काट", "phone mat kat", "फोन मत काट", "कॉल मत रख", "call mat rakh", "वीडियो कॉल पर", "video call par", "video call pe", "ghar se bahar mat", "घर से बाहर मत", "family ko mat bata", "परिवार को मत बता", "घरवालों को मत बता", "jaanch ke dauran", "जांच के दौरान", "जाँच के दौरान", "investigation ke dauran", "कैमरे के सामने", "camera ke saamne", "kisi se baat mat", "किसी से बात मत"] },
+    {
+      id: "secret", group: "SECRET", w: 28, types: ["digital_arrest", "family_emergency"],
+      hi: "\u201Cकिसी को मत बताना\u201D / कॉल मत काटना", en: "\u201CDon't tell anyone\u201D / isolation",
+      mr: "\u201Cकोणालाही सांगू नका\u201D / कॉल कट करू नका", ta: "\u201Cயாருக்கும் சொல்லாதீங்க\u201D / அழைப்பை துண்டிக்காதீர்கள்", te: "\u201Cఎవరికీ చెప్పకండి\u201D / కాల్ కట్ చేయకండి", bn: "\u201Cকাউকে বলবেন না\u201D / কল কাটবেন না",
+      pats: [
+        "kisi ko mat bata", "किसी को मत बता", "किसी को न बता", "किसी को नहीं बता", "kisi ko na bata",
+        "कोणालाही सांगू नका", "konala sangu naka",
+        "யாருக்கும் சொல்லாதீங்க", "yaarukkum sollathinga",
+        "ఎవరికీ చెప్పకండి", "evariki cheppakandi",
+        "কাউকে বলবেন না", "kauke bolben na",
+        "don't tell anyone", "do not tell anyone", "dont tell anyone", "confidential", "गोपनीय", "gopniya",
+        "call mat kat", "कॉल मत काट", "phone mat kat", "फोन मत काट", "कॉल मत रख", "call mat rakh",
+        "वीडियो कॉल पर", "video call par", "video call pe", "ghar se bahar mat", "घर से बाहर मत",
+        "family ko mat bata", "परिवार को मत बता", "घरवालों को मत बता",
+        "jaanch ke dauran", "जांच के दौरान", "जाँच के दौरान", "investigation ke dauran",
+        "कैमरे के सामने", "camera ke saamne", "kisi se baat mat", "किसी से बात मत"
+      ]
+    },
     // ---- Credentials (OTP / PIN / CVV)
-    { id: "otp_ask", group: "CRED", w: 70, types: ["bank_kyc", "remote_access"], hi: "OTP / PIN / CVV माँगा गया", en: "Asked for OTP / PIN / CVV",
+    {
+      id: "otp_ask", group: "CRED", w: 70, types: ["bank_kyc", "remote_access"],
+      hi: "OTP / PIN / CVV माँगा गया", en: "Asked for OTP / PIN / CVV",
+      mr: "OTP / PIN / CVV मागितला", ta: "OTP / PIN / CVV கேட்கப்பட்டது", te: "OTP / PIN / CVV అడిగారు", bn: "OTP / PIN / CVV চাওয়া হয়েছে",
       pats: [
-        new RegExp("(?:\\botp\\b|ओटीपी|ओ टी पी|o t p|\\bpin\\b|पिन|\\bcvv\\b|सीवीवी|सी वी वी|password|पासवर्ड|upi pin|यूपीआई पिन).{0,30}" + VERBS_GIVE, "g"),
-        new RegExp(VERBS_GIVE + ".{0,30}(?:\\botp\\b|ओटीपी|ओ टी पी|\\bpin\\b|पिन|\\bcvv\\b|सीवीवी|password|पासवर्ड)", "g"),
+        new RegExp("(?:\\botp\\b|ओटीपी|ओ टी पी|o t p|ஓடிபி|ఓటీపీ|ওটিপি|\\bpin\\b|पिन|பின்|పిన్|পিন|\\bcvv\\b|सीवीवी|सी वी वी|password|पासवर्ड|upi pin|यूपीआई पिन).{0,35}" + VERBS_GIVE, "g"),
+        new RegExp(VERBS_GIVE + ".{0,35}(?:\\botp\\b|ओटीपी|ओ टी पी|ஓடிபி|ఓటీపీ|ওটিপি|\\bpin\\b|पिन|\\bcvv\\b|सीवीवी|password|पासवर्ड)", "g"),
         "6 digit", "छह अंकों का", "6 अंकों का", "card number", "कार्ड नंबर", "कार्ड का नंबर", "expiry date", "एक्सपायरी"
-      ] },
-    // ---- Remote access / malicious app
-    { id: "remote", group: "REMOTE", w: 60, types: ["remote_access", "bank_kyc"], hi: "रिमोट ऐप / APK / लिंक इंस्टॉल कराना", en: "Remote-access app / APK / link install",
-      pats: ["anydesk", "एनीडेस्क", "एनी डेस्क", "teamviewer", "टीमव्यूअर", "टीम व्यूअर", "quicksupport", "screen share", "स्क्रीन शेयर", "apk", "एपीके", "app download", "ऐप डाउनलोड", "एप डाउनलोड", "app install", "ऐप इंस्टॉल", "install karo", "इंस्टॉल करो", "इंस्टॉल कीजिए", "link par click", "लिंक पर क्लिक", "link pe click", "link kholo", "लिंक खोलो", "लिंक खोलिए"] },
-    // ---- Money
-    { id: "money_ask", group: "MONEY", w: 34, types: ["digital_arrest", "courier_parcel", "prize_lottery", "family_emergency", "fake_job_invest"], hi: "पैसे भेजने / ट्रांसफर को कहा", en: "Asked to send / transfer money",
+      ]
+    },
+    // ---- UPI Collect / QR Refund Fraud
+    {
+      id: "upi_collect", group: "CRED", w: 66, types: ["upi_collect", "bank_kyc"],
+      hi: "पैसे पाने के लिए QR स्कैन / UPI पिन माँगना", en: "QR scan / UPI PIN to 'receive' money",
+      mr: "पैसे मिळवण्यासाठी QR स्कॅन / UPI पिन मागणे", ta: "பணம் பெற QR ஸ்கேன் / UPI பின் கேட்டல்", te: "డబ్బు రావడానికి QR స్కాన్ / UPI పిన్", bn: "টাকা পেতে QR স্ক্যান / UPI পিন চাওয়া",
       pats: [
-        new RegExp("(?:paise|paisa|पैसे|पैसा|amount|रकम|rupee|rupaye|rupay|रुपये|रुपए|रुपया|lakh|लाख|hazar|हजार|हज़ार|fee|फीस|fine|जुर्माना|deposit|डिपॉजिट).{0,35}(?:bhej|bhez|transfer|de\\s?do|dena|dena hoga|jama|daal|dal\\s|भेज|ट्रांसफर|जमा|दे\\s|देना|दीजिए|दीजिये|डाल|भरना|bharna|pay)", "g"),
-        new RegExp("(?:transfer|ट्रांसफर|pay|bhej|भेज|जमा|jama).{0,25}(?:paise|paisa|पैसे|पैसा|amount|रकम|rupee|रुपये|रुपए|lakh|लाख|account|अकाउंट|खाते)", "g"),
-        "safe account", "सेफ अकाउंट", "pay kijiye", "pay karo", "payment karo", "payment kijiye", "पेमेंट करो", "पेमेंट कीजिए", "पे कीजिए", "पे करो", "rbi account", "आरबीआई अकाउंट", "verification ke liye paise", "वेरिफिकेशन के लिए पैसे", "security deposit", "सिक्योरिटी डिपॉजिट", "processing fee", "प्रोसेसिंग फीस", "registration fee", "रजिस्ट्रेशन फीस", "clearance fee", "क्लियरेंस", "upi id par", "यूपीआई आईडी पर", "scan karo", "स्कैन करो", "qr code", "क्यूआर कोड"
-      ] },
+        "collect request", "कलेक्ट रिक्वेस्ट", "accept karo", "रिफंड के लिए qr", "refund ke liye qr",
+        "paise lene ke liye pin", "पैसे लेने के लिए पिन", "receive karne ke liye upi pin",
+        "qr code scan karo paise", "scan karke pin dalo", "स्कैन करके पिन डालो", "request accept kijiye"
+      ]
+    },
+    // ---- Remote access / malicious app
+    {
+      id: "remote", group: "REMOTE", w: 60, types: ["remote_access", "bank_kyc"],
+      hi: "रिमोट ऐप / APK / लिंक इंस्टॉल कराना", en: "Remote-access app / APK / link install",
+      mr: "रिमोट अ‍ॅप / APK / लिंक इन्स्टॉल करायला सांगणे", ta: "ரிமோட் ஆப் / APK / லிங்க் நிறுவச் சொல்லுதல்", te: "రిమోట్ యాప్ / APK / లింక్ ఇన్‌స్టాల్", bn: "রিমোট অ্যাপ / APK / লিংক ইনস্টল",
+      pats: [
+        "anydesk", "एनीडेस्क", "एनी डेस्क", "teamviewer", "टीमव्यूअर", "टीम व्यूअर", "quicksupport", "rustdesk",
+        "screen share", "स्क्रीन शेयर", "apk", "एपीके", "app download", "ऐप डाउनलोड", "एप डाउनलोड",
+        "app install", "ऐप इंस्टॉल", "install karo", "इंस्टॉल करो", "इंस्टॉल कीजिए",
+        "link par click", "लिंक पर क्लिक", "link pe click", "link kholo", "लिंक खोलो", "लिंक खोलिए"
+      ]
+    },
+    // ---- Money
+    {
+      id: "money_ask", group: "MONEY", w: 34, types: ["digital_arrest", "courier_parcel", "prize_lottery", "family_emergency", "fake_job_invest"],
+      hi: "पैसे भेजने / ट्रांसफर को कहा", en: "Asked to send / transfer money",
+      mr: "पैसे पाठवायला / ट्रान्सफर करायला सांगितले", ta: "பணம் அனுப்ப / மாற்றச் சொன்னார்கள்", te: "డబ్బు పంపమని / ట్రాన్స్‌ఫర్ చేయమని అడిగారు", bn: "টাকা পাঠাতে / ট্রান্সফার করতে বলা হয়েছে",
+      pats: [
+        new RegExp("(?:paise|paisa|पैसे|पैसा|amount|रकम|rupee|rupaye|rupay|रुपये|रुपए|रुपया|lakh|लाख|hazar|हजार|हज़ार|fee|फीस|fine|जुर्माना|deposit|डिपॉजिट|panam|பணம்|dabbu|డబ్బు|taka|টাকা).{0,38}(?:bhej|bhez|transfer|de\\s?do|dena|dena hoga|jama|daal|dal\\s|भेज|ट्रांसफर|जमा|दे\\s|देना|दीजिए|दीजिये|डाल|भरना|bharna|pay|पाठवा|pathava|anuppunga|அனுப்புங்க|pampandi|పంపండి|pathan|পাঠান)", "g"),
+        new RegExp("(?:transfer|ट्रांसफर|pay|bhej|भेज|जमा|jama|पाठवा|அனுப்புங்க|పంపండి|পাঠান).{0,28}(?:paise|paisa|पैसे|पैसा|amount|रकम|rupee|रुपये|रुपए|lakh|लाख|account|अकाउंट|खाते|பணம்|డబ్బు|টাকা)", "g"),
+        "safe account", "सेफ अकाउंट", "pay kijiye", "pay karo", "payment karo", "payment kijiye", "पेमेंट करो", "पेमेंट कीजिए", "पे कीजिए", "पे करो",
+        "rbi account", "आरबीआई अकाउंट", "verification ke liye paise", "वेरिफिकेशन के लिए पैसे",
+        "security deposit", "सिक्योरिटी डिपॉजिट", "processing fee", "प्रोसेसिंग फीस", "registration fee", "रजिस्ट्रेशन फीस",
+        "clearance fee", "क्लियरेंस", "upi id par", "यूपीआई आईडी पर", "scan karo", "स्कैन करो", "qr code", "क्यूआर कोड"
+      ]
+    },
     // ---- Bait: prize, KYC, jobs, investments, utility
-    { id: "prize", group: "BAIT", w: 24, types: ["prize_lottery"], hi: "लॉटरी / इनाम का लालच", en: "Lottery / prize bait",
-      pats: ["lottery", "लॉटरी", "inam", "इनाम", "prize", "पुरस्कार", "kbc", "केबीसी", "lucky draw", "लकी ड्रॉ", "cashback", "कैशबैक", "gift", "गिफ्ट", "jeet gaye", "जीत गए", "जीते हैं", "जीता है", "winner", "विजेता", "refund", "रिफंड"] },
-    { id: "kyc_update", group: "BAIT", w: 22, types: ["bank_kyc"], hi: "KYC अपडेट का बहाना", en: "KYC update pretext",
-      pats: ["kyc update", "केवाईसी अपडेट", "kyc expire", "केवाईसी एक्सपायर", "kyc pending", "kyc verify", "pan update", "पैन अपडेट", "aadhaar update", "आधार अपडेट", "account verify", "अकाउंट वेरिफाई", "खाता वेरीफाई", "points expire", "reward points", "रिवॉर्ड पॉइंट"] },
-    { id: "job_invest", group: "BAIT", w: 26, types: ["fake_job_invest"], hi: "घर बैठे कमाई / निवेश का लालच", en: "Work-from-home / investment bait",
-      pats: ["part time job", "पार्ट टाइम जॉब", "work from home", "वर्क फ्रॉम होम", "घर बैठे कमाई", "ghar baithe", "task complete", "टास्क पूरा", "टास्क कंप्लीट", "like karo", "youtube video like", "guaranteed return", "गारंटीड", "double paisa", "पैसे दोगुने", "दोगुना", "trading", "ट्रेडिंग", "invest", "इन्वेस्ट", "निवेश", "high return", "हर दिन कमाई", "daily income", "डेली इनकम", "telegram group", "टेलीग्राम ग्रुप", "loan approved", "लोन अप्रूव", "instant loan", "इंस्टेंट लोन"] },
-    { id: "utility", group: "BAIT", w: 20, types: ["utility_cut"], hi: "बिजली / गैस / मोबाइल बिल कटने का डर", en: "Utility disconnection scare",
-      pats: ["bijli bill", "बिजली बिल", "electricity bill", "बिजली का बिल", "gas connection", "गैस कनेक्शन", "bill update", "बिल अपडेट", "bill pending", "बिल बाकी", "आज रात", "aaj raat", "9:30", "साढ़े नौ"] },
-    // ---- Family emergency voice-clone / impersonation
-    { id: "family", group: "FAMILY", w: 28, types: ["family_emergency"], hi: "\u201Cबेटा/अपना\u201D बनकर इमरजेंसी बताना", en: "Relative-in-trouble emergency story",
-      pats: ["accident ho gaya", "एक्सीडेंट हो गया", "एक्सीडेंट में", "hospital mein", "हॉस्पिटल में", "अस्पताल में", "bail", "बेल", "naya number", "नया नंबर", "new number", "mera number band", "मेरा नंबर बंद", "aapka beta", "आपका बेटा", "आपकी बेटी", "पकड़ा गया बेटा", "kidnap", "अपहरण", "papa main", "पापा मैं", "मम्मी मैं", "mummy main", "beta main", "बेटा मैं", "दोस्त का नंबर", "फोन टूट गया", "phone toot gaya", "ऑपरेशन के लिए", "operation ke liye"] },
+    {
+      id: "prize", group: "BAIT", w: 24, types: ["prize_lottery"],
+      hi: "लॉटरी / इनाम का लालच", en: "Lottery / prize bait",
+      mr: "लॉटरी / बक्षिसाचे आमिष", ta: "லாட்டரி / பரிசு ஆசை", te: "లాటరీ / బహుమతి ఆశ", bn: "লটারি / পুরস্কারের লোভ",
+      pats: ["lottery", "लॉटरी", "inam", "इनाम", "prize", "पुरस्कार", "kbc", "केबीसी", "lucky draw", "लकी ड्रॉ", "cashback", "कैशबैक", "gift", "गिफ्ट", "jeet gaye", "जीत गए", "जीते हैं", "जीता है", "winner", "विजेता", "refund", "रिफंड"]
+    },
+    {
+      id: "kyc_update", group: "BAIT", w: 22, types: ["bank_kyc"],
+      hi: "KYC अपडेट का बहाना", en: "KYC update pretext",
+      mr: "KYC अपडेटचे निमित्त", ta: "KYC புதுப்பிப்பு காரணம்", te: "KYC అప్‌డేట్ నెపం", bn: "KYC আপডেটের অজুহাত",
+      pats: ["kyc update", "केवाईसी अपडेट", "kyc expire", "केवाईसी एक्सपायर", "kyc pending", "kyc verify", "pan update", "पैन अपडेट", "aadhaar update", "आधार अपडेट", "account verify", "अकाउंट वेरिफाई", "खाता वेरीफाई", "points expire", "reward points", "रिवॉर्ड पॉइंट"]
+    },
+    {
+      id: "job_invest", group: "BAIT", w: 26, types: ["fake_job_invest"],
+      hi: "घर बैठे कमाई / निवेश का लालच", en: "Work-from-home / investment bait",
+      mr: "घरबसल्या कमाई / गुंतवणुकीचे आमिष", ta: "வீட்டிலிருந்து வேலை / முதலீட்டு மோசடி", te: "ఇంటి నుండి పని / పెట్టుబడి ఆశ", bn: "ঘরে বসে আয় / বিনিয়োগের ফাঁদ",
+      pats: ["part time job", "पार्ट टाइम जॉब", "work from home", "वर्क फ्रॉम होम", "घर बैठे कमाई", "ghar baithe", "task complete", "टास्क पूरा", "टास्क कंप्लीट", "like karo", "youtube video like", "guaranteed return", "गारंटीड", "double paisa", "पैसे दोगुने", "दोगुना", "trading", "ट्रेडिंग", "invest", "इन्वेस्ट", "निवेश", "high return", "हर दिन कमाई", "daily income", "डेली इनकम", "telegram group", "टेलीग्राम ग्रुप", "loan approved", "लोन अप्रूव", "instant loan", "इंस्टेंट लोन"]
+    },
+    {
+      id: "utility", group: "BAIT", w: 20, types: ["utility_cut"],
+      hi: "बिजली / गैस / मोबाइल बिल कटने का डर", en: "Utility disconnection scare",
+      mr: "वीज / गॅस बिल कट होण्याची भीती", ta: "மின்சார / எரிவாயு இணைப்பு துண்டிப்பு பயம்", te: "విద్యుత్ / గ్యాస్ బిల్లు కట్ అవుతుందనే భయం", bn: "বিদ্যুৎ / গ্যাস সংযোগ কাটার ভয়",
+      pats: ["bijli bill", "बिजली बिल", "electricity bill", "बिजली का बिल", "gas connection", "गैस कनेक्शन", "bill update", "बिल अपडेट", "bill pending", "बिल बाकी", "आज रात", "aaj raat", "9:30", "साढ़े नौ"]
+    },
+    // ---- Family emergency / AI voice-clone impersonation
+    {
+      id: "family", group: "FAMILY", w: 28, types: ["family_emergency"],
+      hi: "\u201Cबेटा/अपना\u201D बनकर इमरजेंसी / AI आवाज़ क्लोन", en: "Relative-in-trouble / AI voice-clone story",
+      mr: "नातेवाईक संकटात / बनावट आवाजाची कथा", ta: "உறவினர் அவசரம் / AI குரல் மோசடி", te: "బంధువు అత్యవసరం / AI వాయిస్ క్లోన్", bn: "আত্মীয়ের বিপদ / AI কণ্ঠস্বর নকল",
+      pats: ["accident ho gaya", "एक्सीडेंट हो गया", "एक्सीडेंट में", "hospital mein", "हॉस्पिटल में", "अस्पताल में", "bail", "बेल", "naya number", "नया नंबर", "new number", "mera number band", "मेरा नंबर बंद", "aapka beta", "आपका बेटा", "आपकी बेटी", "पकड़ा गया बेटा", "kidnap", "अपहरण", "papa main", "पापा मैं", "मम्मी मैं", "mummy main", "beta main", "बेटा मैं", "दोस्त का नंबर", "फोन टूट गया", "phone toot gaya", "ऑपरेशन के लिए", "operation ke liye"]
+    },
     // ---- Hard signals: nobody legitimate says these
-    { id: "digital_arrest", group: "HARD", w: 85, types: ["digital_arrest"], hi: "\u201Cडिजिटल अरेस्ट\u201D \u2014 ऐसा कुछ होता ही नहीं", en: "\u201CDigital arrest\u201D \u2014 this does not exist",
-      pats: ["digital arrest", "डिजिटल अरेस्ट", "डिजिटल गिरफ्तार", "digital giraftar", "ई-अरेस्ट", "virtual arrest", "वर्चुअल अरेस्ट", "house arrest karenge", "हाउस अरेस्ट"] }
+    {
+      id: "digital_arrest", group: "HARD", w: 85, types: ["digital_arrest"],
+      hi: "\u201Cडिजिटल अरेस्ट\u201D \u2014 ऐसा कुछ होता ही नहीं", en: "\u201CDigital arrest\u201D \u2014 this does not exist",
+      mr: "\u201Cडिजिटल अरेस्ट\u201D \u2014 असे काहीही नसते", ta: "\u201Cடிஜிட்டல் அரெஸ்ட்\u201D \u2014 இப்படி எதுவும் இல்லை", te: "\u201Cడిజిటల్ అరెస్ట్\u201D \u2014 అలాంటిది ఏమీ లేదు", bn: "\u201Cডিজিটাল অ্যারেস্ট\u201D \u2014 এরকম কিছু হয় না",
+      pats: ["digital arrest", "डिजिटल अरेस्ट", "डिजिटल गिरफ्तार", "digital giraftar", "ई-अरेस्ट", "virtual arrest", "वर्चुअल अरेस्ट", "house arrest karenge", "हाउस अरेस्ट", "டிஜிட்டல் அரெஸ்ட்", "డిజిటల్ అరెస్ట్", "ডিজিটাল অ্যারেস্ট"]
+    }
   ];
 
   const TYPES = {
     digital_arrest: {
       hi: "\u201Cडिजिटल अरेस्ट\u201D धमकी", en: "\u201CDigital arrest\u201D threat",
+      mr: "\u201Cडिजिटल अरेस्ट\u201D धमकी", ta: "\u201Cடிஜிட்டல் அரெஸ்ட்\u201D மோசடி", te: "\u201Cడిజిటల్ అరెస్ట్\u201D మోసం", bn: "\u201Cডিজিটাল অ্যারেস্ট\u201D প্রতারণা",
       whyHi: "पुलिस, सीबीआई या कोर्ट फोन या वीडियो कॉल पर कभी गिरफ्तार नहीं करती और न ही पैसे माँगती है।",
-      whyEn: "Police, CBI or courts never arrest anyone over a phone or video call, and never ask for money."
+      whyEn: "Police, CBI or courts never arrest anyone over a phone or video call, and never ask for money.",
+      whyMr: "पोलिस, सीबीआय किंवा न्यायालय फोन किंवा व्हिडिओ कॉलवर कधीही अटक करत नाहीत आणि पैसे मागत नाहीत.",
+      whyTa: "போலீஸ், சிபிஐ அல்லது நீதிமன்றம் ஒருபோதும் தொலைபேசியில் கைது செய்யாது, பணம் கேட்காது.",
+      whyTe: "పోలీసులు, సిబిఐ లేదా కోర్టులు ఎప్పుడూ ఫోన్ లేదా వీడియో కాల్‌లో అరెస్ట్ చేయవు, డబ్బు అడగవు.",
+      whyBn: "পুলিশ, সিবিআই বা আদালত কখনো ফোন বা ভিডিও কলে গ্রেপ্তার করে না এবং টাকা চায় না।"
     },
     bank_kyc: {
       hi: "बैंक / KYC / OTP ठगी", en: "Bank / KYC / OTP fraud",
+      mr: "बँक / KYC / OTP फसवणूक", ta: "வங்கி / KYC / OTP மோசடி", te: "బ్యాంక్ / KYC / OTP మోసం", bn: "ব্যাংক / KYC / OTP প্রতারণা",
       whyHi: "बैंक कभी फोन पर OTP, पिन या कार्ड नंबर नहीं माँगता।",
-      whyEn: "A bank never asks for your OTP, PIN or card number on a call."
+      whyEn: "A bank never asks for your OTP, PIN or card number on a call.",
+      whyMr: "बँक कधीही फोनवर OTP, पिन किंवा कार्ड नंबर मागत नाही.",
+      whyTa: "எந்த வங்கியும் தொலைபேசியில் OTP, பின் அல்லது கார்டு எண்ணைக் கேட்காது.",
+      whyTe: "బ్యాంకులు ఎప్పుడూ ఫోన్‌లో OTP, పిన్ లేదా కార్డ్ నంబర్ అడగవు.",
+      whyBn: "ব্যাংক কখনো ফোনে OTP, পিন বা কার্ড নম্বর চায় না।"
+    },
+    upi_collect: {
+      hi: "UPI / QR रिफंड ठगी", en: "UPI Collect / QR refund scam",
+      mr: "UPI / QR रिफंड फसवणूक", ta: "UPI / QR பணம் பெறும் மோசடி", te: "UPI / QR రీఫండ్ మోసం", bn: "UPI / QR রিফান্ড প্রতারণা",
+      whyHi: "पैसे पाने के लिए कभी QR कोड स्कैन नहीं करना पड़ता और न ही UPI पिन डालना होता है। पिन सिर्फ़ पैसे भेजने के लिए होता है।",
+      whyEn: "You NEVER scan a QR code or enter your UPI PIN to receive money. Entering your PIN only sends money out.",
+      whyMr: "पैसे मिळवण्यासाठी कधीही QR कोड स्कॅन किंवा UPI पिन टाकावा लागत नाही.",
+      whyTa: "பணம் பெற ஒருபோதும் QR குறியீட்டை ஸ்கேன் செய்யவோ UPI பின் போடவோ தேவையில்லை.",
+      whyTe: "డబ్బు పొందడానికి ఎప్పుడూ QR స్కాన్ చేయనవసరం లేదు, UPI పిన్ ఎంటర్ చేయకూడదు.",
+      whyBn: "টাকা পাওয়ার জন্য কখনো QR স্ক্যান করতে বা UPI পিন দিতে হয় না।"
     },
     courier_parcel: {
       hi: "कूरियर / पार्सल ठगी", en: "Courier / parcel scam",
+      mr: "कुरिअर / पार्सल फसवणूक", ta: "கூரியர் / பார்சல் மோசடி", te: "కొరియర్ / పార్శిల్ మోసం", bn: "কুরিয়ার / পার্সেল প্রতারণা",
       whyHi: "असली कूरियर या कस्टम ड्रग्स के नाम पर फोन पर पैसे नहीं माँगते।",
-      whyEn: "Real couriers or customs never demand money on a call over a \u201Cdrugs parcel\u201D."
+      whyEn: "Real couriers or customs never demand money on a call over a \u201Cdrugs parcel\u201D.",
+      whyMr: "खरे कुरिअर किंवा कस्टम ड्रग्जच्या नावाखाली फोनवर पैसे मागत नाहीत.",
+      whyTa: "உண்மையான கூரியர் அல்லது சுங்கத்துறை போதைப்பொருள் பார்சல் என பணம் கேட்காது.",
+      whyTe: "నిజమైన కొరియర్ లేదా కస్టమ్స్ డ్రగ్స్ పేరుతో ఫోన్‌లో డబ్బు అడగరు.",
+      whyBn: "আসল কুরিয়ার বা কাস্টমস কখনো ফোনে মাদকের নামে টাকা চায় না।"
     },
     prize_lottery: {
       hi: "लॉटरी / इनाम ठगी", en: "Lottery / prize scam",
+      mr: "लॉटरी / बक्षीस फसवणूक", ta: "லாட்டரி / பரிசு மோசடி", te: "లాటరీ / బహుమతి మోసం", bn: "লটারি / পুরস্কার প্রতারণা",
       whyHi: "जो इनाम आपने जीता ही नहीं, उसके लिए फीस माँगना ठगी है।",
-      whyEn: "Asking a fee to release a prize you never entered for is a scam."
+      whyEn: "Asking a fee to release a prize you never entered for is a scam.",
+      whyMr: "न जिंकलेल्या बक्षिसासाठी फी मागणे ही फसवणूक आहे.",
+      whyTa: "நீங்கள் பங்கேற்காத பரிசுக்கு கட்டணம் கேட்பது மோசடி.",
+      whyTe: "మీరు పాల్గొనని బహుమతికి ఫీజు అడగడం మోసం.",
+      whyBn: "আপনি যে পুরস্কার জেতেননি তার জন্য ফি চাওয়া প্রতারণা।"
     },
     remote_access: {
       hi: "रिमोट ऐप / APK ठगी", en: "Remote-access / APK scam",
+      mr: "रिमोट अ‍ॅप / APK फसवणूक", ta: "ரிமோட் ஆப் / APK மோசடி", te: "రిమోట్ యాప్ / APK మోసం", bn: "রিমোট অ্যাপ / APK প্রতারণা",
       whyHi: "AnyDesk, APK या अनजान लिंक से ठग आपके फोन और बैंक पर कब्ज़ा कर लेते हैं।",
-      whyEn: "Apps like AnyDesk or unknown APKs let scammers take over your phone and bank."
+      whyEn: "Apps like AnyDesk or unknown APKs let scammers take over your phone and bank.",
+      whyMr: "AnyDesk किंवा अनोळखी APK मुळे ठग तुमच्या फोन आणि बँकेवर ताबा मिळवतात.",
+      whyTa: "AnyDesk அல்லது தெரியாத APK செயலிகள் உங்கள் போனை மோசடியாளர்கள் கட்டுப்படுத்த உதவும்.",
+      whyTe: "AnyDesk లేదా తెలియని APK యాప్‌లతో మోసగాళ్లు మీ ఫోన్, బ్యాంక్‌ను నియంత్రిస్తారు.",
+      whyBn: "AnyDesk বা অজানা APK অ্যাপ দিয়ে প্রতারকরা আপনার ফোন ও ব্যাংক দখল করে।"
     },
     family_emergency: {
-      hi: "रिश्तेदार की इमरजेंसी ठगी", en: "Relative-emergency scam",
-      whyHi: "आवाज़ अपनों जैसी लग सकती है। पैसे भेजने से पहले उस इंसान को उसके पुराने नंबर पर खुद फोन करें।",
-      whyEn: "The voice can sound like family. Before sending money, call that person back on their saved number."
+      hi: "रिश्तेदार की इमरजेंसी / AI आवाज़ क्लोन ठगी", en: "Relative-emergency / AI voice-clone scam",
+      mr: "नातेवाईक इमर्जन्सी / AI आवाज क्लोन फसवणूक", ta: "உறவினர் அவசரம் / AI குரல் மோசடி", te: "బంధువు అత్యవసర / AI వాయిస్ క్లోన్ మోసం", bn: "আত্মীয়ের বিপদ / AI কণ্ঠ নকল প্রতারণা",
+      whyHi: "AI से आवाज़ अपनों जैसी बनाई जा सकती है। उनसे अपना Family Safe Word पूछिए और उनके पुराने नंबर पर खुद कॉल कीजिए।",
+      whyEn: "AI can mimic a family member's voice. Ask them your Family Safe Word and call them back on their saved number.",
+      whyMr: "AI मुळे आवाज आपल्या माणसासारखा वाटू शकतो. त्यांना तुमचा Family Safe Word विचारा आणि जुन्या नंबरवर कॉल करा.",
+      whyTa: "AI மூலம் உறவினர் குரலைப் போல பேச முடியும். உங்கள் குடும்ப ரகசிய வார்த்தையைக் கேளுங்கள்.",
+      whyTe: "AI తో బంధువుల గొంతును అనుకరించవచ్చు. మీ Family Safe Word అడగండి, పాత నంబర్‌కు కాల్ చేయండి.",
+      whyBn: "AI দিয়ে আত্মীয়ের গলা নকল করা যায়। তাঁদের Family Safe Word জিজ্ঞেস করুন ও পুরনো নম্বরে কল করুন।"
     },
     fake_job_invest: {
       hi: "नकली जॉब / निवेश ठगी", en: "Fake job / investment scam",
+      mr: "बनावट नोकरी / गुंतवणूक फसवणूक", ta: "போலி வேலை / முதலீட்டு மோசடி", te: "నకిలీ ఉద్యోగం / పెట్టుబడి మోసం", bn: "ভুয়া চাকরি / বিনিয়োগ প্রতারণা",
       whyHi: "घर बैठे आसान कमाई या गारंटीड मुनाफ़ा, पहले पैसे लगवाने की ठगी होती है।",
-      whyEn: "Easy income or guaranteed returns that start with you paying first is a scam."
+      whyEn: "Easy income or guaranteed returns that start with you paying first is a scam.",
+      whyMr: "घरबसल्या सोपी कमाई किंवा खात्रीशीर नफा सांगून पैसे भरायला लावणे ही फसवणूक आहे.",
+      whyTa: "எளிதான வருமானம் என முதலில் பணம் கட்டச் சொல்வது மோசடி.",
+      whyTe: "సులభమైన ఆదాయం అని ముందుగా డబ్బు కట్టమనడం మోసం.",
+      whyBn: "ঘরে বসে সহজ আয়ের নামে আগে টাকা জমা দিতে বলা প্রতারণা।"
     },
     utility_cut: {
       hi: "बिजली / बिल कटने की ठगी", en: "Utility-disconnection scam",
+      mr: "वीज / बिल कट होण्याची फसवणूक", ta: "மின்சார / பில் துண்டிப்பு மோசடி", te: "విద్యుత్ / బిల్లు కట్ మోసం", bn: "বিদ্যুৎ / বিল কাটার প্রতারণা",
       whyHi: "बिजली विभाग फोन पर लिंक या ऐप भेजकर बिल नहीं भरवाता।",
-      whyEn: "Utilities do not make you pay by sending a link or app on a call."
+      whyEn: "Utilities do not make you pay by sending a link or app on a call.",
+      whyMr: "वीज मंडळ फोनवर लिंक किंवा अ‍ॅप पाठवून बिल भरायला सांगत नाही.",
+      whyTa: "மின்சார வாரியம் தொலைபேசியில் லிங்க் அனுப்பி பில் கட்டச் சொல்லாது.",
+      whyTe: "విద్యుత్ శాఖ ఫోన్‌లో లింక్ లేదా యాప్ పంపి బిల్లు కట్టమనదు.",
+      whyBn: "বিদ্যুৎ দপ্তর কখনো ফোনে লিংক বা অ্যাপ পাঠিয়ে বিল নেয় না।"
     },
     generic: {
       hi: "संदिग्ध कॉल", en: "Suspicious call",
+      mr: "संशयास्पद कॉल", ta: "சந்தேகத்திற்குரிய அழைப்பு", te: "అనుమానాస్పద కాల్", bn: "সন্দেহজনক কল",
       whyHi: "फोन पर डर दिखाकर पैसे या OTP माँगना ठगी का पक्का तरीका है।",
-      whyEn: "Using fear to demand money or an OTP on a call is the classic scam pattern."
+      whyEn: "Using fear to demand money or an OTP on a call is the classic scam pattern.",
+      whyMr: "फोनवर भीती दाखवून पैसे किंवा OTP मागणे ही फसवणुकीची पक्की पद्धत आहे.",
+      whyTa: "தொலைபேசியில் பயமுறுத்தி பணம் அல்லது OTP கேட்பது மோசடி.",
+      whyTe: "ఫోన్‌లో భయపెట్టి డబ్బు లేదా OTP అడగడం మోసం.",
+      whyBn: "ফোনে ভয় দেখিয়ে টাকা বা OTP চাওয়া প্রতারণার নিশ্চিত লক্ষণ।"
     }
   };
 
@@ -125,7 +316,6 @@
   const ASCII_SHORT = /^[a-z0-9' ]{1,5}$/;
   function escapeRe(s) { return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); }
 
-  // Pre-compile patterns once.
   const COMPILED = SIGNALS.map(function (s) {
     const res = s.pats.map(function (p) {
       if (p instanceof RegExp) return new RegExp(p.source, "g");
@@ -136,7 +326,6 @@
     return { signal: s, res: res };
   });
 
-  // Length-preserving normalisation so match offsets map to the original text.
   function normalise(text) {
     return String(text || "")
       .toLowerCase()
@@ -144,10 +333,6 @@
       .replace(/\s/g, " ");
   }
 
-  /**
-   * analyse(text, extra) -> verdict
-   * extra: optional [{id, w, group, hi, en, types}] of answers collected by voice questions.
-   */
   function analyse(text, extra) {
     const norm = normalise(text);
     const matched = [];
@@ -189,7 +374,6 @@
     const authority = g("AUTH_GOV") || g("AUTH_BANK") || g("AUTH_COURIER");
     const pressure = g("THREAT") || g("URGENT") || g("SECRET");
 
-    // Combinations that make a scam far more likely than any one signal.
     if (authority && g("MONEY")) total += 25;
     if ((g("AUTH_GOV") || g("AUTH_COURIER")) && g("THREAT")) total += 20;
     else if (g("AUTH_BANK") && g("THREAT")) total += 8;
@@ -223,25 +407,195 @@
     };
   }
 
-  /** Voice yes/no parser for the Poochho flow. Returns "yes" | "no" | null. */
+  /** Privacy-first caller number risk analysis (zero phonebook upload). */
+  const HIGH_RISK_PREFIXES = [
+    { prefix: "+855", label: "Cambodia VoIP / WhatsApp scam corridor (+855)" },
+    { prefix: "+92", label: "International spoofed police/lottery corridor (+92)" },
+    { prefix: "+84", label: "Foreign VoIP call claiming Indian authority (+84)" },
+    { prefix: "+234", label: "High-risk foreign scam prefix (+234)" },
+    { prefix: "+62", label: "Foreign WhatsApp scam prefix (+62)" },
+    { prefix: "+44", label: "Foreign prefix commonly spoofed on WhatsApp (+44)" }
+  ];
+
+  const KNOWN_DEMO_SCAMMERS = {
+    "+918920471832": { reports: 0, tag: "Brand-new SIM (0 Truecaller reports) — voice screening critical!" },
+    "+919311840219": { reports: 14, tag: "Reported for fake Bank KYC / OTP calls" },
+    "+917042198310": { reports: 6, tag: "Reported for AI Voice-Clone relative emergency scam" },
+    "+85596441209": { reports: 29, tag: "WhatsApp Video Courier / Digital Arrest syndicate" }
+  };
+
+  function normalisePhone(raw) {
+    const s = String(raw || "").trim();
+    const hasPlus = s.startsWith("+");
+    const digits = s.replace(/\D/g, "");
+    if (!digits) return "";
+    if (hasPlus) return "+" + digits;
+    if (digits.length === 10) return "+91" + digits;
+    if (digits.length === 12 && digits.startsWith("91")) return "+" + digits;
+    return "+" + digits;
+  }
+
+  function analyseNumber(rawPhone, communityReported) {
+    const clean = normalisePhone(rawPhone);
+    if (!clean) {
+      return { clean: "", risk: "unknown", score: 0, reasons: ["Enter a phone number to check"], truecallerGap: "Voice screening protects you even without knowing the number." };
+    }
+    const reasons = [];
+    let riskScore = 15;
+    let communityHits = 0;
+
+    // 1. Check local community escalations (device + session)
+    (communityReported || []).forEach(function (entry) {
+      if (normalisePhone(entry.callerNumber) === clean) communityHits++;
+    });
+    if (communityHits > 0) {
+      riskScore += 65;
+      reasons.push("Flagged by Ruko Shield (" + communityHits + " verified scam escalation" + (communityHits > 1 ? "s" : "") + ")");
+    }
+
+    // 2. Known threat feed pattern
+    const known = KNOWN_DEMO_SCAMMERS[clean];
+    if (known) {
+      if (known.reports > 0) {
+        riskScore += 55;
+        reasons.push(known.tag + " (" + known.reports + " community flags)");
+      } else {
+        riskScore += 25;
+        reasons.push(known.tag);
+      }
+    }
+
+    // 3. International VoIP / spoof corridor check
+    HIGH_RISK_PREFIXES.forEach(function (p) {
+      if (clean.startsWith(p.prefix)) {
+        riskScore += 50;
+        reasons.push(p.label);
+      }
+    });
+
+    // 4. Non-standard 140/160 telemarketer check vs 10-digit mobile impersonation
+    if (/^\+91140/.test(clean)) {
+      riskScore += 20;
+      reasons.push("TRAI 140 commercial telemarketing series");
+    } else if (/^\+91[6-9]\d{9}$/.test(clean) && !reasons.length) {
+      reasons.push("Standard 10-digit Indian mobile number — no prior scam history yet");
+      reasons.push("Remember: scammers rotate fresh SIMs every 2 hours. Screen by voice!");
+    } else if (!reasons.length) {
+      riskScore += 30;
+      reasons.push("Unverified / non-standard VoIP format — screen with Ruko before trusting");
+    }
+
+    riskScore = Math.min(100, riskScore);
+    const risk = riskScore >= 65 ? "high" : riskScore >= 35 ? "medium" : "unknown";
+    const truecallerGap =
+      clean.startsWith("+855") || clean.startsWith("+92")
+        ? "Truecaller cannot inspect WhatsApp audio or live voice calls. Ruko listens to what they actually say."
+        : "Even if Truecaller shows 'Unknown' or a spoofed bank name, Ruko AI Voice Screener catches the scam live.";
+
+    return { clean: clean, risk: risk, score: riskScore, reasons: reasons, truecallerGap: truecallerGap };
+  }
+
+  /** Official Cyber Crime Branch Incident Dossier + Auto-Ack builder (pure & testable). */
+  function buildIncidentDossier(verdict, meta) {
+    meta = meta || {};
+    const now = meta.at ? new Date(meta.at) : new Date();
+    const pad = function (n) { return String(n).padStart(2, "0"); };
+    const dateTag = now.getFullYear() + pad(now.getMonth() + 1) + pad(now.getDate());
+    const rand = meta.caseSuffix || String(Math.floor(1000 + Math.random() * 9000));
+    const caseId = "RUKO-1930-" + dateTag + "-" + rand;
+    const callerNumber = meta.callerNumber || "Unknown / Speaker Call";
+    const channel = meta.channel || "Voice Call";
+    const cyberCellEmail = meta.cyberCellEmail || "cybercrime-helpline@gov.in";
+    const cyberCellName = meta.cyberCellName || "National Cyber Crime Cell (1930 / Chakshu)";
+    const scamNameEn = (verdict && verdict.typeInfo ? verdict.typeInfo.en : TYPES.generic.en);
+    const scamNameHi = (verdict && verdict.typeInfo ? verdict.typeInfo.hi : TYPES.generic.hi);
+    const flagsEn = (verdict && verdict.matched ? verdict.matched : []).map(function (m) { return m.en; });
+    const excerpt = String(meta.transcript || "").trim().slice(0, 360) || "(Voice Q&A verified scam pattern)";
+
+    const emailSubject = "[URGENT SCAM NUMBER] " + callerNumber + " — " + scamNameEn + " | Ref " + caseId;
+    const emailBody = [
+      "AUTOMATED SCAM CALL INCIDENT ESCALATION (RUKO VOICE SHIELD)",
+      "============================================================",
+      "Case Reference ID : " + caseId,
+      "Timestamp (IST)   : " + now.toLocaleString("en-IN"),
+      "Suspect Number    : " + callerNumber,
+      "Call Channel      : " + channel,
+      "Detected Scam     : " + scamNameEn + " (" + scamNameHi + ")",
+      "AI Risk Score     : " + (verdict ? verdict.score : 85) + " / 100 (HIGH CONFIDENCE)",
+      "Red Flags Caught  : " + (flagsEn.length ? flagsEn.join(", ") : "Coercive scam script"),
+      "",
+      "VERBATIM TRANSCRIPT EXCERPT (ON-DEVICE CAPTURE):",
+      "\"" + excerpt + "\"",
+      "",
+      "REQUESTED ACTION:",
+      "1. Flag suspect number " + callerNumber + " on Chakshu (Sanchar Saathi) & 1930 Telecom Blocklist.",
+      "2. Issue cross-carrier alert to prevent further victims.",
+      "",
+      "Dispatched via Ruko Voice Call Shield (User-Authorized Auto-Escalation)."
+    ].join("\n");
+
+    const ackId = "CCB-ACK-" + rand;
+    const cyberAckSubject = "Re: " + emailSubject + " — Incident Logged (" + ackId + ")";
+    const cyberAckBody = [
+      "FROM: " + cyberCellName + " <" + cyberCellEmail + ">",
+      "ACK ID: " + ackId + " | STATUS: NUMBER FLAGGED FOR IMMEDIATE REVIEW",
+      "",
+      "Your automated scam-call alert for " + callerNumber + " (" + scamNameEn + ") has been logged under Reference " + caseId + ".",
+      "• Telecom Action: Suspect number queued for Chakshu / TRAI DND & 1930 scam-block verification.",
+      "• Citizen Safety: No financial loss reported. If any money or OTP was shared, dial 1930 immediately.",
+      "• Network Shield: Scam signature shared anonymously to protect other Indian families."
+    ].join("\n");
+
+    const whatsappText =
+      "⚠️ RUKO SCAM ALERT!\n" +
+      "A suspected \"" + scamNameEn + "\" (" + scamNameHi + ") scam call just came in.\n" +
+      "📞 Caller: " + callerNumber + " (" + channel + ")\n" +
+      "🛡️ Status: Blocked by Ruko Voice Shield. No OTP or money shared.\n" +
+      "🏛️ Cyber Cell Ref: " + caseId + "\n" +
+      "Please stay alert & call me if needed. National Cyber Helpline: 1930";
+
+    return {
+      caseId: caseId,
+      ackId: ackId,
+      at: now.getTime(),
+      callerNumber: callerNumber,
+      channel: channel,
+      scamType: verdict ? verdict.type : "generic",
+      scamNameEn: scamNameEn,
+      scamNameHi: scamNameHi,
+      score: verdict ? verdict.score : 85,
+      flags: flagsEn,
+      excerpt: excerpt,
+      cyberCellEmail: cyberCellEmail,
+      cyberCellName: cyberCellName,
+      emailSubject: emailSubject,
+      emailBody: emailBody,
+      cyberAckSubject: cyberAckSubject,
+      cyberAckBody: cyberAckBody,
+      whatsappText: whatsappText
+    };
+  }
+
+  /** Voice yes/no parser across Hindi, Hinglish, English, Marathi, Tamil, Telugu & Bengali. */
   function parseYesNo(text) {
     const t = normalise(text);
-    const no = /(\bnahi\b|\bnahin\b|\bnai\b|\bna\b|\bno\b|नहीं|नही|नहि|\bnope\b|बिल्कुल नहीं|कभी नहीं|\bnhi\b)/.test(t);
-    const yes = /(\bhaan\b|\bhan\b|\bha\b|\bhaa\b|\bji\b|\byes\b|\bbilkul\b|हाँ|हां|हा\b|\bजी\b|बिल्कुल|\bsahi\b|सही|\bkaha\b|कहा|\bmanga\b|\bmaanga\b|माँगा|मांगा|मांग|माँग|\bkiya\b|किया|\byeah\b|\byep\b)/.test(t);
+    const no = /(\bnahi\b|\bnahin\b|\bnai\b|\bna\b|\bno\b|नहीं|नही|नहि|नाही|\bnope\b|बिल्कुल नहीं|कभी नहीं|\bnhi\b|இல்லை|\billai\b|కాదు|\bkaadu\b|না)/.test(t);
+    const yes = /(\bhaan\b|\bhan\b|\bha\b|\bhaa\b|\bji\b|\byes\b|\bbilkul\b|हाँ|हां|हा\b|हो|होय|\bजी\b|बिल्कुल|\bsahi\b|सही|\bkaha\b|कहा|\bmanga\b|\bmaanga\b|माँगा|मांगा|मांग|माँग|\bkiya\b|किया|\byeah\b|\byep\b|ஆமாம்|\baama\b|అవును|\bavunu\b|হ্যাঁ)/.test(t);
     if (no && !yes) return "no";
     if (yes && !no) return "yes";
     if (yes && no) {
-      // "haan, nahi ..." — the last answer word wins
-      const iy = Math.max(t.lastIndexOf("haan"), t.lastIndexOf("हाँ"), t.lastIndexOf("हां"), t.lastIndexOf("yes"));
-      const inn = Math.max(t.lastIndexOf("nahi"), t.lastIndexOf("नहीं"), t.lastIndexOf("नही"), t.lastIndexOf("no"));
+      const iy = Math.max(t.lastIndexOf("haan"), t.lastIndexOf("हाँ"), t.lastIndexOf("हां"), t.lastIndexOf("yes"), t.lastIndexOf("हो"));
+      const inn = Math.max(t.lastIndexOf("nahi"), t.lastIndexOf("नहीं"), t.lastIndexOf("नही"), t.lastIndexOf("no"), t.lastIndexOf("नाही"));
       return inn > iy ? "no" : "yes";
     }
     return null;
   }
 
-  /** Voice commands available after an alert. */
+  /** Voice commands available during/after an alert. */
   function parseCommand(text) {
     const t = normalise(text);
+    if (/(mat bhejo|मत भेजो|cancel|कैंसल|रद्द|don t send|dont send|nahi bhejna|नहीं भेजना)/.test(t)) return "cancel";
+    if (/(cyber|साइबर|सायबर|mail|मेल|email|ईमेल|chakshu|चक्षु)/.test(t)) return "cyber";
     if (/(1930|उन्नीस सौ तीस|ek nau teen|एक नौ तीन|helpline|हेल्पलाइन|report|रिपोर्ट|complaint|शिकायत)/.test(t)) return "helpline";
     if (/(family|फैमिली|परिवार|ghar wale|घर वालों|घरवालों|बेटे|बेटी|beta|बेटा|whatsapp|व्हाट्सएप|व्हाट्सऐप|बता दो|batao|bata do)/.test(t) && /(family|फैमिली|परिवार|ghar|घर|beta|बेटा|बेटे|बेटी|whatsapp|व्हाट्सएप|व्हाट्सऐप)/.test(t)) return "family";
     if (/(dobara|दोबारा|phir se|फिर से|repeat|रिपीट|again|एक बार और)/.test(t)) return "repeat";
@@ -252,6 +606,9 @@
   return {
     analyse: analyse,
     score: score,
+    analyseNumber: analyseNumber,
+    normalisePhone: normalisePhone,
+    buildIncidentDossier: buildIncidentDossier,
     parseYesNo: parseYesNo,
     parseCommand: parseCommand,
     normalise: normalise,

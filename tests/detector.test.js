@@ -114,3 +114,105 @@ test("answers collected by voice questions raise the verdict", function () {
   assert.ok(withAns.score > base.score);
   assert.strictEqual(withAns.level, "scam");
 });
+
+/* ---------------- Round 3 v2 tests: 6 languages, UPI fraud, caller lookup, Cyber Dossier, server API ---------------- */
+
+test("multilingual scam detection: Marathi, Tamil, Telugu, Bengali", function () {
+  const cases = [
+    ["marathi", "मी पोलिस सायबर क्राईम मधून बोलतोय, तुम्ही डिजिटल अरेस्ट मध्ये आहात, कोणालाही सांगू नका आणि पैसे पाठवा", "digital_arrest"],
+    ["tamil", "நான் போலீஸ் சைபர் கிரைம் பேசுகிறேன், நீங்கள் டிஜிட்டல் அரெஸ்ட், யாருக்கும் சொல்லாதீங்க பணம் அனுப்புங்க", "digital_arrest"],
+    ["telugu", "నేను పోలీస్ సైబర్ క్రైమ్ నుండి మాట్లాడుతున్నాను, మీరు డిజిటల్ అరెస్ట్, ఎవరికీ చెప్పకండి డబ్బు పంపండి", "digital_arrest"],
+    ["bengali", "আমি পুলিশ সাইবার ক্রাইম থেকে বলছি, আপনি ডিজিটাল অ্যারেস্ট, কাউকে বলবেন না টাকা পাঠান", "digital_arrest"]
+  ];
+  cases.forEach(function (c) {
+    const v = D.analyse(c[1]);
+    assert.strictEqual(v.level, "scam", c[0] + " failed: " + v.level + " score " + v.score);
+    assert.strictEqual(v.type, c[2]);
+  });
+});
+
+test("UPI collect / QR refund scam detection", function () {
+  const v = D.analyse("Aapka refund aaya hai, paise lene ke liye QR code scan karo aur collect request accept karo");
+  assert.strictEqual(v.level, "scam");
+  assert.strictEqual(v.type, "upi_collect");
+});
+
+test("multilingual yes/no & extended voice commands (cyber, cancel)", function () {
+  assert.strictEqual(D.parseYesNo("हो"), "yes");
+  assert.strictEqual(D.parseYesNo("नाही"), "no");
+  assert.strictEqual(D.parseYesNo("ஆமாம்"), "yes");
+  assert.strictEqual(D.parseYesNo("இல்லை"), "no");
+  assert.strictEqual(D.parseYesNo("అవును"), "yes");
+  assert.strictEqual(D.parseYesNo("కాదు"), "no");
+  assert.strictEqual(D.parseYesNo("হ্যাঁ"), "yes");
+  assert.strictEqual(D.parseYesNo("না"), "no");
+  assert.strictEqual(D.parseCommand("ruko cyber cell mail bhejo"), "cyber");
+  assert.strictEqual(D.parseCommand("ruko mat bhejo cancel"), "cancel");
+});
+
+test("privacy-first caller number risk analysis catches VoIP & community escalated numbers", function () {
+  const voip = D.analyseNumber("+855 96 441 209");
+  assert.strictEqual(voip.risk, "high");
+  assert.ok(voip.score >= 65);
+
+  const freshSim = D.analyseNumber("+91 89204 71832");
+  assert.ok(freshSim.truecallerGap.toLowerCase().includes("voice"));
+
+  const flagged = D.analyseNumber("9876543210", [{ callerNumber: "+91 98765 43210" }]);
+  assert.strictEqual(flagged.risk, "high");
+  assert.ok(flagged.reasons.some(function (r) { return r.includes("Ruko Shield"); }));
+});
+
+test("official Cyber Crime Branch incident dossier & auto-ack generation", function () {
+  const verdict = D.analyse("Main CBI se bol raha hoon, aap digital arrest mein hain, abhi paise transfer kijiye");
+  const dossier = D.buildIncidentDossier(verdict, {
+    callerNumber: "+91 89204 71832",
+    channel: "Mobile Call",
+    transcript: "Main CBI se bol raha hoon, aap digital arrest mein hain",
+    cyberCellName: "Delhi Police Cyber Cell (IFSO)",
+    cyberCellEmail: "cybercell-dl@delhipolice.gov.in",
+    caseSuffix: "4242"
+  });
+  assert.ok(dossier.caseId.startsWith("RUKO-1930-"));
+  assert.strictEqual(dossier.ackId, "CCB-ACK-4242");
+  assert.ok(dossier.emailSubject.includes("+91 89204 71832"));
+  assert.ok(dossier.emailBody.includes("Chakshu"));
+  assert.ok(dossier.cyberAckBody.includes("NUMBER FLAGGED"));
+  assert.ok(dossier.whatsappText.includes("1930"));
+});
+
+test("Node v2 server serves assets with strict Permissions-Policy and live cyber-escalate API", async function () {
+  const { createServer } = require("../server.js");
+  const srv = createServer();
+  await new Promise(function (resolve) { srv.listen(0, "127.0.0.1", resolve); });
+  const port = srv.address().port;
+  try {
+    const home = await fetch("http://127.0.0.1:" + port + "/");
+    assert.strictEqual(home.status, 200);
+    assert.ok((home.headers.get("permissions-policy") || "").includes("microphone=(self)"));
+    const html = await home.text();
+    assert.ok(html.includes("Ruko"));
+
+    const js = await fetch("http://127.0.0.1:" + port + "/js/app.js");
+    assert.ok((js.headers.get("content-type") || "").includes("javascript"));
+
+    const css = await fetch("http://127.0.0.1:" + port + "/styles.css");
+    assert.ok((css.headers.get("content-type") || "").includes("text/css"));
+
+    const escRes = await fetch("http://127.0.0.1:" + port + "/api/cyber-escalate", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ caseId: "RUKO-1930-TEST-01", ackId: "CCB-ACK-01", callerNumber: "+91 89204 71832" })
+    });
+    assert.strictEqual(escRes.status, 200);
+    const escJson = await escRes.json();
+    assert.strictEqual(escJson.ok, true);
+    assert.strictEqual(escJson.autoAckReceived, true);
+
+    const logRes = await fetch("http://127.0.0.1:" + port + "/api/cyber-log");
+    const logJson = await logRes.json();
+    assert.strictEqual(logJson.count, 1);
+  } finally {
+    await new Promise(function (resolve) { srv.close(resolve); });
+  }
+});

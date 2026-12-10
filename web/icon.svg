@@ -1,1 +1,24 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128"><rect width="128" height="128" rx="28" fill="#ff9933"/><path fill="#1a1205" d="M64 78a14 14 0 0 0 14-14V36a14 14 0 1 0-28 0v28a14 14 0 0 0 14 14zm26-14a26 26 0 0 1-52 0h-8a34 34 0 0 0 28 33.5V112h8V97.5A34 34 0 0 0 98 64z"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none">
+  <defs>
+    <linearGradient id="rukoBg" x1="16" y1="8" x2="112" y2="120" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FF7A1A"/>
+      <stop offset="55%" stop-color="#EA580C"/>
+      <stop offset="100%" stop-color="#C2410C"/>
+    </linearGradient>
+    <linearGradient id="rukoGloss" x1="64" y1="8" x2="64" y2="70" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <!-- Shield Body -->
+  <path d="M64 8L18 25.5V60.5C18 89.8 37.8 113.8 64 121C90.2 113.8 110 89.8 110 60.5V25.5L64 8Z" fill="url(#rukoBg)"/>
+  <path d="M64 11.5L21.5 27.8V60.5C21.5 87.8 39.8 110.2 64 117.2C88.2 110.2 106.5 87.8 106.5 60.5V27.8L64 11.5Z" stroke="#FFFFFF" stroke-opacity="0.22" stroke-width="2"/>
+  <path d="M64 8L18 25.5V52C36 44 50 40 64 40C78 40 92 44 110 52V25.5L64 8Z" fill="url(#rukoGloss)"/>
+  <!-- Soundwave Arcs (Voice-First) -->
+  <path d="M35 45C31.5 51.5 31.5 63.5 35 70" stroke="#FFFFFF" stroke-opacity="0.55" stroke-width="4" stroke-linecap="round"/>
+  <path d="M93 45C96.5 51.5 96.5 63.5 93 70" stroke="#FFFFFF" stroke-opacity="0.55" stroke-width="4" stroke-linecap="round"/>
+  <!-- Stylized Raised Stop Palm -->
+  <path d="M51 64V41.5C51 39.2 52.8 37.4 55.1 37.4C57.4 37.4 59.2 39.2 59.2 41.5V56.5H61V36.5C61 34.2 62.8 32.4 65.1 32.4C67.4 32.4 69.2 34.2 69.2 36.5V56.5H71V40.5C71 38.2 72.8 36.4 75.1 36.4C77.4 36.4 79.2 38.2 79.2 40.5V59H81V47.5C81 45.2 82.8 43.4 85 43.4C87.2 43.4 89 45.2 89 47.5V69.5C89 83.2 78 94 64.5 94H63C50.5 94 41.5 84.8 40.2 72.5L39 61.5C38.7 59.1 40.5 57 42.9 56.8C45.3 56.6 47.4 58.3 47.7 60.7L49.2 68.5H51V64Z" fill="#FFFFFF"/>
+  <!-- Voice Dot Accent -->
+  <circle cx="64.5" cy="76" r="4.5" fill="#EA580C"/>
+</svg>

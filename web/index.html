@@ -1,144 +1,629 @@
 <!doctype html>
-<html lang="hi">
+<html lang="hi" data-theme="light">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#0b1220">
-  <meta name="description" content="Ruko: a voice-first scam-call shield for India. It listens to a suspicious call and warns you out loud in Hindi, instantly.">
-  <title>Ruko · रुको: voice-first scam-call shield</title>
+  <meta name="theme-color" content="#ea580c">
+  <meta name="description" content="Ruko (रुको): Beyond Caller ID. India's voice-first scam-call shield, AI call screener, family WhatsApp shield & automated Cyber Crime Branch escalation.">
+  <title>Ruko · रुको — Beyond Caller ID | Voice Call Shield for India</title>
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="manifest" href="manifest.webmanifest">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@500;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <div class="app" id="app" data-view="home" data-level="idle">
+  <div class="shell" id="app" data-view="home" data-tab="shield" data-level="idle">
 
-    <header class="top">
-      <div class="brand">
-        <span class="logo" aria-hidden="true">✋</span>
-        <span class="brand-name">रुको <small>Ruko</small></span>
+    <!-- TOP BAR -->
+    <header class="topbar">
+      <div class="brand" id="brandHome" role="button" tabindex="0" aria-label="Ruko Home">
+        <img class="brand-logo" src="icon.svg" alt="Ruko Shield Logo" width="42" height="42">
+        <div class="brand-text">
+          <div class="brand-row">
+            <span class="brand-hi">रुको</span>
+            <span class="brand-en">Ruko</span>
+            <span class="brand-badge" id="brandSub">Beyond Caller ID</span>
+          </div>
+          <span class="brand-meta">100% On-Device Voice Shield · Zero Phonebook Upload</span>
+        </div>
       </div>
-      <div class="lang" role="group" aria-label="Language">
-        <button id="langHi" class="lang-btn on" type="button">हिंदी</button>
-        <button id="langEn" class="lang-btn" type="button">EN</button>
+
+      <div class="topbar-controls">
+        <div class="lang-switch" role="group" aria-label="Language">
+          <button class="lang-btn on" data-lang="hi" type="button">हिंदी</button>
+          <button class="lang-btn" data-lang="en" type="button">EN</button>
+          <button class="lang-btn" data-lang="mr" type="button">मराठी</button>
+          <button class="lang-btn" data-lang="ta" type="button">தமிழ்</button>
+          <button class="lang-btn" data-lang="te" type="button">తెలుగు</button>
+          <button class="lang-btn" data-lang="bn" type="button">বাংলা</button>
+        </div>
+        <button id="themeToggle" class="icon-btn" type="button" aria-label="Toggle Light/Dark theme" title="Switch Light / Dark theme">
+          <span id="themeIcon" aria-hidden="true">🌙</span>
+        </button>
       </div>
     </header>
 
     <div id="banner" class="banner" role="alert" hidden></div>
 
-    <!-- HOME -->
-    <main id="home" class="view">
-      <section class="hero">
-        <h1 id="tagline"></h1>
-        <p id="sub" class="sub"></p>
-      </section>
+    <!-- MAIN 3-COLUMN STAGE LAYOUT (Mobile = clean single column + bottom bar) -->
+    <div class="workspace">
 
-      <button id="listenBtn" class="mic-btn" type="button" aria-label="Listen to call">
-        <span class="mic-ring"></span>
-        <span class="mic-ring r2"></span>
-        <svg class="mic-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 14a3 3 0 0 0 3-3V6a3 3 0 1 0-6 0v5a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2z"/></svg>
-        <span id="listenLabel" class="mic-label"></span>
-      </button>
-      <p id="listenHint" class="hint"></p>
+      <!-- DESKTOP LEFT NAV RAIL -->
+      <aside class="rail-left" aria-label="Primary Navigation">
+        <nav class="nav-list">
+          <button class="nav-item on" data-nav="shield" type="button">
+            <span class="nav-ico" aria-hidden="true">🛡️</span>
+            <span class="nav-lbl" data-i18n="navShield">Shield</span>
+          </button>
+          <button class="nav-item" data-nav="screen" type="button">
+            <span class="nav-ico" aria-hidden="true">📲</span>
+            <span class="nav-lbl" data-i18n="navScreen">Screen</span>
+            <span class="nav-pill">vs Truecaller</span>
+          </button>
+          <button class="nav-item" data-nav="family" type="button">
+            <span class="nav-ico" aria-hidden="true">💬</span>
+            <span class="nav-lbl" data-i18n="navFamily">Family</span>
+            <span class="nav-dot on" id="navWaDot" title="Auto WhatsApp status"></span>
+          </button>
+          <button class="nav-item" data-nav="cyber" type="button">
+            <span class="nav-ico" aria-hidden="true">🏛️</span>
+            <span class="nav-lbl" data-i18n="navCyber">Cyber Cell</span>
+            <span class="nav-count" id="navCyberCount">0</span>
+          </button>
+        </nav>
 
-      <button id="askBtn" class="ask-btn" type="button">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 14a3 3 0 0 0 3-3V6a3 3 0 1 0-6 0v5a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2z"/></svg>
-        <span><strong id="askLabel"></strong><small id="askHint"></small></span>
-      </button>
-
-      <section class="card">
-        <h2 id="demoTitle" class="card-title"></h2>
-        <div class="chips">
-          <button class="chip bad" data-demo="digital" type="button"></button>
-          <button class="chip bad" data-demo="bank" type="button"></button>
-          <button class="chip good" data-demo="safe" type="button"></button>
+        <div class="rail-card">
+          <div class="rail-card-title">Live Automation Status</div>
+          <div class="mini-status-row">
+            <span>On-Device Voice AI</span>
+            <span class="pill ok">ACTIVE</span>
+          </div>
+          <div class="mini-status-row">
+            <span>WhatsApp Auto-Alert</span>
+            <span class="pill" id="railWaStatus">ON</span>
+          </div>
+          <div class="mini-status-row">
+            <span>Cyber Auto-Mail</span>
+            <span class="pill" id="railCyberStatus">ON</span>
+          </div>
+          <div class="mini-status-row">
+            <span>Family Safe Word</span>
+            <span class="pill info" id="railSafeWord">KESAR</span>
+          </div>
         </div>
-      </section>
 
-      <details class="card">
-        <summary id="typeTitle" class="card-title"></summary>
-        <form id="typeForm" class="type-form" autocomplete="off">
-          <textarea id="typeInput" rows="3"></textarea>
-          <button id="typeCheck" class="chip" type="submit"></button>
-        </form>
-        <div id="typeResult" class="type-result" hidden></div>
-      </details>
-
-      <section class="card">
-        <div class="card-row">
-          <h2 id="historyTitle" class="card-title"></h2>
-          <button id="historyClear" class="link-btn" type="button"></button>
+        <div class="rail-foot">
+          <div>Build for Bharat · Round 3 Finale</div>
+          <div>National Cyber Helpline: <a href="tel:1930"><strong>1930</strong></a></div>
         </div>
-        <p id="historyCount" class="history-count"></p>
-        <ul id="history" class="history"></ul>
-      </section>
+      </aside>
 
-      <footer class="foot">
-        <p>Ruko · Build for Bharat 2026 · <a href="https://github.com/garimajdh-1209/ruko" rel="noopener">GitHub</a></p>
-        <p class="foot-note">Detection runs on your device. No account. No keys. Cyber helpline: <a href="tel:1930">1930</a></p>
-      </footer>
-    </main>
+      <!-- CENTER STAGE -->
+      <div class="stage">
 
-    <!-- GUARD (listening to a call) -->
-    <main id="guard" class="view" hidden>
-      <div id="demoBadge" class="demo-badge" hidden></div>
-      <div class="status" id="statusBox" aria-live="assertive">
-        <div class="status-dot"></div>
-        <div class="status-text" id="statusText"></div>
+        <!-- ==================== TAB 1: SHIELD (HOME) ==================== -->
+        <main id="tab-shield" class="tab-panel">
+          <section class="hero-card">
+            <div class="status-chips">
+              <span class="chip-live"><span class="live-dot"></span> On-Device AI</span>
+              <button class="chip-toggle" id="quickWaChip" type="button">WhatsApp Auto: <strong id="quickWaVal">ON</strong></button>
+              <button class="chip-toggle" id="quickCyberChip" type="button">Cyber Auto-Mail: <strong id="quickCyberVal">ON</strong></button>
+            </div>
+
+            <h1 id="tagline"></h1>
+            <p id="sub" class="hero-sub"></p>
+
+            <div class="orb-wrap">
+              <button id="listenBtn" class="orb-btn" type="button" aria-label="Protect live call">
+                <span class="orb-ring"></span>
+                <span class="orb-ring r2"></span>
+                <svg class="orb-mic" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M12 14a3 3 0 0 0 3-3V6a3 3 0 1 0-6 0v5a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2z"/>
+                </svg>
+                <span id="listenLabel" class="orb-label"></span>
+              </button>
+              <p id="listenHint" class="orb-hint"></p>
+            </div>
+
+            <div class="cta-grid">
+              <button id="openScreenCta" class="cta-card accent" type="button">
+                <div class="cta-ico">📲</div>
+                <div class="cta-copy">
+                  <strong id="screenCtaTitle"></strong>
+                  <small id="screenCtaSub"></small>
+                </div>
+                <span class="cta-arrow">→</span>
+              </button>
+
+              <button id="askBtn" class="cta-card" type="button">
+                <div class="cta-ico">🎙️</div>
+                <div class="cta-copy">
+                  <strong id="askLabel"></strong>
+                  <small id="askHint"></small>
+                </div>
+                <span class="cta-arrow">→</span>
+              </button>
+            </div>
+          </section>
+
+          <!-- LIVE STAGE DEMOS -->
+          <section class="card">
+            <div class="card-head">
+              <h2 id="demoTitle" class="card-title"></h2>
+              <span class="tag-subtle">1-Tap Stage Proof</span>
+            </div>
+            <div class="demo-grid">
+              <button class="demo-pill bad" data-demo="digital" type="button"></button>
+              <button class="demo-pill bad" data-demo="bank" type="button"></button>
+              <button class="demo-pill bad" data-demo="voiceclone" type="button"></button>
+              <button class="demo-pill bad" data-demo="whatsapp" type="button"></button>
+              <button class="demo-pill good" data-demo="safe" type="button"></button>
+            </div>
+          </section>
+
+          <!-- TYPE TO CHECK -->
+          <details class="card">
+            <summary id="typeTitle" class="card-title summary-row"></summary>
+            <form id="typeForm" class="stack-sm" autocomplete="off">
+              <textarea id="typeInput" rows="3"></textarea>
+              <div class="row-between">
+                <input id="typeCallerInput" class="input-inline" type="text" placeholder="Optional caller number e.g. +91 89204 71832">
+                <button id="typeCheck" class="btn primary" type="submit"></button>
+              </div>
+            </form>
+            <div id="typeResult" class="type-result" hidden></div>
+          </details>
+
+          <!-- DEVICE HISTORY -->
+          <section class="card">
+            <div class="card-head">
+              <h2 id="historyTitle" class="card-title"></h2>
+              <button id="historyClear" class="link-btn" type="button"></button>
+            </div>
+            <p id="historyCount" class="muted-sm"></p>
+            <ul id="history" class="history-list"></ul>
+          </section>
+        </main>
+
+        <!-- ==================== LIVE GUARD VIEW ==================== -->
+        <main id="guard" class="active-view" hidden>
+          <div class="guard-top">
+            <span id="demoBadge" class="badge-sim" hidden></span>
+            <div class="caller-meta-strip" id="guardCallerStrip">
+              <div>
+                <div class="caller-num" id="guardCallerNum">Live Speaker Call</div>
+                <div class="caller-sub" id="guardCallerSub">Monitoring audio in real time</div>
+              </div>
+              <div class="tc-compare-pill" id="guardTcPill">Truecaller: Blind during call</div>
+            </div>
+          </div>
+
+          <div class="status-banner" id="statusBox" aria-live="assertive">
+            <div class="status-left">
+              <div class="status-dot"></div>
+              <div>
+                <div class="status-text" id="statusText"></div>
+                <div class="status-sub" id="statusScoreSub">Risk Score: 0 / 100</div>
+              </div>
+            </div>
+            <div class="score-ring" id="guardScoreNum">0</div>
+          </div>
+
+          <div class="meter-track" aria-hidden="true">
+            <div class="meter-fill" id="meterFill"></div>
+          </div>
+
+          <!-- LIVE WAVEFORM -->
+          <div class="waveform-box" id="waveformBox" aria-hidden="true">
+            <div class="wave-bars" id="waveBars"></div>
+          </div>
+
+          <section class="card">
+            <h3 id="transcriptTitle" class="panel-label"></h3>
+            <p id="transcript" class="transcript" aria-live="polite"></p>
+          </section>
+
+          <section class="card">
+            <h3 id="flagsTitle" class="panel-label"></h3>
+            <ul id="flags" class="flags"></ul>
+          </section>
+
+          <button id="stopBtn" class="btn danger-outline full" type="button"></button>
+        </main>
+
+        <!-- ==================== ASK RUKO VIEW ==================== -->
+        <main id="ask" class="active-view" hidden>
+          <div class="status-banner" id="askStatusBox" aria-live="assertive">
+            <div class="status-left">
+              <div class="status-dot"></div>
+              <div class="status-text" id="askStatusText"></div>
+            </div>
+          </div>
+          <div class="meter-track" aria-hidden="true">
+            <div class="meter-fill" id="askMeterFill"></div>
+          </div>
+
+          <div id="chat" class="chat" aria-live="polite"></div>
+
+          <div id="yn" class="yn" hidden>
+            <button id="ynYes" class="yn-btn yes" type="button"></button>
+            <button id="ynNo" class="yn-btn no" type="button"></button>
+          </div>
+
+          <div id="askMic" class="ask-mic" hidden>
+            <span class="pulse"></span>
+            <span id="askMicText"></span>
+          </div>
+
+          <button id="askStop" class="btn danger-outline full" type="button"></button>
+        </main>
+
+        <!-- ==================== TAB 2: SCREEN (TRUECALLER REPLACEMENT) ==================== -->
+        <main id="tab-screen" class="tab-panel" hidden>
+          <section class="card hero-feature">
+            <div class="eyebrow">Truecaller Replacement · Live Call Intelligence</div>
+            <h2 class="section-h">Screen Unknown Calls Before You Even Speak</h2>
+            <p class="muted">Truecaller stops at the phone number — scammers beat it with fresh SIMs, spoofed bank IDs, and WhatsApp calls. Ruko answers unknown callers by voice, listens to what they say, and blocks scams live.</p>
+
+            <div class="sim-buttons">
+              <button class="btn primary" data-incoming="digital" type="button">📞 Simulate Unknown Call (Fresh SIM)</button>
+              <button class="btn secondary" data-incoming="whatsapp" type="button">💬 Simulate WhatsApp Video Scam</button>
+              <button class="btn secondary" data-incoming="voiceclone" type="button">🎭 Simulate AI Voice-Clone Call</button>
+            </div>
+          </section>
+
+          <!-- PRIVACY-FIRST NUMBER LOOKUP -->
+          <section class="card">
+            <div class="card-head">
+              <h3 class="card-title">Privacy-First Caller Number Check</h3>
+              <span class="pill ok">Zero Phonebook Upload</span>
+            </div>
+            <form id="lookupForm" class="lookup-form" autocomplete="off">
+              <input id="lookupInput" class="input" type="text" placeholder="Try +855 96 441 209 or +91 89204 71832">
+              <button class="btn primary" type="submit">Check Risk</button>
+            </form>
+            <div class="quick-nums">
+              <button class="chip-mini" data-lookup="+91 89204 71832" type="button">+91 89204 71832 (Fresh SIM)</button>
+              <button class="chip-mini" data-lookup="+855 96 441 209" type="button">+855 96 441 209 (WhatsApp VoIP)</button>
+              <button class="chip-mini" data-lookup="+91 93118 40219" type="button">+91 93118 40219 (Spoofed Bank)</button>
+            </div>
+            <div id="lookupResult" class="lookup-result" hidden></div>
+          </section>
+
+          <!-- TRUECALLER VS RUKO TABLE -->
+          <section class="card">
+            <h3 class="card-title">Why Families Switch from Truecaller to Ruko</h3>
+            <div class="compare-table">
+              <div class="ct-row ct-head">
+                <div>Situation</div>
+                <div>Truecaller (Number Only)</div>
+                <div class="ct-ruko">Ruko (Voice AI)</div>
+              </div>
+              <div class="ct-row">
+                <div><strong>Fresh SIM / New Number</strong></div>
+                <div class="ct-bad">Shows "Unknown" — fails</div>
+                <div class="ct-good">Screens &amp; catches scam speech in &lt;3s</div>
+              </div>
+              <div class="ct-row">
+                <div><strong>WhatsApp / Video Calls</strong></div>
+                <div class="ct-bad">100% blind</div>
+                <div class="ct-good">Protects live on speaker</div>
+              </div>
+              <div class="ct-row">
+                <div><strong>During the Call</strong></div>
+                <div class="ct-bad">Zero protection after pickup</div>
+                <div class="ct-good">Interrupts out loud in 6 Indian languages</div>
+              </div>
+              <div class="ct-row">
+                <div><strong>Your Contacts Privacy</strong></div>
+                <div class="ct-bad">Uploads entire phonebook + ads</div>
+                <div class="ct-good">100% on-device · zero uploads · ad-free</div>
+              </div>
+              <div class="ct-row">
+                <div><strong>Family &amp; Police Action</strong></div>
+                <div class="ct-bad">Manual spam tag only</div>
+                <div class="ct-good">Auto-WhatsApp family + Auto-Cyber Cell mail</div>
+              </div>
+            </div>
+          </section>
+        </main>
+
+        <!-- ==================== TAB 3: FAMILY WHATSAPP SHIELD ==================== -->
+        <main id="tab-family" class="tab-panel" hidden>
+          <!-- MASTER AUTO-WHATSAPP TOGGLE -->
+          <section class="card toggle-hero">
+            <div class="toggle-row">
+              <div>
+                <div class="eyebrow wa-txt">WhatsApp Family Shield</div>
+                <h2 class="section-h">Auto-Deliver Scam Alerts to Family on WhatsApp</h2>
+                <p id="waModeExplain" class="muted"></p>
+              </div>
+              <label class="switch" aria-label="Auto-send WhatsApp alerts to family">
+                <input id="autoWaToggle" type="checkbox" checked>
+                <span class="slider"></span>
+              </label>
+            </div>
+            <div class="mode-badges">
+              <span class="mode-pill" id="waModeBadge">AUTO MODE ON · 5s Cancel Countdown → Auto-WhatsApp</span>
+            </div>
+          </section>
+
+          <!-- TRUSTED CONTACTS -->
+          <section class="card">
+            <div class="card-head">
+              <h3 class="card-title">Trusted Family Contacts (Up to 3)</h3>
+              <span class="tag-subtle">Saved locally only</span>
+            </div>
+            <ul id="contactList" class="contact-list"></ul>
+
+            <form id="contactForm" class="contact-form" autocomplete="off">
+              <input id="cName" class="input" type="text" placeholder="Name (e.g. Rahul)" required>
+              <input id="cRel" class="input" type="text" placeholder="Relation (e.g. Son)">
+              <input id="cPhone" class="input" type="tel" placeholder="WhatsApp Number (+91 98...)" required>
+              <button class="btn primary" type="submit">+ Add Contact</button>
+            </form>
+          </section>
+
+          <!-- FAMILY SAFE WORD -->
+          <section class="card">
+            <div class="card-head">
+              <h3 class="card-title">Anti-AI Voice-Clone Safe Word</h3>
+              <span class="pill info">Defeats Deepfake Calls</span>
+            </div>
+            <p class="muted-sm">Scammers now clone your child's voice and fake an accident. Set a secret family word — if Ruko detects an emergency scam, it reminds your parent out loud to demand this word.</p>
+            <form id="safeWordForm" class="lookup-form" autocomplete="off">
+              <input id="safeWordInput" class="input" type="text" placeholder="e.g. KESAR or MANGO">
+              <button class="btn secondary" type="submit">Save Word</button>
+            </form>
+          </section>
+
+          <!-- FAMILY WHATSAPP DELIVERY FEED -->
+          <section class="card">
+            <div class="card-head">
+              <h3 class="card-title">WhatsApp Alert Delivery Log</h3>
+              <button id="testWaBtn" class="btn ghost-sm" type="button">Test WhatsApp Alert</button>
+            </div>
+            <div id="waFeed" class="wa-feed"></div>
+          </section>
+        </main>
+
+        <!-- ==================== TAB 4: CYBER CRIME BRANCH ESCALATION ==================== -->
+        <main id="tab-cyber" class="tab-panel" hidden>
+          <!-- MASTER AUTO-CYBER TOGGLE -->
+          <section class="card toggle-hero cyber-hero">
+            <div class="toggle-row">
+              <div>
+                <div class="eyebrow cyber-txt">Automated Cyber Crime Escalation · 1930 / Chakshu</div>
+                <h2 class="section-h">Auto-Raise Scam Numbers to Cyber Crime Branch</h2>
+                <p id="cyberModeExplain" class="muted"></p>
+              </div>
+              <label class="switch" aria-label="Auto-escalate scams to Cyber Crime Branch">
+                <input id="autoCyberToggle" type="checkbox" checked>
+                <span class="slider cyber"></span>
+              </label>
+            </div>
+            <div class="mode-badges">
+              <span class="mode-pill cyber" id="cyberModeBadge">AUTO-ESCALATION ON · Dossier + Official Mail + Branch Auto-Ack</span>
+            </div>
+          </section>
+
+          <!-- CYBER CELL TARGET CONFIG -->
+          <section class="card">
+            <div class="card-head">
+              <h3 class="card-title">Cyber Crime Branch Dispatch Target</h3>
+              <span class="pill ok" id="relayStatusPill">Ready</span>
+            </div>
+            <div class="cyber-config-grid">
+              <label class="field">
+                <span>State / National Cyber Branch</span>
+                <select id="cyberCellSelect" class="input">
+                  <option value="National Cyber Crime Cell (1930 / Chakshu)|cybercrime-helpline@gov.in">National Cyber Crime Cell (1930 / Chakshu)</option>
+                  <option value="Delhi Police Cyber Cell (IFSO)|cybercell-dl@delhipolice.gov.in">Delhi Police Cyber Cell (IFSO)</option>
+                  <option value="Mumbai Cyber Crime Branch|cyberpst-mum@mahapolice.gov.in">Mumbai Cyber Crime Branch</option>
+                  <option value="Bengaluru CEN Cyber Police|cybercrime-blr@ksp.gov.in">Bengaluru CEN Cyber Police</option>
+                  <option value="Hyderabad Cyber Crime Unit|cybercrimes-hyd@tspolice.gov.in">Hyderabad Cyber Crime Unit</option>
+                  <option value="Custom Demo / Judge Email|custom">Custom Test Email (for live stage demo)</option>
+                </select>
+              </label>
+              <label class="field">
+                <span>Dispatch Email Address</span>
+                <input id="cyberEmailInput" class="input" type="email" value="cybercrime-helpline@gov.in" placeholder="Enter cyber cell or test email">
+              </label>
+            </div>
+            <p class="muted-sm">Every red-alert scam seals a tamper-evident dossier (Case ID, suspect number, flagged transcript, risk score), dispatches to the branch relay, and logs the automated Cyber Branch acknowledgement.</p>
+          </section>
+
+          <!-- ESCALATED INCIDENT DOSSIERS -->
+          <section class="card">
+            <div class="card-head">
+              <h3 class="card-title">Escalated Scam Dossiers &amp; Branch Auto-Mails</h3>
+              <span class="tag-subtle" id="dossierCountLabel">0 cases raised</span>
+            </div>
+            <div id="dossierList" class="dossier-list"></div>
+          </section>
+
+          <!-- LIVE INDIA SCAM RADAR -->
+          <section class="card">
+            <div class="card-head">
+              <h3 class="card-title">Live India Scam Radar (Anonymized Network Intelligence)</h3>
+              <span class="chip-live"><span class="live-dot"></span> Live Feed</span>
+            </div>
+            <div id="radarGrid" class="radar-grid"></div>
+          </section>
+        </main>
+
       </div>
-      <div class="meter" aria-hidden="true"><div class="meter-fill" id="meterFill"></div></div>
 
-      <section class="panel">
-        <h3 id="transcriptTitle"></h3>
-        <p id="transcript" class="transcript" aria-live="polite"></p>
-      </section>
+      <!-- DESKTOP RIGHT TELEMETRY RAIL (VISIBLE ON WIDE PROJECTOR SCREENS) -->
+      <aside class="rail-right" aria-label="Live Call Intelligence">
+        <div class="rail-card highlight-card">
+          <div class="eyebrow">Live Comparison</div>
+          <div class="compare-live">
+            <div class="cl-box bad">
+              <div class="cl-head">Truecaller (Legacy)</div>
+              <div class="cl-val" id="liveTcVal">Blind once call starts</div>
+            </div>
+            <div class="cl-box good">
+              <div class="cl-head">Ruko Voice AI</div>
+              <div class="cl-val" id="liveRukoVal">Armed · 6 Indian languages</div>
+            </div>
+          </div>
+        </div>
 
-      <section class="panel">
-        <h3 id="flagsTitle"></h3>
-        <ul id="flags" class="flags"></ul>
-      </section>
+        <div class="rail-card">
+          <div class="rail-card-title">Session Impact</div>
+          <div class="kpi-grid">
+            <div class="kpi">
+              <div class="kpi-num" id="kpiBlocked">0</div>
+              <div class="kpi-lbl">Scams Stopped</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-num" id="kpiCyber">0</div>
+              <div class="kpi-lbl">Cyber Cell Raised</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-num" id="kpiWa">0</div>
+              <div class="kpi-lbl">Family Alerts</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-num">&lt;3s</div>
+              <div class="kpi-lbl">Detect Latency</div>
+            </div>
+          </div>
+        </div>
 
-      <button id="stopBtn" class="stop-btn" type="button"></button>
-    </main>
+        <div class="rail-card">
+          <div class="rail-card-title">Latest Automated Actions</div>
+          <div id="liveActionFeed" class="action-feed">
+            <div class="muted-sm">Trigger any Live Demo or Incoming Call to watch real-time detection, WhatsApp Family Shield &amp; Cyber Crime Branch auto-mail in action.</div>
+          </div>
+        </div>
+      </aside>
 
-    <!-- ASK (voice Q&A) -->
-    <main id="ask" class="view" hidden>
-      <div class="status" id="askStatusBox" aria-live="assertive">
-        <div class="status-dot"></div>
-        <div class="status-text" id="askStatusText"></div>
+    </div>
+
+    <!-- MOBILE BOTTOM TAB BAR -->
+    <nav class="bottom-nav" aria-label="Mobile Navigation">
+      <button class="bnav-item on" data-nav="shield" type="button">
+        <span aria-hidden="true">🛡️</span>
+        <span data-i18n="navShield">Shield</span>
+      </button>
+      <button class="bnav-item" data-nav="screen" type="button">
+        <span aria-hidden="true">📲</span>
+        <span data-i18n="navScreen">Screen</span>
+      </button>
+      <button class="bnav-item" data-nav="family" type="button">
+        <span aria-hidden="true">💬</span>
+        <span data-i18n="navFamily">Family</span>
+      </button>
+      <button class="bnav-item" data-nav="cyber" type="button">
+        <span aria-hidden="true">🏛️</span>
+        <span data-i18n="navCyber">Cyber</span>
+      </button>
+    </nav>
+
+    <!-- ==================== INCOMING CALL SIMULATOR OVERLAY (TRUECALLER REPLACEMENT) ==================== -->
+    <div id="incomingOverlay" class="incoming-overlay" role="dialog" aria-modal="true" hidden>
+      <div class="incoming-card">
+        <div class="inc-channel" id="incChannel">Incoming Mobile Call</div>
+        <div class="inc-avatar">?</div>
+        <h2 class="inc-num" id="incNumber">+91 89204 71832</h2>
+        <div class="inc-label" id="incLabel">Unknown Number</div>
+
+        <div class="inc-tc-box">
+          <span class="inc-tc-tag">Truecaller / Caller ID</span>
+          <strong id="incTcStatus">Unknown · 0 spam reports (Fresh SIM)</strong>
+        </div>
+
+        <div class="inc-screen-live" id="incScreenLive" hidden>
+          <div class="inc-ai-badge">🛡️ Ruko AI Call Screener Active</div>
+          <p class="inc-ai-say" id="incAiSay"></p>
+          <div class="inc-ai-hear" id="incAiHear">Listening to caller's reply…</div>
+        </div>
+
+        <div class="inc-actions" id="incActions">
+          <button id="incScreenBtn" class="inc-btn shield-go" type="button">
+            <span>🛡️</span>
+            <div>
+              <strong>Let Ruko Answer &amp; Screen</strong>
+              <small>Ruko asks who's calling &amp; checks for scam live</small>
+            </div>
+          </button>
+          <div class="inc-row">
+            <button id="incAnswerShieldBtn" class="inc-btn ok" type="button">🎙️ Answer + Shield</button>
+            <button id="incDeclineBtn" class="inc-btn decline" type="button">✕ Decline</button>
+          </div>
+        </div>
       </div>
-      <div class="meter" aria-hidden="true"><div class="meter-fill" id="askMeterFill"></div></div>
-      <div id="chat" class="chat" aria-live="polite"></div>
-      <div id="yn" class="yn" hidden>
-        <button id="ynYes" class="yn-btn yes" type="button"></button>
-        <button id="ynNo" class="yn-btn no" type="button"></button>
-      </div>
-      <div id="askMic" class="ask-mic" hidden><span class="pulse"></span><span id="askMicText"></span></div>
-      <button id="askStop" class="stop-btn" type="button"></button>
-    </main>
+    </div>
 
-    <!-- SCAM ALERT OVERLAY -->
+    <!-- ==================== FULL-SCREEN RED SCAM ALERT OVERLAY ==================== -->
     <div id="alert" class="alert" role="alertdialog" aria-modal="true" aria-labelledby="alertTitle" hidden>
       <div class="alert-inner">
-        <div class="alert-hand" aria-hidden="true">✋</div>
+        <div class="alert-top-badge">
+          <img src="icon.svg" alt="" width="44" height="44">
+          <span id="alertCallerTag" class="alert-caller"></span>
+        </div>
+
         <h2 id="alertTitle"></h2>
         <p id="alertType" class="alert-type"></p>
         <p id="alertWhy" class="alert-why"></p>
+
+        <!-- ANTI-AI VOICE-CLONE SAFE WORD BOX (only shown on family_emergency scams) -->
+        <div id="alertSafeWordBox" class="alert-safeword" hidden>
+          <div>🎭 <strong>Possible AI Voice Clone!</strong> Ask them your Family Safe Word:</div>
+          <div class="safeword-pill" id="alertSafeWordVal">KESAR</div>
+          <a id="alertCallRealFamily" class="safeword-call" href="tel:">📞 Call Saved Family Number Directly</a>
+        </div>
+
+        <!-- AUTO / MANUAL WHATSAPP FAMILY SHIELD CARD -->
+        <div id="alertWaCard" class="alert-auto-card">
+          <div class="aac-row">
+            <div>
+              <strong id="alertWaTitle">WhatsApp Family Shield</strong>
+              <div id="alertWaDesc" class="aac-sub"></div>
+            </div>
+            <button id="alertWaActionBtn" class="aac-btn" type="button"></button>
+          </div>
+          <div id="alertWaBarWrap" class="aac-bar-wrap" hidden>
+            <div id="alertWaBar" class="aac-bar"></div>
+          </div>
+        </div>
+
+        <!-- AUTO / MANUAL CYBER CRIME BRANCH ESCALATION CARD -->
+        <div id="alertCyberCard" class="alert-auto-card cyber">
+          <div class="aac-row">
+            <div>
+              <strong id="alertCyberTitle">Cyber Crime Branch Escalation</strong>
+              <div id="alertCyberDesc" class="aac-sub"></div>
+            </div>
+            <button id="alertCyberActionBtn" class="aac-btn" type="button"></button>
+          </div>
+        </div>
+
         <ol class="alert-steps">
           <li id="step1"></li>
           <li id="step2"></li>
           <li id="step3"></li>
         </ol>
+
         <div class="alert-actions">
           <a id="call1930" class="act primary" href="tel:1930"></a>
-          <button id="tellFamily" class="act" type="button"></button>
+          <button id="tellFamily" class="act wa" type="button"></button>
+          <button id="openCyberFromAlert" class="act cyber" type="button"></button>
           <button id="replay" class="act" type="button"></button>
           <button id="closeAlert" class="act ghost" type="button"></button>
         </div>
+
         <p id="voiceHint" class="alert-voice"></p>
         <p id="alertListen" class="alert-listen" hidden></p>
       </div>
     </div>
+
+    <!-- TOAST NOTIFICATIONS -->
+    <div id="toastStack" class="toast-stack" aria-live="polite"></div>
 
   </div>
 

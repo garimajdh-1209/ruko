@@ -1,11 +1,11 @@
 {
-  "name": "Ruko · रुको",
+  "name": "Ruko · रुको — Beyond Caller ID",
   "short_name": "Ruko",
-  "description": "Voice-first scam-call shield for India",
+  "description": "India's voice-first scam-call shield & AI call screener. Replaces caller ID with live call intelligence.",
   "start_url": ".",
   "display": "standalone",
-  "background_color": "#0b1220",
-  "theme_color": "#0b1220",
+  "background_color": "#f6f7fb",
+  "theme_color": "#ea580c",
   "icons": [
     { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
   ]
