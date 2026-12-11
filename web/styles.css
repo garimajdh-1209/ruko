@@ -1237,6 +1237,127 @@ mark.g-AUTH_GOV, mark.g-AUTH_BANK, mark.g-AUTH_COURIER, mark.g-BAIT, mark.g-FAMI
 .if-item.cyber { border-left-color: var(--indigo); }
 .if-item strong { display: block; font-size: 12px; }
 
+/* ---------- HALF-VISIBLE INDIA MAP & FAMILY SKETCH INSIDE PHONE CANVAS ---------- */
+.phone-watermark {
+  position: absolute;
+  inset: 52px 0 60px;
+  width: 100%;
+  height: calc(100% - 112px);
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.92;
+}
+[data-theme="dark"] .phone-watermark { opacity: 0.25; }
+.m-top, .m-scroll, .m-nav, .auto-bar, .banner { position: relative; z-index: 2; }
+
+/* ---------- TRANSLUCENT FROSTED CARDS SO INDIA SKETCH SHINES THROUGH CLEANLY ---------- */
+.card, .orb-card, .peace-strip, .guard-head-card, .guard-status, .wave-card, .search-bar {
+  background: color-mix(in srgb, var(--surface) 84%, transparent);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+/* ---------- PROFILE AVATAR CTA & HANDS-FREE AUTO BAR ---------- */
+.avatar-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 2px solid var(--green);
+  background: linear-gradient(135deg, var(--brand-2), var(--brand));
+  color: #fff;
+  font-size: 13px;
+  font-weight: 800;
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+.auto-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 7px 12px;
+  background: var(--green-soft);
+  border-bottom: 1px solid var(--green-line);
+  color: var(--green);
+  font-size: 11.5px;
+  font-weight: 800;
+}
+.auto-card {
+  padding: 12px 14px;
+  border-color: var(--brand-line);
+}
+.coach-tile {
+  background: color-mix(in srgb, var(--indigo-soft) 85%, transparent);
+  border-color: var(--indigo-line);
+}
+.coach-box {
+  background: var(--brand-soft);
+  border: 1px solid var(--brand-line);
+  border-radius: 16px;
+  padding: 14px;
+  font-size: 14.5px;
+  font-weight: 700;
+  line-height: 1.5;
+}
+.coach-box p { margin: 0 0 6px; }
+
+.p-lbl { display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 700; color: var(--muted); }
+.speed-pills { display: flex; gap: 6px; margin-top: 6px; }
+.chip-speed {
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  color: var(--ink-2);
+  padding: 5px 10px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 800;
+}
+.chip-speed.on { background: var(--brand); border-color: var(--brand); color: #fff; }
+
+/* ---------- PARENT / ELDER ACCESSIBILITY MODE ---------- */
+[data-senior="on"] .phone-shell { font-size: 116%; }
+[data-senior="on"] .welcome-copy h1 { font-size: 22px; }
+[data-senior="on"] .welcome-copy p,
+[data-senior="on"] .muted-p,
+[data-senior="on"] .tile-copy small { font-size: 14px; color: var(--ink-2); }
+[data-senior="on"] .tile-copy strong,
+[data-senior="on"] .card-h { font-size: 16.5px; }
+[data-senior="on"] .orb-btn { width: 176px; height: 176px; }
+[data-senior="on"] .orb-label { font-size: 19px; }
+
+/* ---------- STRUCTURED 4-TAB EXECUTIVE INVESTOR PANEL ---------- */
+.inv-tabs {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 5px;
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  backdrop-filter: blur(12px);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 5px;
+  box-shadow: var(--shadow-card);
+}
+.inv-tab {
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  padding: 9px 6px;
+  border-radius: 12px;
+  font-size: 12px;
+  font-weight: 800;
+  transition: all 0.14s;
+}
+.inv-tab.on { background: var(--brand); color: #fff; box-shadow: 0 3px 10px rgba(234, 88, 12, 0.28); }
+.inv-pane { display: flex; flex-direction: column; gap: 12px; }
+.inv-list { margin: 8px 0 0; padding-left: 18px; font-size: 13px; color: var(--ink-2); line-height: 1.52; }
+.inv-list li { margin-bottom: 7px; }
+.econ-tbl { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 8px; }
+.econ-tbl tr { border-top: 1px solid var(--line); }
+.econ-tbl tr:first-child { border-top: 0; }
+.econ-tbl td { padding: 8px 4px; vertical-align: top; }
+.econ-tbl td:first-child { color: var(--muted); font-weight: 700; width: 38%; }
+
 /* ---------- MOBILE FULL-BLEED RESPONSIVE MODE (< 600px) ---------- */
 @media (max-width: 600px) {
   .stage-bar, .investor-panel { display: none !important; }

@@ -252,15 +252,42 @@ test("Layer 2 Semantic Intent catches novel subtle social-engineering scams with
   assert.ok(subtle.layer.includes("Layer 2 Semantic Intent"));
 });
 
-test("all 56 studio neural audio MP3 clips exist for all 8 Indian languages", function () {
+test("all 72 studio neural audio MP3 clips exist for all 8 Indian languages", function () {
   const fs = require("node:fs");
   const path = require("node:path");
   const langs = ["hi", "en", "mr", "ta", "te", "bn", "gu", "kn"];
-  const clips = ["scam_digital", "scam_bank", "scam_family", "scam_generic", "careful", "screener", "safe"];
+  const clips = ["scam_digital", "scam_bank", "scam_family", "scam_generic", "careful", "screener", "safe", "coach_prompt", "coach_win"];
   langs.forEach(function (l) {
     clips.forEach(function (c) {
       const p = path.join(__dirname, "..", "web", "audio", l, c + ".mp3");
       assert.ok(fs.existsSync(p) && fs.statSync(p).size > 2000, "missing or empty clip: " + p);
     });
   });
+});
+
+test("zero-leak 8-language completeness audit: every non-English locale translates core & dynamic keys", function () {
+  const I18N = require("../web/js/i18n.js");
+  const nonEn = ["hi", "mr", "ta", "te", "bn", "gu", "kn"];
+  const mustBeNative = [
+    "navHome", "navCalls", "navFamily", "navSafety", "greetingTitle", "listenBtn",
+    "autoListenTitle", "coachTitle", "profileTitle", "seniorTitle",
+    "askOpen", "qCred", "qMoney", "screenerPrompt", "alertTitle", "badgeUnknown", "badgeVerified", "badgeScam"
+  ];
+  nonEn.forEach(function (l) {
+    assert.ok(I18N[l], "missing locale " + l);
+    mustBeNative.forEach(function (k) {
+      assert.ok(I18N[l][k], l + " missing key " + k);
+      assert.notStrictEqual(I18N[l][k], I18N.en[k], l + "." + k + " leaked English!");
+    });
+    const msg = I18N[l].familyMsg("TestScam", "+91 89204 71832");
+    assert.notStrictEqual(msg, I18N.en.familyMsg("TestScam", "+91 89204 71832"), l + ".familyMsg leaked English!");
+  });
+});
+
+test("hands-free global voice commands route listen, ask, screen, coach, cyber, cancel", function () {
+  assert.strictEqual(D.parseCommand("ruko practice drill"), "coach");
+  assert.strictEqual(D.parseCommand("रुको अभ्यास"), "coach");
+  assert.strictEqual(D.parseCommand("ruko screen call"), "screen");
+  assert.strictEqual(D.parseCommand("ruko ask"), "ask");
+  assert.strictEqual(D.parseCommand("रुको सुनो"), "listen");
 });

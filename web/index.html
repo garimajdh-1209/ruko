@@ -194,10 +194,41 @@
     <!-- ==================== MOBILE-FIRST APP FRAME ==================== -->
     <div class="phone-shell" id="app" data-view="home" data-tab="home" data-level="idle">
 
-      <!-- COMPACT MOBILE TOP BAR -->
+      <!-- HALF-VISIBLE HAND-SKETCHED INDIA MAP & FAMILY SAFETY WATERMARK INSIDE PHONE CANVAS -->
+      <svg class="phone-watermark" viewBox="0 0 420 760" fill="none" aria-hidden="true">
+        <defs>
+          <linearGradient id="inWashPhone" x1="120" y1="60" x2="290" y2="540" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#FB923C" stop-opacity="0.18"/>
+            <stop offset="50%" stop-color="#FDE68A" stop-opacity="0.22"/>
+            <stop offset="100%" stop-color="#34D399" stop-opacity="0.18"/>
+          </linearGradient>
+        </defs>
+        <!-- Light pencil/marker sketch of India gently visible through translucent cards -->
+        <path d="M196 58 C214 52 235 63 247 83 C261 99 268 116 258 136 C276 146 298 156 320 168 C346 165 370 156 388 164 C404 173 410 192 400 208 C388 221 370 227 362 246 C352 263 335 256 324 239 C310 235 299 249 293 268 C281 297 264 330 245 367 C227 402 215 446 198 494 C190 510 177 508 171 490 C156 444 140 398 130 351 C122 312 114 285 96 266 C73 260 56 246 60 227 C66 210 87 206 96 192 C83 178 81 160 98 150 C119 140 135 130 147 112 C159 92 175 66 196 58 Z"
+              fill="url(#inWashPhone)" stroke="#8B6B4F" stroke-width="1.8" stroke-opacity="0.34" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M200 63 C218 58 238 69 249 88 C262 103 269 119 260 138 C277 147 299 158 320 170 C346 167 370 159 388 167 C402 175 408 193 398 208"
+              stroke="#A18063" stroke-width="1" stroke-opacity="0.26" stroke-dasharray="6 5" fill="none"/>
+        <!-- Subtle city ripple dots -->
+        <circle cx="196" cy="176" r="4" fill="#EA580C" fill-opacity="0.38"/><circle cx="196" cy="176" r="10" stroke="#EA580C" stroke-opacity="0.2" stroke-width="1.2"/>
+        <circle cx="132" cy="306" r="4" fill="#EA580C" fill-opacity="0.38"/><circle cx="132" cy="306" r="10" stroke="#EA580C" stroke-opacity="0.2" stroke-width="1.2"/>
+        <circle cx="308" cy="260" r="4" fill="#059669" fill-opacity="0.38"/><circle cx="308" cy="260" r="10" stroke="#059669" stroke-opacity="0.2" stroke-width="1.2"/>
+        <circle cx="182" cy="400" r="4" fill="#059669" fill-opacity="0.38"/><circle cx="182" cy="400" r="10" stroke="#059669" stroke-opacity="0.2" stroke-width="1.2"/>
+        <!-- Subtle pencil-sketch Indian family & safety arch near bottom -->
+        <g stroke="#7C5E46" stroke-opacity="0.28" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M55 710 C55 595 125 538 210 538 C295 538 365 595 365 710" stroke="#EA580C" stroke-opacity="0.16" stroke-width="8"/>
+          <circle cx="145" cy="624" r="14" fill="#FED7AA" fill-opacity="0.26"/>
+          <path d="M122 706 C124 664 132 646 145 646 C158 646 166 664 168 706 Z" fill="#FDBA74" fill-opacity="0.18"/>
+          <circle cx="268" cy="618" r="15" fill="#BFDBFE" fill-opacity="0.26"/>
+          <path d="M244 706 C246 660 255 640 268 640 C281 640 290 660 292 706 Z" fill="#93C5FD" fill-opacity="0.18"/>
+          <circle cx="208" cy="644" r="11" fill="#A7F3D0" fill-opacity="0.28"/>
+          <path d="M190 706 C192 674 198 661 208 661 C218 661 224 674 226 706 Z" fill="#6EE7B7" fill-opacity="0.2"/>
+        </g>
+      </svg>
+
+      <!-- COMPACT MOBILE TOP BAR WITH PROFILE AVATAR CTA -->
       <header class="m-top">
         <div class="m-brand" id="brandHome" role="button" tabindex="0">
-          <img class="m-logo" src="icon.svg" alt="Ruko" width="38" height="38">
+          <img class="m-logo" src="icon.svg" alt="Ruko" width="36" height="36">
           <div>
             <div class="m-brand-row">
               <span class="m-hi">रुको</span>
@@ -221,8 +252,17 @@
           <button id="themeToggle" class="round-btn" type="button" aria-label="Switch theme">
             <svg class="ic sm" id="themeSvg"><use href="#ic-moon"/></svg>
           </button>
+          <button id="profileBtn" class="avatar-btn" type="button" aria-label="My Profile & Settings" title="My Profile & Parent Mode">
+            <span id="profileInitial">G</span>
+          </button>
         </div>
       </header>
+
+      <!-- HANDS-FREE VOICE-ONLY LIVE BAR (shown when Auto-Listen is ON) -->
+      <div id="autoListenBar" class="auto-bar" hidden>
+        <span class="safe-dot"></span>
+        <span id="autoListenBarText">Voice-Only Armed · Say 'Ruko, ask' or play any call</span>
+      </div>
 
       <div id="banner" class="banner" role="alert" hidden></div>
 
@@ -296,6 +336,23 @@
             </div>
           </section>
 
+          <!-- HANDS-FREE AUTO-LISTEN SHIELD CARD (SOLVES MANUAL TAP FRICTION) -->
+          <section class="card auto-card">
+            <div class="row-sb gap-sm">
+              <div class="row-start gap-sm">
+                <span class="tile-ico orange"><svg class="ic sm"><use href="#ic-mic"/></svg></span>
+                <div>
+                  <strong class="card-h" style="font-size:13.5px" data-i18n="autoListenTitle">Hands-Free Auto-Listen Shield</strong>
+                  <p id="autoListenSub" class="muted-p">Turn ON to detect scam calls automatically without tapping</p>
+                </div>
+              </div>
+              <label class="switch sm" aria-label="Hands-Free Auto-Listen">
+                <input id="autoListenToggle" type="checkbox">
+                <span class="slider"></span>
+              </label>
+            </div>
+          </section>
+
           <!-- MAIN VOICE ACTION ORB (SIMPLE, ONE-TAP) -->
           <section class="orb-card">
             <button id="listenBtn" class="orb-btn" type="button" aria-label="Listen to call">
@@ -306,7 +363,7 @@
             </button>
             <p id="listenHint" class="orb-hint">कॉल स्पीकर पर रखें और एक बार दबाएँ</p>
 
-            <!-- 2 CLEAN QUICK ACTION TILES -->
+            <!-- 3 CLEAN QUICK ACTION TILES (INCLUDE 30-SEC FAMILY VOICE COACHING!) -->
             <div class="action-pair">
               <button id="openScreenCta" class="tile-btn warm" type="button">
                 <span class="tile-ico orange"><svg class="ic"><use href="#ic-phone-incoming"/></svg></span>
@@ -324,6 +381,15 @@
                   <small id="askHint">कॉल कट गई? बोलकर सलाह लें</small>
                 </span>
                 <svg class="ic sm muted-ic"><use href="#ic-chevron"/></svg>
+              </button>
+
+              <button id="openCoachBtn" class="tile-btn coach-tile" type="button">
+                <span class="tile-ico indigo"><svg class="ic"><use href="#ic-spark"/></svg></span>
+                <span class="tile-copy">
+                  <strong data-i18n="coachTitle">30-Sec Family Voice Practice</strong>
+                  <small data-i18n="coachSub">Practice hanging up on a fake OTP call safely by voice</small>
+                </span>
+                <span class="soft-badge indigo" id="coachStreakBadge">0</span>
               </button>
             </div>
           </section>
@@ -867,11 +933,108 @@
         </div>
       </div>
 
+      <!-- PROFILE & PARENT/ELDER MODE SETTINGS SHEET -->
+      <div id="profileOverlay" class="m-overlay sheet-bg" role="dialog" aria-modal="true" hidden>
+        <div class="sheet-card">
+          <div class="row-sb" style="margin-bottom:10px">
+            <div class="row-start gap-sm">
+              <div class="avatar-circle green" id="profileSheetInitial">G</div>
+              <div>
+                <h2 class="card-h" data-i18n="profileTitle">My Profile &amp; Preferences</h2>
+                <p class="muted-p" data-i18n="profileSub">Personalize Ruko for yourself or your parents</p>
+              </div>
+            </div>
+            <button id="closeProfileBtn" class="round-btn" type="button" aria-label="Close">
+              <svg class="ic sm"><use href="#ic-x"/></svg>
+            </button>
+          </div>
+
+          <form id="profileForm" class="stack" autocomplete="off" style="margin-bottom:12px">
+            <label class="p-lbl"><span data-i18n="profileNameLbl">Your Name</span>
+              <input id="profNameInput" class="field-in" type="text" value="Garima Gupta">
+            </label>
+            <label class="p-lbl"><span data-i18n="profilePhoneLbl">Your Phone Number</span>
+              <input id="profPhoneInput" class="field-in" type="tel" value="+91 98100 00001">
+            </label>
+            <button class="btn-solid full" type="submit" data-i18n="profileSaveBtn">Save Profile</button>
+          </form>
+
+          <div class="perm-list" style="margin-bottom:12px">
+            <div class="perm-row">
+              <span class="tile-ico orange"><svg class="ic sm"><use href="#ic-users"/></svg></span>
+              <div class="perm-copy">
+                <strong data-i18n="seniorTitle">Parent / Elder Mode</strong>
+                <small data-i18n="seniorSub">Larger text, higher contrast &amp; calm voice speed</small>
+              </div>
+              <label class="switch sm"><input id="seniorModeToggle" type="checkbox"><span class="slider"></span></label>
+            </div>
+
+            <div class="perm-row">
+              <span class="tile-ico blue"><svg class="ic sm"><use href="#ic-volume"/></svg></span>
+              <div class="perm-copy">
+                <strong data-i18n="voiceSpeedTitle">Voice Speaking Speed</strong>
+                <div class="speed-pills">
+                  <button class="chip-speed" data-speed="0.88" type="button" data-i18n="speedCalm">Calm (Seniors)</button>
+                  <button class="chip-speed on" data-speed="1" type="button" data-i18n="speedNormal">Normal</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="stack">
+            <button id="inviteParentsBtn" class="sim-btn primary" type="button">
+              <svg class="ic sm"><use href="#ic-whatsapp"/></svg>
+              <span data-i18n="inviteParentsBtn">Invite Parents on WhatsApp</span>
+            </button>
+            <button id="resetDemoBtn" class="btn-outline danger full" type="button" data-i18n="resetDemoBtn">Reset Demo Data (Fresh Stage)</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 30-SECOND FAMILY VOICE COACHING DRILL SHEET -->
+      <div id="coachOverlay" class="m-overlay sheet-bg" role="dialog" aria-modal="true" hidden>
+        <div class="sheet-card">
+          <div class="row-sb" style="margin-bottom:10px">
+            <div class="row-start gap-sm">
+              <span class="tile-ico indigo"><svg class="ic"><use href="#ic-spark"/></svg></span>
+              <div>
+                <h2 class="card-h" data-i18n="coachHeadline">30-Second Scam Practice Drill</h2>
+                <p class="muted-p" id="coachVoiceLabel">Human Neural Voice Active</p>
+              </div>
+            </div>
+            <button id="closeCoachBtn" class="round-btn" type="button" aria-label="Close">
+              <svg class="ic sm"><use href="#ic-x"/></svg>
+            </button>
+          </div>
+
+          <div class="coach-box">
+            <p id="coachPromptText" data-i18n="coachPromptText">Caller says: "Your bank account will close in 10 minutes! Tell me your 6-digit OTP right now."</p>
+            <button id="coachReplayBtn" class="voice-preview-btn" type="button">
+              <svg class="ic xs"><use href="#ic-volume"/></svg>
+              <span data-i18n="replay">Hear Again</span>
+            </button>
+          </div>
+
+          <div class="stack" style="margin-top:12px">
+            <button id="coachSafeBtn" class="sim-btn primary" style="background:var(--green);border-color:var(--green)" type="button">
+              <svg class="ic sm"><use href="#ic-shield-check"/></svg>
+              <span data-i18n="coachSafeChoice">Refuse &amp; Hang Up (Safe)</span>
+            </button>
+            <button id="coachRiskyBtn" class="sim-btn" type="button">
+              <svg class="ic sm"><use href="#ic-alert"/></svg>
+              <span data-i18n="coachRiskyChoice">Share the OTP</span>
+            </button>
+          </div>
+
+          <div id="coachResult" class="type-result" hidden></div>
+        </div>
+      </div>
+
       <!-- CONTACT PICKER MODAL FOR FAMILY SHIELD -->
       <div id="pickerOverlay" class="m-overlay sheet-bg" role="dialog" aria-modal="true" hidden>
         <div class="sheet-card">
           <div class="row-sb" style="margin-bottom:10px">
-            <h2 class="card-h">Pick from Your Contacts</h2>
+            <h2 class="card-h" data-i18n="famPickBtn">Pick from Your Contacts</h2>
             <button id="closePickerBtn" class="round-btn" type="button" aria-label="Close">
               <svg class="ic sm"><use href="#ic-x"/></svg>
             </button>
@@ -885,57 +1048,106 @@
 
     </div>
 
-    <!-- ==================== DESKTOP-ONLY INVESTOR & PANEL CONTEXT RAIL ==================== -->
-    <aside class="investor-panel" id="investorPanel" aria-label="Investor & Panel Overview">
-      <div class="inv-card hero-inv">
-        <div class="inv-eyebrow">Category Thesis · Family Voice Guardian</div>
-        <h3>Beyond Truecaller, Airtel Spam &amp; Caller ID</h3>
-        <p>Truecaller is blind on fresh SIMs &amp; WhatsApp while uploading phonebooks. Ruko pairs a <strong>2-Layer Hybrid Voice Shield</strong> (Rules + Semantic/LLM) with <strong>8 offline neural Indian voices</strong> &amp; <strong>Call-Forwarding SIP screening</strong> (works on both Android &amp; iOS despite OS audio locks).</p>
-        <div class="inv-live-pair">
-          <div class="ilp bad">
-            <span>Legacy Caller ID</span>
-            <strong id="liveTcVal">Blind once call starts</strong>
+    <!-- ==================== DESKTOP STRUCTURED 4-TAB EXECUTIVE INVESTOR & PANEL COMPANION ==================== -->
+    <aside class="investor-panel" id="investorPanel" aria-label="Executive Investor & Panel Pitch View">
+      <div class="inv-tabs" role="tablist">
+        <button class="inv-tab on" data-inv-tab="thesis" type="button">Thesis</button>
+        <button class="inv-tab" data-inv-tab="retention" type="button">Coaching</button>
+        <button class="inv-tab" data-inv-tab="business" type="button">Economics</button>
+        <button class="inv-tab" data-inv-tab="proof" type="button">Live Proof</button>
+      </div>
+
+      <!-- TAB 1: CATEGORY THESIS -->
+      <div class="inv-pane" id="inv-thesis">
+        <div class="inv-card hero-inv">
+          <div class="inv-eyebrow">Category Thesis · Family Voice Guardian</div>
+          <h3>Caller ID Is Dead. Own Real-Time Voice Call Intelligence.</h3>
+          <p>Truecaller was built for 2015 spam numbers. In 2026, scammers rotate fresh SIMs every 2 hours, clone family voices, and call on <strong>WhatsApp Video</strong> — where Truecaller and Airtel AI are <strong>100% blind</strong>.</p>
+          <div class="inv-live-pair">
+            <div class="ilp bad">
+              <span>Truecaller / Airtel</span>
+              <strong id="liveTcVal">Blind on WhatsApp &amp; live speech</strong>
+            </div>
+            <div class="ilp good">
+              <span>Ruko Voice Shield</span>
+              <strong id="liveRukoVal">8 Neural Voices · Offline Ready</strong>
+            </div>
           </div>
-          <div class="ilp good">
-            <span>Ruko Hybrid Shield</span>
-            <strong id="liveRukoVal">8 Neural Voices · Offline Ready</strong>
-          </div>
+        </div>
+        <div class="inv-card">
+          <div class="inv-eyebrow">OS Architecture (iOS + Android Lock-Free)</div>
+          <ul class="inv-list">
+            <li><strong>Conditional Call-Forwarding SIP Bridge:</strong> Unknown calls auto-forward on busy/no-answer to Ruko's Voice Agent — works natively on <strong>both iOS &amp; Android</strong> with zero OS audio-recording hacks.</li>
+            <li><strong>Hands-Free Auto-Listen:</strong> Ambient speaker shield protects encrypted WhatsApp audio/video calls in &lt;3s.</li>
+            <li><strong>2-Layer Hybrid Brain:</strong> &lt;5ms On-Device Rules + Semantic Intent Triad scorer + optional live Cloud LLM (<code>/api/analyze-ai</code>).</li>
+          </ul>
         </div>
       </div>
 
-      <div class="inv-card">
-        <div class="inv-eyebrow">Retention, Moat &amp; Business Model</div>
-        <div class="inv-grid">
-          <div class="inv-stat">
-            <strong>iOS + Android Ready</strong>
-            <span>Conditional Call-Forwarding Voice Bridge bypasses OS audio blocks</span>
+      <!-- TAB 2: FAMILY VOICE COACHING & RETENTION -->
+      <div class="inv-pane" id="inv-retention" hidden>
+        <div class="inv-card hero-inv">
+          <div class="inv-eyebrow">Daily Habit + Weekly Family Coaching</div>
+          <h3>Why Families Open Ruko Every Single Day</h3>
+          <div class="inv-grid">
+            <div class="inv-stat">
+              <strong>5–10× Daily Utility</strong>
+              <span>Unified Phone + WhatsApp Call Log &amp; private On-Device Contacts search</span>
+            </div>
+            <div class="inv-stat">
+              <strong>2× Organic Viral Wedge</strong>
+              <span>Adult kids install for parents via WhatsApp Family Shield (CAC ≈ ₹0–₹12)</span>
+            </div>
+            <div class="inv-stat">
+              <strong>30-Sec Voice Coaching</strong>
+              <span>Weekly mock-scam voice drill trains elders to hang up &amp; earns Family Streak</span>
+            </div>
+            <div class="inv-stat">
+              <strong>Parent / Elder Mode</strong>
+              <span>1-tap larger text, calm neural voice speed &amp; hands-free Auto-Listen</span>
+            </div>
           </div>
-          <div class="inv-stat">
-            <strong>2× Family Viral Wedge</strong>
-            <span>Adult kids install for parents via WhatsApp Family Shield</span>
-          </div>
-          <div class="inv-stat">
-            <strong>₹25–₹60 / yr B2B2C</strong>
-            <span>"Ruko Inside" pre-UPI voice guard SDK for Banks &amp; Insurers</span>
-          </div>
-          <div class="inv-stat">
-            <strong>1930 / Chakshu Ready</strong>
-            <span>Real email dispatch today + B2G Chakshu API roadmap</span>
-          </div>
+        </div>
+        <div class="inv-card">
+          <div class="inv-eyebrow">Defensible Vernacular Data Moat</div>
+          <p style="margin:0">Every stopped scam call enriches our anonymized <strong>8-language code-mixed Indian scam script dataset</strong> (Hindi, Marathi, Tamil, Telugu, Bengali, Gujarati, Kannada, Hinglish) — without ever uploading user phonebooks.</p>
         </div>
       </div>
 
-      <div class="inv-card">
-        <div class="row-sb" style="margin-bottom:10px">
-          <div class="inv-eyebrow" style="margin:0">Live Session Proof</div>
-          <span class="soft-badge green" id="aiModeBadge">Hybrid On-Device AI</span>
+      <!-- TAB 3: BUSINESS MODEL & UNIT ECONOMICS -->
+      <div class="inv-pane" id="inv-business" hidden>
+        <div class="inv-card hero-inv">
+          <div class="inv-eyebrow">VC Unit Economics · B2B2C "Ruko Inside"</div>
+          <h3>Free Forever for Families. Funded by Fraud-Loss Bearers.</h3>
+          <table class="econ-tbl">
+            <tr><td>Consumer App</td><td><strong>₹0 Forever</strong> (Ad-free, zero data selling)</td></tr>
+            <tr><td>Viral CAC</td><td><strong>₹0 – ₹12</strong> (Adult child → 2 parents invite)</td></tr>
+            <tr><td>Serving Cost</td><td><strong>&lt; ₹4 / user / yr</strong> (On-device AI + offline MP3s)</td></tr>
+            <tr><td>Bank / UPI SDK</td><td><strong>₹30 – ₹60 / user / yr</strong> (Pre-UPI Voice Guard)</td></tr>
+            <tr><td>Gross Margin</td><td><strong>~85%+</strong> · 50L Bank Users = <strong>₹17.5 Cr ARR</strong></td></tr>
+            <tr><td>Micro-Insurance</td><td><strong>₹99–₹199/yr</strong> cyber cover (25% rev-share)</td></tr>
+          </table>
         </div>
-        <div class="inv-kpis">
-          <div><strong id="kpiBlocked">0</strong><span>Scams Stopped</span></div>
-          <div><strong id="kpiWa">0</strong><span>Family Alerts</span></div>
-          <div><strong id="kpiCyber">0</strong><span>Cyber Reports</span></div>
+        <div class="inv-card">
+          <div class="inv-eyebrow">Economic Value Created</div>
+          <p style="margin:0">Stopping just <strong>1% of India's ₹22,848 Cr</strong> annual cyber fraud saves <strong>₹228 Crore/year</strong> — turning bank RBI compliance &amp; fraud chargebacks into sticky recurring SaaS revenue.</p>
         </div>
-        <div id="liveActionFeed" class="inv-feed"></div>
+      </div>
+
+      <!-- TAB 4: LIVE SESSION PROOF -->
+      <div class="inv-pane" id="inv-proof" hidden>
+        <div class="inv-card">
+          <div class="row-sb" style="margin-bottom:10px">
+            <div class="inv-eyebrow" style="margin:0">Live Session Proof</div>
+            <span class="soft-badge green" id="aiModeBadge">Hybrid On-Device AI</span>
+          </div>
+          <div class="inv-kpis">
+            <div><strong id="kpiBlocked">0</strong><span>Scams Stopped</span></div>
+            <div><strong id="kpiWa">0</strong><span>Family Alerts</span></div>
+            <div><strong id="kpiCyber">0</strong><span>1930 Reports</span></div>
+          </div>
+          <div id="liveActionFeed" class="inv-feed"></div>
+        </div>
       </div>
     </aside>
 

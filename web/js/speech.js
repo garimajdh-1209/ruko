@@ -9,6 +9,9 @@
   let muted = false; // true while Ruko itself is speaking, so it never hears itself
   let voices = [];
   let currentAudio = null;
+  let speechRate = 1.0;
+
+  function setRate(r) { speechRate = Math.max(0.75, Math.min(1.2, Number(r) || 1.0)); }
 
   let micStream = null;
   let meterCtx = null;
@@ -49,6 +52,7 @@
       stopSpeaking();
       const src = "audio/" + encodeURIComponent(langCode || "hi") + "/" + encodeURIComponent(clipKey) + ".mp3";
       const audio = new Audio(src);
+      audio.playbackRate = speechRate;
       currentAudio = audio;
       muted = true;
       let settled = false;
@@ -81,7 +85,7 @@
       u.lang = lang || "hi-IN";
       const v = pickVoice(u.lang);
       if (v) u.voice = v;
-      u.rate = 0.94;
+      u.rate = Math.max(0.8, Math.min(1.15, 0.94 * speechRate));
       u.pitch = 1.0;
       muted = true;
       let done = false;
@@ -274,6 +278,7 @@
   root.RukoSpeech = {
     supported: supported,
     canSpeak: canSpeak,
+    setRate: setRate,
     playClip: playClip,
     say: say,
     stopSpeaking: stopSpeaking,

@@ -1,6 +1,6 @@
 # Ruko · रुको — Your Safe Call Companion for India (Round 3 Finale)
 
-> **Caller ID stops at the number. Ruko listens to the scam.** A warm, mobile-first **Family Voice Guardian** across **8 Indian languages** with **56 offline studio human-like neural voice clips**, a **2-Layer Hybrid Scam Engine** (on-device rules + semantic intent + optional Cloud LLM), unified **Phone & WhatsApp Calls + On-Device Contacts** (replacing Truecaller without uploading your phonebook), **Auto/Manual WhatsApp Family Alerts**, and **1930 / Cyber Crime Branch** reporting.
+> **Caller ID stops at the number. Ruko listens to the scam.** A warm, mobile-first **Family Voice Guardian** across **8 complete zero-leak Indian languages** with **72 offline studio human-like neural voice clips**, **Hands-Free Auto-Listen Shield**, **Profile & Parent/Elder Mode**, **30-Second Family Voice Coaching Drill**, a **2-Layer Hybrid Scam Engine** (on-device rules + semantic intent + optional Cloud LLM), unified **Phone & WhatsApp Calls + On-Device Contacts**, **Auto/Manual WhatsApp Family Alerts**, and **1930 / Cyber Crime Branch** reporting.
 
 Built for **Scaler × Wispr Flow: Build for Bharat 2026 · Round 3 Finale** (Theme: *Everyday access for all*).
 
@@ -47,7 +47,7 @@ docker compose up             # http://localhost:8080
 # Or run directly with Node 20+
 PORT=8080 node server.js
 
-# Run all 37 automated unit + audio asset + HTTP API tests
+# Run all 39 automated unit + zero-leak 8-language audit + 72 MP3 + HTTP API tests
 node --test tests/*.test.js
 ```
 

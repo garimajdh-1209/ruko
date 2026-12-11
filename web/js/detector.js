@@ -666,7 +666,7 @@
     return null;
   }
 
-  /** Voice commands available during/after an alert. */
+  /** Voice commands available during/after an alert AND in Hands-Free Auto-Listen mode. */
   function parseCommand(text) {
     const t = normalise(text);
     if (/(mat bhejo|मत भेजो|cancel|कैंसल|रद्द|don t send|dont send|nahi bhejna|नहीं भेजना)/.test(t)) return "cancel";
@@ -675,6 +675,10 @@
     if (/(family|फैमिली|परिवार|ghar wale|घर वालों|घरवालों|बेटे|बेटी|beta|बेटा|whatsapp|व्हाट्सएप|व्हाट्सऐप|बता दो|batao|bata do)/.test(t) && /(family|फैमिली|परिवार|ghar|घर|beta|बेटा|बेटे|बेटी|whatsapp|व्हाट्सएप|व्हाट्सऐप)/.test(t)) return "family";
     if (/(dobara|दोबारा|phir se|फिर से|repeat|रिपीट|again|एक बार और)/.test(t)) return "repeat";
     if (/(band karo|बंद करो|stop|रुक जाओ|bas|बस|रोको|khatam|खत्म)/.test(t)) return "stop";
+    if (/(practice|drill|coach|अभ्यास|सराव|பயிற்சி|సాధన|অনুশীলন|અભ્યાસ|ಅಭ್ಯಾಸ)/.test(t)) return "coach";
+    if (/(screen|uthao|उठाओ|answer|जवाब|उचल|பேசட்டும்)/.test(t)) return "screen";
+    if (/(ask|poochho|पूछो|पूछें|विचारा|கேள்|అడగండి|জিজ্ঞাসা|પૂછો|ಕೇಳಿ)/.test(t)) return "ask";
+    if (/(listen|suno|सुनो|सुनें|ऐका|கேள்|వినండి|শুনুন|સાંભળો|ಆಲಿಸಿ)/.test(t)) return "listen";
     return null;
   }
 
