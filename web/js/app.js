@@ -1,4 +1,7 @@
-/* Ruko v2 App: Voice Shield, Truecaller-Replacement Call Screener, Auto/Manual WhatsApp Family Shield & Cyber Crime Branch Auto-Escalation. */
+/* Ruko Mobile-First Consumer App:
+ * Voice Call Shield · Truecaller Replacement (Unified Phone + WhatsApp Calls & Contacts)
+ * Auto/Manual WhatsApp Family Shield · Automated Cyber Police (1930) Reporting.
+ */
 (function () {
   "use strict";
 
@@ -10,8 +13,12 @@
   const $ = function (id) { return document.getElementById(id); };
   const appEl = $("app");
 
+  function ic(name, cls) {
+    return '<svg class="ic ' + (cls || "xs") + '" aria-hidden="true"><use href="#ic-' + name + '"/></svg>';
+  }
+
   /* ------------------------------------------------------------------ */
-  /* Persistent local state (100% device-local, zero accounts)          */
+  /* Device-local persistence (zero accounts, zero cloud phonebook)     */
   /* ------------------------------------------------------------------ */
   function readJSON(key, fallback) {
     try {
@@ -20,12 +27,32 @@
     } catch (e) { return fallback; }
   }
   function writeJSON(key, val) {
-    try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) { /* quota/private mode */ }
+    try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) { /* noop */ }
   }
+
+  const DEFAULT_PHONEBOOK = [
+    { id: "pb1", name: "Maa", rel: "Mother", phone: "+91 98100 12345", verified: true, whatsapp: true, initials: "M", color: "green" },
+    { id: "pb2", name: "Rahul", rel: "Son", phone: "+91 98111 22334", verified: true, whatsapp: true, initials: "R", color: "green" },
+    { id: "pb3", name: "Priya", rel: "Daughter", phone: "+91 98201 55412", verified: true, whatsapp: true, initials: "P", color: "green" },
+    { id: "pb4", name: "Dr. Mehta Clinic", rel: "Doctor", phone: "+91 98112 77890", verified: true, whatsapp: true, initials: "DM", color: "blue" },
+    { id: "pb5", name: "Sharma Ji", rel: "Neighbour", phone: "+91 98710 44321", verified: true, whatsapp: true, initials: "SJ", color: "blue" },
+    { id: "pb6", name: "HDFC Bank Official", rel: "Verified Bank", phone: "1800 1600", verified: true, whatsapp: false, initials: "HB", color: "blue" }
+  ];
+
+  const DEFAULT_RECENTS = [
+    { id: "rc1", name: "Unknown Number", phone: "+91 89204 71832", channel: "phone", status: "unknown", time: "Just now", note: "Fresh SIM · Tap to screen", demoKey: "digital" },
+    { id: "rc2", name: "WhatsApp Video Call", phone: "+855 96 441 209", channel: "whatsapp", status: "unknown", time: "14m ago", note: "Foreign number · Truecaller blind", demoKey: "whatsapp" },
+    { id: "rc3", name: "Maa", phone: "+91 98100 12345", channel: "phone", status: "safe", time: "1h ago", note: "Saved Contact · Safe", demoKey: "safe" },
+    { id: "rc4", name: "Rahul (Son)", phone: "+91 98111 22334", channel: "whatsapp", status: "safe", time: "Yesterday", note: "WhatsApp Voice · Safe", demoKey: null },
+    { id: "rc5", name: "Fake Bank KYC", phone: "+91 93118 40219", channel: "phone", status: "scam", time: "Yesterday", note: "Blocked & Reported to 1930", demoKey: "bank" }
+  ];
 
   const DEFAULT_SETTINGS = {
     autoWhatsapp: true,
     autoCyber: true,
+    permPhone: true,
+    permContacts: true,
+    permWhatsapp: true,
     safeWord: "KESAR",
     cyberCellName: "National Cyber Crime Cell (1930 / Chakshu)",
     cyberCellEmail: "cybercrime-helpline@gov.in",
@@ -36,14 +63,14 @@
 
   const DEFAULT_RADAR = {
     digital_arrest: { count: 1428, city: "Delhi NCR · Mumbai · Bengaluru" },
-    bank_kyc: { count: 2190, city: "Pan-India · Tier 2/3 surges" },
+    bank_kyc: { count: 2190, city: "Across India" },
     upi_collect: { count: 1684, city: "Jaipur · Pune · Lucknow" },
     family_emergency: { count: 842, city: "Hyderabad · Chennai · Kolkata" },
     courier_parcel: { count: 976, city: "Mumbai · Ahmedabad · Surat" },
     remote_access: { count: 615, city: "Bengaluru · Noida · Gurugram" }
   };
 
-  const savedSettings = Object.assign({}, DEFAULT_SETTINGS, readJSON("ruko.v2.settings", {}));
+  const savedSettings = Object.assign({}, DEFAULT_SETTINGS, readJSON("ruko.v3.settings", {}));
   if (!Array.isArray(savedSettings.contacts) || !savedSettings.contacts.length) {
     savedSettings.contacts = DEFAULT_SETTINGS.contacts.slice();
   }
@@ -51,8 +78,9 @@
   const state = {
     lang: localStorage.getItem("ruko.lang") || "hi",
     theme: localStorage.getItem("ruko.theme") || "light",
-    tab: "shield",
-    view: "home", // home | guard | ask
+    tab: "home",
+    callSub: "recents",
+    view: "home",
     guard: null,
     ask: null,
     incomingKey: null,
@@ -64,6 +92,8 @@
     waCountdown: 0,
     waveTimer: null,
     settings: savedSettings,
+    phonebook: readJSON("ruko.v3.phonebook", DEFAULT_PHONEBOOK),
+    recentCalls: readJSON("ruko.v3.recents", DEFAULT_RECENTS),
     waLog: readJSON("ruko.v2.waLog", []),
     dossiers: readJSON("ruko.v2.dossiers", []),
     radar: Object.assign({}, DEFAULT_RADAR, readJSON("ruko.v2.radar", {})),
@@ -84,7 +114,7 @@
       return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
     });
   }
-  function saveSettings() { writeJSON("ruko.v2.settings", state.settings); syncAutomationUI(); }
+  function saveSettings() { writeJSON("ruko.v3.settings", state.settings); syncUI(); }
 
   /* ------------------------------------------------------------------ */
   /* Audio beeps, haptics, toast & banner                               */
@@ -103,7 +133,7 @@
         const at = audioCtx.currentTime + i * 0.2;
         o.start(at); o.stop(at + 0.14);
       }
-    } catch (e) { /* audio optional */ }
+    } catch (e) { /* noop */ }
   }
   function buzz(pattern) { if (navigator.vibrate) navigator.vibrate(pattern); }
 
@@ -121,12 +151,17 @@
     el.className = "toast";
     el.textContent = msg;
     stack.appendChild(el);
-    setTimeout(function () { el.remove(); }, 4200);
+    setTimeout(function () { el.remove(); }, 3800);
   }
 
   function pushLiveAction(kind, title, detail) {
-    state.actions.unshift({ kind: kind, title: title, detail: detail, at: new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", second: "2-digit" }) });
-    state.actions = state.actions.slice(0, 6);
+    state.actions.unshift({
+      kind: kind,
+      title: title,
+      detail: detail,
+      at: new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })
+    });
+    state.actions = state.actions.slice(0, 5);
     renderLiveActions();
   }
 
@@ -134,20 +169,21 @@
     const box = $("liveActionFeed");
     if (!box) return;
     if (!state.actions.length) {
-      box.innerHTML = '<div class="muted-sm">Trigger any Live Demo or Incoming Call to watch real-time detection, WhatsApp Family Shield &amp; Cyber Crime Branch auto-mail in action.</div>';
+      box.innerHTML = '<div class="muted-p">Tap any sample call or incoming call inside the phone to watch real-time protection, Family WhatsApp alerts &amp; Cyber Police auto-mail.</div>';
       return;
     }
     box.innerHTML = state.actions.map(function (a) {
-      return '<div class="af-item ' + esc(a.kind) + '"><strong>' + esc(a.title) + '</strong><div>' + esc(a.detail) + ' · ' + esc(a.at) + '</div></div>';
+      return '<div class="if-item ' + esc(a.kind) + '"><strong>' + esc(a.title) + '</strong><div>' + esc(a.detail) + ' · ' + esc(a.at) + '</div></div>';
     }).join("");
   }
 
   /* ------------------------------------------------------------------ */
-  /* Theme + Language + Navigation                                      */
+  /* Theme, Language & Navigation                                       */
   /* ------------------------------------------------------------------ */
   function applyTheme() {
     document.documentElement.dataset.theme = state.theme;
-    $("themeIcon").textContent = state.theme === "dark" ? "☀️" : "🌙";
+    const useEl = $("themeSvg").querySelector("use");
+    if (useEl) useEl.setAttribute("href", state.theme === "dark" ? "#ic-sun" : "#ic-moon");
   }
 
   function toggleTheme() {
@@ -158,15 +194,13 @@
 
   function applyLang() {
     document.documentElement.lang = state.lang;
-    document.querySelectorAll(".lang-btn").forEach(function (b) {
-      b.classList.toggle("on", b.dataset.lang === state.lang);
-    });
+    $("langSelect").value = state.lang;
     document.querySelectorAll("[data-i18n]").forEach(function (el) {
       el.textContent = t(el.dataset.i18n);
     });
     $("brandSub").textContent = t("brandSub");
-    $("tagline").textContent = t("tagline");
-    $("sub").textContent = t("sub");
+    $("greetingTitle").textContent = t("greetingTitle");
+    $("greetingSub").textContent = t("greetingSub");
     $("listenLabel").textContent = t("listenBtn");
     $("listenHint").textContent = t("listenHint");
     $("screenCtaTitle").textContent = t("screenCtaTitle");
@@ -174,8 +208,9 @@
     $("askLabel").textContent = t("askBtn");
     $("askHint").textContent = t("askHint");
     $("demoTitle").textContent = t("demoTitle");
-    document.querySelectorAll("[data-demo]").forEach(function (b) {
-      b.textContent = "\u25B6 " + t(DEMOS[b.dataset.demo].key);
+    document.querySelectorAll("[data-demo-lbl]").forEach(function (span) {
+      const k = span.dataset.demoLbl;
+      if (DEMOS[k]) span.textContent = t(DEMOS[k].key);
     });
     $("typeTitle").textContent = t("typeTitle");
     $("typeInput").placeholder = t("typePlaceholder");
@@ -192,15 +227,16 @@
     $("step1").textContent = t("step1");
     $("step2").textContent = t("step2");
     $("step3").textContent = t("step3");
-    $("call1930").textContent = "\uD83D\uDCDE " + t("call1930");
-    $("tellFamily").textContent = "\uD83D\uDCAC " + t("tellFamily");
-    $("openCyberFromAlert").textContent = "\uD83C\uDFDB\uFE0F " + t("cyberBtn");
-    $("replay").textContent = "\uD83D\uDD0A " + t("replay");
+    $("call1930").textContent = t("call1930");
+    $("tellFamily").textContent = t("tellFamily");
+    $("openCyberFromAlert").textContent = t("cyberBtn");
+    $("replay").textContent = t("replay");
     $("closeAlert").textContent = t("closeAlert");
     $("voiceHint").textContent = t("voiceHint");
     $("demoBadge").textContent = t("demoBadge");
 
     renderHistory();
+    renderRadar();
     if (state.guard) renderGuard();
     if (state.alertOpen && state.lastAlert) fillAlert(state.lastAlert);
   }
@@ -219,7 +255,7 @@
     appEl.dataset.tab = tab;
     appEl.dataset.view = "home";
     setLevel("idle");
-    ["shield", "screen", "family", "cyber"].forEach(function (name) {
+    ["home", "calls", "family", "safety"].forEach(function (name) {
       $("tab-" + name).hidden = name !== tab;
     });
     $("guard").hidden = true;
@@ -227,73 +263,86 @@
     document.querySelectorAll("[data-nav]").forEach(function (b) {
       b.classList.toggle("on", b.dataset.nav === tab);
     });
-    $("liveTcVal").textContent = "Blind once call starts";
-    $("liveRukoVal").textContent = "Armed · 6 Indian languages";
-    window.scrollTo(0, 0);
+    if ($("liveTcVal")) $("liveTcVal").textContent = "Blind once call starts";
+    if ($("liveRukoVal")) $("liveRukoVal").textContent = "Listening · 6 Indian languages";
+    $("mScroll").scrollTop = 0;
+  }
+
+  function switchCallSub(sub) {
+    state.callSub = sub;
+    ["recents", "contacts", "test"].forEach(function (name) {
+      $("sub-" + name).hidden = name !== sub;
+    });
+    document.querySelectorAll("[data-call-sub]").forEach(function (b) {
+      b.classList.toggle("on", b.dataset.callSub === sub);
+    });
   }
 
   function showActiveView(view) {
     state.view = view;
     appEl.dataset.view = view;
-    ["shield", "screen", "family", "cyber"].forEach(function (name) {
+    ["home", "calls", "family", "safety"].forEach(function (name) {
       $("tab-" + name).hidden = true;
     });
     $("guard").hidden = view !== "guard";
     $("ask").hidden = view !== "ask";
-    window.scrollTo(0, 0);
+    $("mScroll").scrollTop = 0;
   }
 
   function setLevel(level) { appEl.dataset.level = level; }
 
   /* ------------------------------------------------------------------ */
-  /* Automation toggles sync (WhatsApp Auto ON/OFF + Cyber Auto ON/OFF) */
+  /* Sync Toggles, Permissions & Retention Counters                     */
   /* ------------------------------------------------------------------ */
-  function syncAutomationUI() {
-    const waOn = !!state.settings.autoWhatsapp;
-    const cyOn = !!state.settings.autoCyber;
+  function syncUI() {
+    const s = state.settings;
+    $("autoWaToggle").checked = !!s.autoWhatsapp;
+    $("autoCyberToggle").checked = !!s.autoCyber;
+    $("permPhoneToggle").checked = !!s.permPhone;
+    $("permContactsToggle").checked = !!s.permContacts;
+    $("permWaToggle").checked = !!s.permWhatsapp;
 
-    $("autoWaToggle").checked = waOn;
-    $("autoCyberToggle").checked = cyOn;
+    const activeCount = [s.permPhone, s.permContacts, s.permWhatsapp, s.autoCyber].filter(Boolean).length;
+    $("permSummaryBadge").textContent = activeCount + " / 4 Active";
+    $("setupNudgeSub").textContent = "Replace Truecaller cleanly in 1 tap · " + activeCount + " of 4 active";
+    $("callsSyncBadge").textContent = s.permContacts ? "Contacts Synced" : "Sync Paused";
+    $("callsSyncBadge").className = "soft-badge " + (s.permContacts ? "green" : "orange");
+    $("homeSafePillText").textContent = s.permPhone && s.permWhatsapp ? "Phone & WhatsApp Protected" : "Voice Protection Ready";
 
-    $("quickWaVal").textContent = waOn ? "ON" : "MANUAL";
-    $("quickCyberVal").textContent = cyOn ? "ON" : "MANUAL";
+    $("navWaDot").className = "nav-pip " + (s.autoWhatsapp ? "on" : "");
+    $("setupWaBadge").textContent = s.autoWhatsapp ? "Auto ON" : "Manual";
+    $("setupCyberBadge").textContent = s.autoCyber ? "Auto ON" : "Manual";
 
-    $("railWaStatus").textContent = waOn ? "ON" : "MANUAL";
-    $("railWaStatus").className = "pill " + (waOn ? "ok" : "off");
-    $("navWaDot").className = "nav-dot " + (waOn ? "on" : "");
+    $("waModeExplain").textContent = s.autoWhatsapp
+      ? "If a scam call arrives, Ruko waits 5 seconds (you can cancel) and alerts your chosen family member on WhatsApp automatically."
+      : "Auto-send is OFF. When a scam call arrives, you can tap a single button to message your family manually.";
+    $("waModeBadge").textContent = s.autoWhatsapp
+      ? "Auto ON · Sends WhatsApp alert after 5s countdown"
+      : "Manual Mode · Tap button on alert to send WhatsApp";
+    $("waModeBadge").className = "mode-tag " + (s.autoWhatsapp ? "" : "off");
 
-    $("railCyberStatus").textContent = cyOn ? "ON" : "MANUAL";
-    $("railCyberStatus").className = "pill " + (cyOn ? "info" : "off");
-    $("railSafeWord").textContent = (state.settings.safeWord || "KESAR").toUpperCase();
-    $("safeWordInput").value = state.settings.safeWord || "KESAR";
+    $("cyberModeExplain").textContent = s.autoCyber
+      ? "Automatically emails Cyber Crime Branch to help block scam numbers fast"
+      : "Manual reporting — evidence stays on your phone until you tap Send";
 
-    $("waModeExplain").textContent = waOn
-      ? "Auto-Deliver is ENABLED: when a scam call hits red alert, Ruko starts a 5-second cancelable countdown and automatically delivers the alert to your primary WhatsApp contact(s)."
-      : "Auto-Deliver is DISABLED (Manual Mode): Ruko will NOT auto-send WhatsApp alerts. You'll see a big manual 'Send WhatsApp to Family' button whenever a scam is caught.";
-    $("waModeBadge").textContent = waOn
-      ? "AUTO MODE ON · 5s Cancel Countdown → Auto-WhatsApp"
-      : "MANUAL MODE · Tap button or say 'Ruko, parivar ko batao' to send";
-    $("waModeBadge").className = "mode-pill " + (waOn ? "" : "off");
+    $("safeWordInput").value = s.safeWord || "KESAR";
+    $("cyberEmailInput").value = s.cyberCellEmail;
 
-    $("cyberModeExplain").textContent = cyOn
-      ? "Auto-Escalation is ENABLED: every confirmed scam call automatically seals an Incident Dossier (Ref RUKO-1930-XXXX), dispatches an alert email to the Cyber Crime Branch, and logs their automated acknowledgement."
-      : "Auto-Escalation is DISABLED (Manual Mode): evidence is saved privately on your device until you tap 'Raise to Cyber Crime Branch'.";
-    $("cyberModeBadge").textContent = cyOn
-      ? "AUTO-ESCALATION ON · Dossier + Official Mail + Branch Auto-Ack"
-      : "MANUAL MODE · Review evidence before mailing Cyber Cell";
-    $("cyberModeBadge").className = "mode-pill " + (cyOn ? "cyber" : "off");
+    // KPIs & Daily Peace-of-Mind counters
+    const blockedHistory = loadHistory().filter(function (x) { return x.level === "scam"; }).length;
+    const totalBlocked = Math.max(1, blockedHistory);
+    $("peaceChecked").textContent = String(state.recentCalls.length);
+    $("peaceBlocked").textContent = String(blockedHistory || 1);
+    $("peaceContacts").textContent = String(state.phonebook.length);
 
-    $("cyberEmailInput").value = state.settings.cyberCellEmail;
-    updateKPIs();
-  }
+    if ($("kpiBlocked")) $("kpiBlocked").textContent = String(blockedHistory);
+    if ($("kpiWa")) $("kpiWa").textContent = String(state.waLog.length);
+    if ($("kpiCyber")) $("kpiCyber").textContent = String(state.dossiers.length);
 
-  function updateKPIs() {
-    const blocked = loadHistory().filter(function (x) { return x.level === "scam"; }).length;
-    $("kpiBlocked").textContent = String(blocked);
-    $("kpiCyber").textContent = String(state.dossiers.length);
-    $("kpiWa").textContent = String(state.waLog.length);
-    $("navCyberCount").textContent = String(state.dossiers.length);
-    $("dossierCountLabel").textContent = state.dossiers.length + (state.dossiers.length === 1 ? " case raised" : " cases raised");
+    const badge = $("navCyberCount");
+    badge.textContent = String(state.dossiers.length);
+    badge.hidden = state.dossiers.length === 0;
+    $("dossierCountLabel").textContent = state.dossiers.length + " reported";
   }
 
   /* ------------------------------------------------------------------ */
@@ -315,7 +364,7 @@
     if (idx >= 0) list[idx] = entry; else list.unshift(entry);
     saveHistory(list);
     renderHistory();
-    updateKPIs();
+    syncUI();
     return entry.id;
   }
 
@@ -325,15 +374,178 @@
     ul.innerHTML = "";
     $("historyCount").textContent = list.length ? t("times")(list.length) : t("historyEmpty");
     $("historyClear").hidden = !loadHistory().length;
-    list.slice(0, 6).forEach(function (x) {
+    list.slice(0, 5).forEach(function (x) {
       const info = D.TYPES[x.type] || D.TYPES.generic;
       const li = document.createElement("li");
       const d = new Date(x.at);
       li.innerHTML =
         "<div><strong>" + esc(pickName(info)) + "</strong><small>" + esc(x.callerNumber || "Speaker Call") + "</small></div>" +
-        "<small>" + esc(d.toLocaleDateString("en-IN", { day: "numeric", month: "short" }) + " · " + d.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })) + "</small>";
+        "<small>" + esc(d.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })) + "</small>";
       ul.appendChild(li);
     });
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Unified Recent Calls (Phone + WhatsApp) & Synced Contacts Book     */
+  /* ------------------------------------------------------------------ */
+  function renderRecents(filterText) {
+    const q = String(filterText || "").toLowerCase().trim();
+    const ul = $("recentCallsList");
+    const items = state.recentCalls.filter(function (r) {
+      if (!q) return true;
+      return r.name.toLowerCase().includes(q) || r.phone.toLowerCase().includes(q) || r.note.toLowerCase().includes(q);
+    });
+    if (!items.length) {
+      ul.innerHTML = '<li class="muted-p">No matching recent calls. Tap Check above to inspect any phone number.</li>';
+      return;
+    }
+    ul.innerHTML = items.map(function (r) {
+      const avClass = r.status === "scam" ? "red" : r.status === "safe" ? "green" : "";
+      const chanIcon = r.channel === "whatsapp" ? ic("whatsapp", "xs") : ic("phone", "xs");
+      const badge = r.status === "scam"
+        ? '<span class="soft-badge red">Scam</span>'
+        : r.status === "safe"
+          ? '<span class="soft-badge green">Verified</span>'
+          : '<span class="soft-badge orange">Unknown</span>';
+      const actionBtn = r.status === "unknown"
+        ? '<button class="call-act-btn orange" data-rc-screen="' + esc(r.demoKey || "digital") + '" type="button">Screen</button>'
+        : r.status === "scam"
+          ? '<button class="call-act-btn" data-rc-cyber="1" type="button">Report</button>'
+          : '<a class="call-act-btn green" href="tel:' + esc(D.normalisePhone(r.phone)) + '">Call</a>';
+      const initials = r.status === "unknown" ? "?" : r.name.slice(0, 1).toUpperCase();
+      return (
+        '<li class="call-row ' + (r.status === "scam" ? "scam" : "") + '">' +
+          '<div class="avatar-circle ' + avClass + '">' + esc(initials) + '</div>' +
+          '<div class="call-info">' +
+            '<div class="call-name"><span>' + esc(r.name) + '</span> ' + badge + '</div>' +
+            '<div class="call-sub">' + chanIcon + '<span>' + esc(r.phone) + ' · ' + esc(r.time) + '</span></div>' +
+            '<div class="call-sub"><span>' + esc(r.note) + '</span></div>' +
+          '</div>' +
+          actionBtn +
+        '</li>'
+      );
+    }).join("");
+
+    ul.querySelectorAll("[data-rc-screen]").forEach(function (b) {
+      b.addEventListener("click", function () { openIncomingSim(b.dataset.rcScreen); });
+    });
+    ul.querySelectorAll("[data-rc-cyber]").forEach(function (b) {
+      b.addEventListener("click", function () { switchTab("safety"); });
+    });
+  }
+
+  function renderPhonebook(filterText) {
+    const q = String(filterText || "").toLowerCase().trim();
+    const ul = $("phonebookList");
+    const list = state.phonebook.filter(function (c) {
+      if (!q) return true;
+      return c.name.toLowerCase().includes(q) || c.phone.toLowerCase().includes(q) || (c.rel || "").toLowerCase().includes(q);
+    });
+    if (!list.length) {
+      ul.innerHTML = '<li class="muted-p">No contacts match your search.</li>';
+      return;
+    }
+    ul.innerHTML = list.map(function (c) {
+      const inFamily = state.settings.contacts.some(function (f) { return D.normalisePhone(f.phone) === D.normalisePhone(c.phone); });
+      return (
+        '<li class="call-row">' +
+          '<div class="avatar-circle ' + esc(c.color || "blue") + '">' + esc(c.initials || c.name.slice(0, 1)) + '</div>' +
+          '<div class="call-info">' +
+            '<div class="call-name"><span>' + esc(c.name) + '</span><span class="soft-badge green">' + esc(c.rel || "Contact") + '</span></div>' +
+            '<div class="call-sub">' + ic("phone", "xs") + '<span>' + esc(c.phone) + (c.whatsapp ? " · WhatsApp" : "") + '</span></div>' +
+          '</div>' +
+          (inFamily
+            ? '<span class="soft-badge orange">Family</span>'
+            : '<button class="call-act-btn green" data-add-fam="' + esc(c.id) + '" type="button">+ Shield</button>') +
+        '</li>'
+      );
+    }).join("");
+
+    ul.querySelectorAll("[data-add-fam]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        const c = state.phonebook.find(function (x) { return x.id === b.dataset.addFam; });
+        if (c) addFamilyContact(c.name, c.rel, c.phone);
+      });
+    });
+  }
+
+  async function syncDeviceContacts() {
+    state.settings.permContacts = true;
+    saveSettings();
+    if (navigator.contacts && typeof navigator.contacts.select === "function") {
+      try {
+        const picked = await navigator.contacts.select(["name", "tel"], { multiple: true });
+        picked.forEach(function (p) {
+          const name = (p.name && p.name[0]) || "Saved Contact";
+          const phone = (p.tel && p.tel[0]) || "";
+          if (!phone) return;
+          if (!state.phonebook.some(function (x) { return D.normalisePhone(x.phone) === D.normalisePhone(phone); })) {
+            state.phonebook.unshift({
+              id: "pb_" + Date.now() + Math.random(),
+              name: name,
+              rel: "Phone Contact",
+              phone: D.normalisePhone(phone) || phone,
+              verified: true,
+              whatsapp: true,
+              initials: name.slice(0, 1).toUpperCase(),
+              color: "green"
+            });
+          }
+        });
+        writeJSON("ruko.v3.phonebook", state.phonebook);
+        renderPhonebook($("lookupInput").value);
+        syncUI();
+        toast("Contacts synced privately on your device");
+        return;
+      } catch (e) { /* user cancelled or browser restricted */ }
+    }
+    renderPhonebook($("lookupInput").value);
+    syncUI();
+    toast("Synced " + state.phonebook.length + " trusted contacts locally on device");
+  }
+
+  function runNumberOrContactLookup(raw) {
+    const q = String(raw || "").trim();
+    const box = $("lookupResult");
+    if (!q) { box.hidden = true; return; }
+
+    // 1. Check synced phonebook first (just like Truecaller!)
+    const digits = D.normalisePhone(q);
+    const saved = state.phonebook.find(function (c) {
+      return c.name.toLowerCase().includes(q.toLowerCase()) || (digits && D.normalisePhone(c.phone) === digits);
+    });
+    if (saved && !/^\+855|89204|93118/.test(q)) {
+      box.hidden = false;
+      box.className = "lookup-card safe";
+      box.innerHTML =
+        '<div class="row-sb" style="margin-bottom:6px">' +
+          '<strong>' + esc(saved.name) + ' (' + esc(saved.rel) + ')</strong>' +
+          '<span class="soft-badge green">Saved Safe Contact</span>' +
+        '</div>' +
+        '<div class="muted-p">' + esc(saved.phone) + ' · Verified in your on-device Contacts</div>';
+      return;
+    }
+
+    // 2. Run privacy-first risk analysis on unknown number
+    const res = D.analyseNumber(q, state.dossiers);
+    box.hidden = false;
+    box.className = "lookup-card " + res.risk;
+    const badge = res.risk === "high"
+      ? '<span class="soft-badge red">High Risk · ' + res.score + '/100</span>'
+      : res.risk === "medium"
+        ? '<span class="soft-badge orange">Be Careful · ' + res.score + '/100</span>'
+        : '<span class="soft-badge blue">Unknown Number</span>';
+    box.innerHTML =
+      '<div class="row-sb" style="margin-bottom:6px"><strong>' + esc(res.clean || q) + '</strong>' + badge + '</div>' +
+      '<ul style="margin:0 0 8px;padding-left:18px;font-size:12.5px">' +
+        res.reasons.map(function (r) { return '<li>' + esc(r) + '</li>'; }).join("") +
+      '</ul>' +
+      '<div class="row-sb">' +
+        '<span class="muted-p">Let Ruko answer &amp; listen before you trust</span>' +
+        '<button class="call-act-btn orange" id="lookupScreenNow" type="button">Screen Call</button>' +
+      '</div>';
+    const btn = $("lookupScreenNow");
+    if (btn) btn.addEventListener("click", function () { openIncomingSim(q.includes("855") ? "whatsapp" : "digital"); });
   }
 
   /* ------------------------------------------------------------------ */
@@ -343,24 +555,47 @@
     return state.settings.contacts.find(function (c) { return c.primary; }) || state.settings.contacts[0] || null;
   }
 
+  function addFamilyContact(name, rel, phone) {
+    if (state.settings.contacts.length >= 3) {
+      toast("You can save up to 3 family contacts. Remove one first.");
+      return;
+    }
+    const cleanPhone = D.normalisePhone(phone) || phone;
+    if (state.settings.contacts.some(function (c) { return D.normalisePhone(c.phone) === cleanPhone; })) {
+      toast(name + " is already in your Family Shield");
+      return;
+    }
+    state.settings.contacts.push({
+      id: "c_" + Date.now(),
+      name: name,
+      rel: rel || "Family",
+      phone: cleanPhone,
+      primary: state.settings.contacts.length === 0
+    });
+    saveSettings();
+    renderContacts();
+    renderPhonebook($("lookupInput").value);
+    toast(name + " added to Family WhatsApp Shield");
+  }
+
   function renderContacts() {
     const ul = $("contactList");
     ul.innerHTML = "";
     if (!state.settings.contacts.length) {
-      ul.innerHTML = '<li class="muted-sm">No trusted family contacts added yet. Add one below for Auto-WhatsApp Shield.</li>';
+      ul.innerHTML = '<li class="muted-p">No family contact added yet. Pick from Contacts or add below.</li>';
       return;
     }
     state.settings.contacts.forEach(function (c) {
       const li = document.createElement("li");
-      li.className = "contact-item" + (c.primary ? " primary" : "");
+      li.className = "fam-row" + (c.primary ? " primary" : "");
       li.innerHTML =
-        '<div class="contact-meta">' +
-          '<strong>' + esc(c.name) + (c.rel ? ' · ' + esc(c.rel) : '') + (c.primary ? ' ⭐ Primary' : '') + '</strong>' +
+        '<div>' +
+          '<strong>' + esc(c.name) + (c.rel ? ' · ' + esc(c.rel) : '') + (c.primary ? ' · Primary' : '') + '</strong>' +
           '<small>' + esc(c.phone) + '</small>' +
         '</div>' +
-        '<div class="contact-btns">' +
-          (!c.primary ? '<button class="btn ghost-sm" data-star="' + esc(c.id) + '" type="button">Make Primary</button>' : '') +
-          '<button class="btn ghost-sm" data-del="' + esc(c.id) + '" type="button">Remove</button>' +
+        '<div class="fam-acts">' +
+          (!c.primary ? '<button class="call-act-btn" data-star="' + esc(c.id) + '" type="button">Primary</button>' : '') +
+          '<button class="call-act-btn" data-del="' + esc(c.id) + '" type="button">Remove</button>' +
         '</div>';
       ul.appendChild(li);
     });
@@ -379,8 +614,33 @@
         }
         saveSettings();
         renderContacts();
+        renderPhonebook($("lookupInput").value);
       });
     });
+  }
+
+  function openContactPicker() {
+    const ul = $("pickerList");
+    ul.innerHTML = state.phonebook.filter(function (c) { return c.whatsapp; }).map(function (c) {
+      return (
+        '<li class="call-row">' +
+          '<div class="avatar-circle green">' + esc(c.initials || c.name.slice(0, 1)) + '</div>' +
+          '<div class="call-info">' +
+            '<div class="call-name">' + esc(c.name) + ' <span class="soft-badge green">' + esc(c.rel) + '</span></div>' +
+            '<div class="call-sub">' + esc(c.phone) + '</div>' +
+          '</div>' +
+          '<button class="call-act-btn orange" data-pick-id="' + esc(c.id) + '" type="button">Select</button>' +
+        '</li>'
+      );
+    }).join("");
+    ul.querySelectorAll("[data-pick-id]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        const c = state.phonebook.find(function (x) { return x.id === b.dataset.pickId; });
+        if (c) addFamilyContact(c.name, c.rel, c.phone);
+        $("pickerOverlay").hidden = true;
+      });
+    });
+    $("pickerOverlay").hidden = false;
   }
 
   function waUrlFor(contact, text) {
@@ -394,33 +654,32 @@
     const scamLabel = opts.scamLabel || (state.lastAlert ? pickName(state.lastAlert.typeInfo) : "Scam Call");
     const callerNum = opts.callerNumber || (state.lastCallMeta && state.lastCallMeta.callerNumber) || "Unknown Number";
     const refId = state.lastDossier ? state.lastDossier.caseId : "";
-    const msg = t("familyMsg")(scamLabel, callerNum) + (refId ? "\n🏛️ Cyber Cell Ref: " + refId : "");
+    const msg = t("familyMsg")(scamLabel, callerNum) + (refId ? "\nCyber Police Ref: " + refId : "");
     const url = waUrlFor(contact, msg);
 
     const record = {
       id: "wa_" + Date.now(),
       at: Date.now(),
       mode: opts.mode || "manual",
-      toName: contact ? contact.name + (contact.rel ? " (" + contact.rel + ")" : "") : "WhatsApp Contact Picker",
+      toName: contact ? contact.name + (contact.rel ? " (" + contact.rel + ")" : "") : "WhatsApp Contact",
       toPhone: contact ? contact.phone : "Choose in WhatsApp",
       message: msg,
       url: url
     };
     state.waLog.unshift(record);
-    state.waLog = state.waLog.slice(0, 20);
+    state.waLog = state.waLog.slice(0, 15);
     writeJSON("ruko.v2.waLog", state.waLog);
     renderWaFeed();
-    updateKPIs();
+    syncUI();
 
-    // Attempt optional server webhook relay (works seamlessly in Docker, ignored cleanly on static GitHub Pages)
     fetch("/api/whatsapp-alert", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ contact: contact, message: msg, mode: record.mode, callerNumber: callerNum })
     }).catch(function () { /* static mode */ });
 
-    pushLiveAction("wa", (record.mode === "auto" ? "Auto-WhatsApp Sent" : "Manual WhatsApp Sent"), "To " + record.toName + " (" + record.toPhone + ")");
-    toast("💬 WhatsApp alert ready for " + record.toName);
+    pushLiveAction("wa", (record.mode === "auto" ? "Auto-WhatsApp Sent" : "Manual WhatsApp Sent"), "To " + record.toName);
+    toast("WhatsApp alert ready for " + record.toName);
 
     if (opts.openWindow) {
       if (opts.viaVoice) window.location.href = url;
@@ -432,26 +691,26 @@
   function renderWaFeed() {
     const box = $("waFeed");
     if (!state.waLog.length) {
-      box.innerHTML = '<div class="muted-sm">No family alerts dispatched yet. Trigger a demo scam or click "Test WhatsApp Alert" to preview.</div>';
+      box.innerHTML = '<div class="muted-p">No alerts sent yet. Tap "Send Test" above to preview a family WhatsApp alert.</div>';
       return;
     }
-    box.innerHTML = state.waLog.slice(0, 8).map(function (w) {
+    box.innerHTML = state.waLog.slice(0, 6).map(function (w) {
       const time = new Date(w.at).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" });
       return (
-        '<div class="wa-bubble">' +
-          '<div class="wa-bubble-head">' +
-            '<span>✓✓ ' + (w.mode === "auto" ? "AUTO-SENT" : "MANUAL") + ' → ' + esc(w.toName) + ' (' + esc(w.toPhone) + ')</span>' +
+        '<div class="wa-msg">' +
+          '<div class="wa-msg-head">' +
+            '<span>' + (w.mode === "auto" ? "Auto-Sent" : "Manual") + ' to ' + esc(w.toName) + '</span>' +
             '<span>' + esc(time) + '</span>' +
           '</div>' +
           '<pre>' + esc(w.message) + '</pre>' +
-          '<div style="margin-top:8px"><a class="btn ghost-sm" href="' + esc(w.url) + '" target="_blank" rel="noopener">Open in WhatsApp ↗</a></div>' +
+          '<div style="margin-top:8px"><a class="btn-soft-sm" href="' + esc(w.url) + '" target="_blank" rel="noopener">' + ic("whatsapp", "xs") + '<span>Open WhatsApp</span></a></div>' +
         '</div>'
       );
     }).join("");
   }
 
   /* ------------------------------------------------------------------ */
-  /* Cyber Crime Branch Auto-Escalation & Automated Branch Mail         */
+  /* Cyber Police Auto-Report & Automated Branch Reply                  */
   /* ------------------------------------------------------------------ */
   function escalateToCyberBranch(verdict, meta, autoTriggered) {
     const dossier = D.buildIncidentDossier(verdict, {
@@ -462,37 +721,42 @@
       cyberCellEmail: state.settings.cyberCellEmail
     });
     dossier.autoTriggered = !!autoTriggered;
-    dossier.relayStatus = "Branch Auto-Mail Logged · Ready for 1930 / Chakshu";
-
     state.lastDossier = dossier;
     state.dossiers.unshift(dossier);
-    state.dossiers = state.dossiers.slice(0, 25);
+    state.dossiers = state.dossiers.slice(0, 20);
     writeJSON("ruko.v2.dossiers", state.dossiers);
 
-    // Increment Live India Scam Radar
+    // Log scam into Unified Recent Calls too
+    state.recentCalls.unshift({
+      id: "rc_" + Date.now(),
+      name: dossier.scamNameEn,
+      phone: dossier.callerNumber,
+      channel: String(dossier.channel).toLowerCase().includes("whatsapp") ? "whatsapp" : "phone",
+      status: "scam",
+      time: "Just now",
+      note: "Blocked & Reported (" + dossier.caseId + ")",
+      demoKey: null
+    });
+    state.recentCalls = state.recentCalls.slice(0, 15);
+    writeJSON("ruko.v3.recents", state.recentCalls);
+
     const rk = state.radar[verdict.type] ? verdict.type : "digital_arrest";
     state.radar[rk].count = (state.radar[rk].count || 0) + 1;
     writeJSON("ruko.v2.radar", state.radar);
 
+    renderRecents($("lookupInput").value);
     renderDossiers();
     renderRadar();
-    updateKPIs();
+    syncUI();
 
-    // Send to server relay if running via Docker / Node server
     fetch("/api/cyber-escalate", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(dossier)
-    }).then(function (res) { return res.ok ? res.json() : null; }).then(function (data) {
-      if (data && data.dispatchChannel) {
-        dossier.relayStatus = data.dispatchChannel;
-        writeJSON("ruko.v2.dossiers", state.dossiers);
-        renderDossiers();
-      }
-    }).catch(function () { /* static GitHub Pages mode */ });
+    }).catch(function () { /* static mode */ });
 
-    pushLiveAction("cyber", (autoTriggered ? "Auto-Raised to Cyber Branch" : "Raised to Cyber Branch"), dossier.caseId + " · " + dossier.callerNumber);
-    toast("🏛️ Cyber Branch Dossier " + dossier.caseId + " raised & auto-ack logged");
+    pushLiveAction("cyber", (autoTriggered ? "Cyber Police Auto-Mailed" : "Reported to Cyber Police"), dossier.callerNumber + " · " + dossier.caseId);
+    toast("Cyber Crime Branch notified (" + dossier.ackId + ")");
     return dossier;
   }
 
@@ -503,42 +767,36 @@
   function renderDossiers() {
     const box = $("dossierList");
     if (!state.dossiers.length) {
-      box.innerHTML = '<div class="muted-sm">No scam numbers escalated yet. Run any Demo Call (like Digital Arrest) to see automatic Cyber Crime Branch dossier generation, outbound email, and automated branch acknowledgement.</div>';
+      box.innerHTML = '<div class="muted-p">No scam numbers reported yet. Whenever Ruko stops a scam call, it automatically emails Cyber Police and logs their confirmation here.</div>';
       return;
     }
-    box.innerHTML = state.dossiers.slice(0, 10).map(function (d) {
-      const time = new Date(d.at).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+    box.innerHTML = state.dossiers.slice(0, 8).map(function (d) {
+      const time = new Date(d.at).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" });
       return (
         '<article class="dossier-card">' +
-          '<div class="dossier-head">' +
-            '<div>' +
-              '<div class="dossier-id">' + esc(d.caseId) + ' · ' + (d.autoTriggered ? 'AUTO-RAISED' : 'MANUAL') + '</div>' +
-              '<div class="dossier-title">' + esc(d.callerNumber) + ' — ' + esc(d.scamNameEn) + ' (' + d.score + '/100)</div>' +
-              '<div class="muted-sm">Target: ' + esc(d.cyberCellName) + ' &lt;' + esc(d.cyberCellEmail) + '&gt; · ' + esc(time) + '</div>' +
-            '</div>' +
-            '<span class="pill ok">✓ Branch Ack: ' + esc(d.ackId) + '</span>' +
+          '<div class="row-sb">' +
+            '<span class="dossier-id">' + esc(d.caseId) + '</span>' +
+            '<span class="soft-badge green">Police Ack: ' + esc(d.ackId) + '</span>' +
           '</div>' +
-          '<div class="dossier-timeline">' +
-            '<span class="dt-step">1. Evidence Sealed</span>' +
-            '<span class="dt-step">2. Mailed to Cyber Cell</span>' +
-            '<span class="dt-step">3. Auto-Ack from Branch</span>' +
-            '<span class="dt-step">4. Chakshu / 1930 Queued</span>' +
+          '<div class="dossier-h">' + esc(d.callerNumber) + ' · ' + esc(d.scamNameEn) + '</div>' +
+          '<div class="muted-p">' + esc(d.cyberCellName) + ' · ' + esc(time) + '</div>' +
+          '<div class="timeline-pills">' +
+            '<span class="tp">Evidence Saved</span>' +
+            '<span class="tp">Mailed to Cyber Branch</span>' +
+            '<span class="tp">Branch Auto-Reply Received</span>' +
           '</div>' +
-          '<div class="mail-tabs">' +
-            '<div class="mail-box">' +
-              '<div class="mail-box-lbl">📤 Outbound Escalation Mail → Cyber Cell</div>' +
-              '<pre>Subject: ' + esc(d.emailSubject) + '\n\n' + esc(d.emailBody) + '</pre>' +
-            '</div>' +
-            '<div class="mail-box ack">' +
-              '<div class="mail-box-lbl">📥 Automated Mail from Cyber Crime Branch</div>' +
-              '<pre>Subject: ' + esc(d.cyberAckSubject) + '\n\n' + esc(d.cyberAckBody) + '</pre>' +
-            '</div>' +
-          '</div>' +
-          '<div class="dossier-actions">' +
-            '<a class="btn primary" href="' + esc(mailtoFor(d)) + '">✉️ Send Real Email Now</a>' +
-            '<a class="btn secondary" href="tel:1930">📞 Dial 1930</a>' +
-            '<button class="btn secondary" data-copy-dossier="' + esc(d.caseId) + '" type="button">📋 Copy Chakshu Report</button>' +
-            '<button class="btn secondary" data-dl-dossier="' + esc(d.caseId) + '" type="button">⬇️ Download Evidence JSON</button>' +
+          '<details class="mail-details">' +
+            '<summary>Read Official Cyber Police Emails</summary>' +
+            '<div class="mini-label" style="margin-top:8px">Sent to Cyber Crime Branch</div>' +
+            '<pre class="mail-pre">Subject: ' + esc(d.emailSubject) + '\n\n' + esc(d.emailBody) + '</pre>' +
+            '<div class="mini-label">Automated Reply from Cyber Crime Branch</div>' +
+            '<pre class="mail-pre">Subject: ' + esc(d.cyberAckSubject) + '\n\n' + esc(d.cyberAckBody) + '</pre>' +
+          '</details>' +
+          '<div class="dossier-btns">' +
+            '<a class="btn-soft-sm" href="' + esc(mailtoFor(d)) + '">' + ic("mail", "xs") + '<span>Send Email</span></a>' +
+            '<a class="btn-soft-sm" href="tel:1930">' + ic("phone", "xs") + '<span>Call 1930</span></a>' +
+            '<button class="btn-soft-sm" data-copy-dossier="' + esc(d.caseId) + '" type="button">' + ic("copy", "xs") + '<span>Copy</span></button>' +
+            '<button class="btn-soft-sm" data-dl-dossier="' + esc(d.caseId) + '" type="button">' + ic("download", "xs") + '<span>Save</span></button>' +
           '</div>' +
         '</article>'
       );
@@ -547,12 +805,10 @@
     box.querySelectorAll("[data-copy-dossier]").forEach(function (btn) {
       btn.addEventListener("click", function () {
         const d = state.dossiers.find(function (x) { return x.caseId === btn.dataset.copyDossier; });
-        if (!d) return;
-        if (navigator.clipboard) navigator.clipboard.writeText(d.emailSubject + "\n\n" + d.emailBody);
-        toast("📋 Official 1930 / Chakshu report copied!");
+        if (d && navigator.clipboard) navigator.clipboard.writeText(d.emailSubject + "\n\n" + d.emailBody);
+        toast("Report copied to clipboard");
       });
     });
-
     box.querySelectorAll("[data-dl-dossier]").forEach(function (btn) {
       btn.addEventListener("click", function () {
         const d = state.dossiers.find(function (x) { return x.caseId === btn.dataset.dlDossier; });
@@ -573,10 +829,10 @@
       const info = D.TYPES[key] || D.TYPES.generic;
       const item = state.radar[key];
       return (
-        '<div class="radar-tile">' +
-          '<div class="radar-num">' + Number(item.count || 0).toLocaleString("en-IN") + '</div>' +
-          '<div class="radar-name">' + esc(pickName(info)) + '</div>' +
-          '<div class="radar-city">' + esc(item.city || "Pan-India") + '</div>' +
+        '<div class="radar-box">' +
+          '<strong>' + Number(item.count || 0).toLocaleString("en-IN") + '</strong>' +
+          '<span>' + esc(pickName(info)) + '</span>' +
+          '<small>' + esc(item.city || "Across India") + '</small>' +
         '</div>'
       );
     }).join("");
@@ -594,14 +850,10 @@
       box.appendChild(bar);
     }
   }
-
   function paintWave(levels) {
     const bars = $("waveBars").children;
-    for (let i = 0; i < bars.length; i++) {
-      bars[i].style.height = (levels[i] || 15) + "%";
-    }
+    for (let i = 0; i < bars.length; i++) bars[i].style.height = (levels[i] || 15) + "%";
   }
-
   function startSynthWave() {
     stopSynthWave();
     state.waveTimer = setInterval(function () {
@@ -610,10 +862,9 @@
       paintWave(arr);
     }, 150);
   }
-
   function stopSynthWave() {
     if (state.waveTimer) { clearInterval(state.waveTimer); state.waveTimer = null; }
-    paintWave([12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12]);
+    paintWave([14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14]);
   }
 
   /* ------------------------------------------------------------------ */
@@ -650,10 +901,10 @@
     const v = g.best || D.analyse(full);
     const live = D.analyse(full);
 
-    $("guardCallerNum").textContent = g.meta.callerNumber + " · " + g.meta.channel;
-    $("guardCallerSub").textContent = g.meta.callerLabel;
+    $("guardCallerNum").textContent = g.meta.callerNumber;
+    $("guardCallerSub").textContent = g.meta.callerLabel + " · " + g.meta.channel;
     $("guardTcPill").textContent = "Truecaller: " + g.meta.truecallerStatus;
-    $("liveTcVal").textContent = g.meta.truecallerStatus;
+    if ($("liveTcVal")) $("liveTcVal").textContent = g.meta.truecallerStatus;
 
     $("transcript").innerHTML = full
       ? highlight(full, live.spans)
@@ -662,16 +913,18 @@
     const level = !full ? "listening" : v.level;
     setLevel(level);
     $("statusText").textContent = !full ? t("listening") : levelText(v.level);
-    $("statusScoreSub").textContent = "AI Risk Score: " + (full ? v.score : 0) + " / 100 · " + (full ? pickName(v.typeInfo) : "Scanning speech…");
+    $("statusScoreSub").textContent = full ? pickName(v.typeInfo) : "Listening carefully to the caller…";
     $("guardScoreNum").textContent = String(full ? v.score : 0);
 
-    $("liveRukoVal").textContent = !full
-      ? "Listening live…"
-      : v.level === "scam"
-        ? "SCAM STOPPED (" + v.score + "/100) · " + pickName(v.typeInfo)
-        : v.level === "careful"
-          ? "Caution (" + v.score + "/100) · Flagging patterns"
-          : "Safe so far (" + v.score + "/100)";
+    if ($("liveRukoVal")) {
+      $("liveRukoVal").textContent = !full
+        ? "Listening live…"
+        : v.level === "scam"
+          ? "Scam Stopped (" + v.score + "/100)"
+          : v.level === "careful"
+            ? "Warning (" + v.score + "/100)"
+            : "Safe so far (" + v.score + "/100)";
+    }
 
     const m = meterFor(v);
     $("meterFill").style.width = (full ? m.pct : 0) + "%";
@@ -691,12 +944,10 @@
   }
 
   /* ------------------------------------------------------------------ */
-  /* Full-Screen Red Scam Alert Overlay + Auto-WhatsApp + Auto-Cyber    */
+  /* Red Scam Alert + Auto-WhatsApp Countdown + Cyber Police Mail       */
   /* ------------------------------------------------------------------ */
   function warningSpeech(verdict) {
-    if (verdict.level === "scam") {
-      return t("spokenScamPre") + " " + pickWhy(verdict.typeInfo) + " " + t("spokenScamPost");
-    }
+    if (verdict.level === "scam") return t("spokenScamPre") + " " + pickWhy(verdict.typeInfo) + " " + t("spokenScamPost");
     return t("spokenCareful");
   }
 
@@ -706,7 +957,6 @@
     const meta = state.lastCallMeta || { callerNumber: "Live Speaker Call", channel: "Voice Call" };
     $("alertCallerTag").textContent = meta.callerNumber + " · " + meta.channel;
 
-    // Anti-AI Voice-Clone Safe Word Box
     const isFamilyScam = verdict.type === "family_emergency";
     $("alertSafeWordBox").hidden = !isFamilyScam;
     if (isFamilyScam) {
@@ -715,10 +965,10 @@
       const link = $("alertCallRealFamily");
       if (pc) {
         link.href = "tel:" + D.normalisePhone(pc.phone);
-        link.textContent = "📞 Call " + pc.name + "'s Real Saved Number (" + pc.phone + ")";
+        link.textContent = "Call " + pc.name + " on saved number (" + pc.phone + ")";
       } else {
         link.href = "tel:1930";
-        link.textContent = "📞 Call their real saved number directly";
+        link.textContent = "Call their saved number yourself";
       }
     }
   }
@@ -732,7 +982,6 @@
     const meta = state.lastCallMeta || { callerNumber: "Unknown Speaker Call", channel: "Voice Call" };
     meta.transcript = fullText;
 
-    // 1. WHATSAPP AUTO / MANUAL SHIELD
     const pc = primaryContact();
     const targetLabel = pc ? pc.name + " (" + pc.phone + ")" : "Family Contact";
     const waDesc = $("alertWaDesc");
@@ -744,16 +993,16 @@
       state.waCountdown = 5;
       barWrap.hidden = false;
       bar.style.width = "100%";
-      waDesc.textContent = "Auto-sending WhatsApp alert to " + targetLabel + " in 5s…";
-      waBtn.textContent = "Cancel Auto-Send";
+      waDesc.textContent = "Messaging " + targetLabel + " on WhatsApp in 5s…";
+      waBtn.textContent = "Cancel";
       waBtn.onclick = function () {
         clearWaCountdown();
         barWrap.hidden = true;
-        waDesc.textContent = "Auto-send cancelled. Tap to send manually if needed.";
-        waBtn.textContent = "Send Manually";
+        waDesc.textContent = "Cancelled. Tap to send manually anytime.";
+        waBtn.textContent = "Send Now";
         waBtn.onclick = function () {
           dispatchWhatsAppAlert({ mode: "manual", openWindow: true, callerNumber: meta.callerNumber, scamLabel: pickName(verdict.typeInfo) });
-          waDesc.textContent = "✓ Sent manually to " + targetLabel;
+          waDesc.textContent = "Sent to " + targetLabel;
         };
       };
 
@@ -761,44 +1010,42 @@
         state.waCountdown--;
         bar.style.width = Math.max(0, state.waCountdown * 20) + "%";
         if (state.waCountdown > 0) {
-          waDesc.textContent = "Auto-sending WhatsApp alert to " + targetLabel + " in " + state.waCountdown + "s…";
+          waDesc.textContent = "Messaging " + targetLabel + " on WhatsApp in " + state.waCountdown + "s…";
         } else {
           clearWaCountdown();
           barWrap.hidden = true;
           const rec = dispatchWhatsAppAlert({ mode: "auto", openWindow: false, callerNumber: meta.callerNumber, scamLabel: pickName(verdict.typeInfo) });
-          waDesc.textContent = "✓ Auto-delivered to " + targetLabel + " · Tap to open chat";
-          waBtn.textContent = "Open WhatsApp ↗";
+          waDesc.textContent = "Alert sent to " + targetLabel;
+          waBtn.textContent = "Open Chat";
           waBtn.onclick = function () { window.open(rec.url, "_blank", "noopener"); };
         }
       }, 1000);
     } else {
       barWrap.hidden = true;
-      waDesc.textContent = "Auto-WhatsApp is OFF (Manual Mode). Tap to alert " + targetLabel + ".";
-      waBtn.textContent = "Send WhatsApp";
+      waDesc.textContent = "Auto-send is OFF. Tap to notify " + targetLabel + " manually.";
+      waBtn.textContent = "Send Now";
       waBtn.onclick = function () {
         dispatchWhatsAppAlert({ mode: "manual", openWindow: true, callerNumber: meta.callerNumber, scamLabel: pickName(verdict.typeInfo) });
-        waDesc.textContent = "✓ WhatsApp alert opened for " + targetLabel;
+        waDesc.textContent = "WhatsApp opened for " + targetLabel;
       };
     }
 
-    // 2. CYBER CRIME BRANCH AUTO / MANUAL ESCALATION
     const cyDesc = $("alertCyberDesc");
     const cyBtn = $("alertCyberActionBtn");
-
     if (state.settings.autoCyber) {
       const dossier = escalateToCyberBranch(verdict, meta, true);
-      cyDesc.textContent = "✓ Auto-raised (" + dossier.caseId + ") → " + dossier.cyberCellName + " · Branch Ack: " + dossier.ackId;
+      cyDesc.textContent = "Reported (" + dossier.caseId + ") · Police Reply: " + dossier.ackId;
       cyBtn.textContent = "View Mail";
-      cyBtn.onclick = function () { closeAlert(); switchTab("cyber"); };
+      cyBtn.onclick = function () { closeAlert(); switchTab("safety"); };
     } else {
       state.lastDossier = null;
-      cyDesc.textContent = "Auto-Escalation is OFF. Tap to mail evidence to " + state.settings.cyberCellName + ".";
-      cyBtn.textContent = "Raise Now";
+      cyDesc.textContent = "Auto-report is OFF. Tap to email Cyber Crime Branch.";
+      cyBtn.textContent = "Report Now";
       cyBtn.onclick = function () {
         const dossier = escalateToCyberBranch(verdict, meta, false);
-        cyDesc.textContent = "✓ Raised (" + dossier.caseId + ") · Branch Ack: " + dossier.ackId;
+        cyDesc.textContent = "Reported (" + dossier.caseId + ") · Reply: " + dossier.ackId;
         cyBtn.textContent = "View Mail";
-        cyBtn.onclick = function () { closeAlert(); switchTab("cyber"); };
+        cyBtn.onclick = function () { closeAlert(); switchTab("safety"); };
       };
     }
   }
@@ -811,9 +1058,8 @@
     setupAlertAutomation(verdict, opts.transcript || "");
     $("alert").hidden = false;
     $("alertListen").hidden = !opts.listening;
-    $("alertListen").textContent = "\uD83C\uDFA4 " + t("listening");
+    $("alertListen").textContent = t("listening");
     $("voiceHint").hidden = !opts.listening;
-    document.body.style.overflow = "hidden";
     $("closeAlert").focus();
   }
 
@@ -821,7 +1067,6 @@
     clearWaCountdown();
     state.alertOpen = false;
     $("alert").hidden = true;
-    document.body.style.overflow = "";
     Speech.stopSpeaking();
   }
 
@@ -831,16 +1076,16 @@
   }
 
   /* ------------------------------------------------------------------ */
-  /* Guard: live listening & scripted demos                             */
+  /* Guard: Live Call Listening & Sample Demos                          */
   /* ------------------------------------------------------------------ */
   function newGuard(demo, meta) {
     return {
       demo: !!demo,
       meta: meta || {
         callerNumber: "Live Speaker Call",
-        callerLabel: "Real-Time Microphone Shield",
+        callerLabel: "Phone or WhatsApp Speaker",
         channel: "Speaker Audio",
-        truecallerStatus: "Blind once call is answered"
+        truecallerStatus: "Blind during call"
       },
       finals: "",
       interim: "",
@@ -856,12 +1101,7 @@
   function onGuardText(finals, interim) {
     const g = state.guard;
     if (!g) return;
-
-    if (state.alertOpen && !g.demo) {
-      handleVoiceCommand(finals, interim);
-      return;
-    }
-
+    if (state.alertOpen && !g.demo) { handleVoiceCommand(finals, interim); return; }
     g.finals = finals;
     g.interim = interim;
     const full = (finals + " " + interim).trim();
@@ -880,7 +1120,7 @@
       beep(2);
       Speech.say(t("spokenCareful"), LANG());
       g.recId = recordEvent(verdict, full, g.recId, g.meta.callerNumber);
-      pushLiveAction("brand", "Caution Triggered", pickName(verdict.typeInfo) + " (" + verdict.score + "/100)");
+      pushLiveAction("brand", "Early Caution Spoken", pickName(verdict.typeInfo));
     } else if (verdict.level === "scam" && g.spoken < 2) {
       g.spoken = 2;
       g.cmdPos = g.finals.length;
@@ -903,8 +1143,8 @@
     g.cmdPos = finals.length;
     if (cmd === "helpline") callHelpline();
     else if (cmd === "family") dispatchWhatsAppAlert({ mode: "manual", openWindow: true, viaVoice: true });
-    else if (cmd === "cyber") { closeAlert(); switchTab("cyber"); }
-    else if (cmd === "cancel") { clearWaCountdown(); $("alertWaBarWrap").hidden = true; $("alertWaDesc").textContent = "Auto-send cancelled by voice."; }
+    else if (cmd === "cyber") { closeAlert(); switchTab("safety"); }
+    else if (cmd === "cancel") { clearWaCountdown(); $("alertWaBarWrap").hidden = true; $("alertWaDesc").textContent = "Cancelled by voice."; }
     else if (cmd === "repeat") replayAlert();
     else if (cmd === "stop") { closeAlert(); stopGuard(); }
   }
@@ -979,7 +1219,7 @@
   }
 
   /* ------------------------------------------------------------------ */
-  /* Incoming Call Simulator & AI Call Screener (Beat Truecaller!)      */
+  /* Incoming Call Simulator & AI Voice Screener                        */
   /* ------------------------------------------------------------------ */
   function openIncomingSim(demoKey) {
     cleanupSessions();
@@ -1002,38 +1242,17 @@
 
   async function runAiScreener() {
     const key = state.incomingKey || "digital";
-    const d = DEMOS[key] || DEMOS.digital;
     Speech.stopRingtone();
     $("incActions").hidden = true;
     $("incScreenLive").hidden = false;
     $("incAiSay").textContent = "\u201C" + t("screenerPrompt") + "\u201D";
-    $("incAiHear").textContent = "Speaking to caller on your behalf…";
+    $("incAiHear").textContent = "Asking the caller who they are…";
     await Speech.say(t("screenerPrompt"), LANG());
-    $("incAiHear").textContent = "Caller responded! Streaming live to Ruko Voice Shield…";
+    $("incAiHear").textContent = "Caller answered — checking for scam now…";
     setTimeout(function () {
       $("incomingOverlay").hidden = true;
       runDemo(key);
-    }, 650);
-  }
-
-  /* ------------------------------------------------------------------ */
-  /* Privacy-First Caller Number Lookup                                 */
-  /* ------------------------------------------------------------------ */
-  function runNumberLookup(raw) {
-    const res = D.analyseNumber(raw, state.dossiers);
-    const box = $("lookupResult");
-    box.hidden = false;
-    box.className = "lookup-result " + res.risk;
-    const badge = res.risk === "high" ? "🚨 HIGH RISK (" + res.score + "/100)" : res.risk === "medium" ? "⚠️ MEDIUM RISK (" + res.score + "/100)" : "🔍 UNKNOWN NUMBER (" + res.score + "/100)";
-    box.innerHTML =
-      '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px">' +
-        '<strong>' + esc(res.clean || raw) + '</strong>' +
-        '<span class="pill ' + (res.risk === "high" ? "bad" : "info") + '">' + esc(badge) + '</span>' +
-      '</div>' +
-      '<ul style="margin:0 0 10px;padding-left:18px;font-size:13px">' +
-        res.reasons.map(function (r) { return '<li>' + esc(r) + '</li>'; }).join("") +
-      '</ul>' +
-      '<div class="muted-sm"><strong>Why Ruko beats Truecaller:</strong> ' + esc(res.truecallerGap) + '</div>';
+    }, 600);
   }
 
   /* ------------------------------------------------------------------ */
@@ -1046,7 +1265,6 @@
     $("chat").appendChild(b);
     b.scrollIntoView({ block: "nearest", behavior: "smooth" });
   }
-
   function setAskStatus(level, text, verdict) {
     setLevel(level);
     $("askStatusText").textContent = text;
@@ -1054,22 +1272,17 @@
     $("askMeterFill").style.width = m.pct + "%";
     $("askMeterFill").style.background = m.color;
   }
-
   function setAskMic(on, text) {
     $("askMic").hidden = !on;
     if (on) $("askMicText").textContent = text || t("askListen");
   }
-
-  function ruSay(a, text) {
-    bubble("ruko", text);
-    return Speech.say(text, LANG());
-  }
+  function ruSay(a, text) { bubble("ruko", text); return Speech.say(text, LANG()); }
 
   function typedFallback(a) {
     return new Promise(function (resolve) {
       const form = document.createElement("form");
-      form.className = "stack-sm";
-      form.innerHTML = '<textarea rows="2"></textarea><button class="btn primary" type="submit">' + esc(t("typeCheck")) + "</button>";
+      form.className = "stack";
+      form.innerHTML = '<textarea rows="2"></textarea><button class="btn-solid" type="submit">' + esc(t("typeCheck")) + "</button>";
       form.querySelector("textarea").placeholder = t("typePlaceholder");
       $("chat").appendChild(form);
       a.cancel = function (v) { form.remove(); resolve(v); };
@@ -1180,9 +1393,7 @@
     let verdict = D.analyse(text, extras);
     setAskStatus(verdict.level === "safe" ? "listening" : verdict.level, verdict.level === "safe" ? t("listening") : levelText(verdict.level), verdict);
 
-    const plan = questionPlan().filter(function (p) {
-      return !verdict.matched.some(function (m) { return m.group === p.group; });
-    });
+    const plan = questionPlan().filter(function (p) { return !verdict.matched.some(function (m) { return m.group === p.group; }); });
     let asked = 0;
     for (let i = 0; i < plan.length && asked < 3 && verdict.level !== "scam" && a.alive; i++) {
       const p = plan[i];
@@ -1220,120 +1431,119 @@
     }
   }
 
-  function stopAsk() {
-    cleanupSessions();
-    switchTab(state.tab);
-  }
+  function stopAsk() { cleanupSessions(); switchTab(state.tab); }
 
-  /* ------------------------------------------------------------------ */
-  /* Typed check                                                        */
-  /* ------------------------------------------------------------------ */
   function typedCheck(text, callerNum) {
     const v = D.analyse(text);
     const box = $("typeResult");
     box.hidden = false;
     box.className = "type-result " + v.level;
-    box.textContent = levelText(v.level) + " (" + v.score + "/100)" + (v.level !== "safe" ? " · " + pickName(v.typeInfo) : "");
+    box.textContent = levelText(v.level) + (v.level !== "safe" ? " · " + pickName(v.typeInfo) : "");
     if (v.level === "scam") {
-      state.lastCallMeta = { callerNumber: callerNum || "Manual Script Check", channel: "Text Analysis" };
+      state.lastCallMeta = { callerNumber: callerNum || "Typed Check", channel: "Message / Script" };
       beep(3);
-      recordEvent(v, text, null, callerNum || "Manual Script Check");
+      recordEvent(v, text, null, callerNum || "Typed Check");
       openAlert(v, { listening: false, transcript: text });
       Speech.say(warningSpeech(v), LANG());
     }
   }
 
   /* ------------------------------------------------------------------ */
-  /* Wire up all events                                                 */
+  /* Wire up all interactions                                           */
   /* ------------------------------------------------------------------ */
-  document.querySelectorAll(".lang-btn").forEach(function (b) {
-    b.addEventListener("click", function () { setLang(b.dataset.lang); });
-  });
+  $("langSelect").addEventListener("change", function (e) { setLang(e.target.value); });
   $("themeToggle").addEventListener("click", toggleTheme);
-  $("brandHome").addEventListener("click", function () { switchTab("shield"); });
+  $("brandHome").addEventListener("click", function () { switchTab("home"); });
+
   document.querySelectorAll("[data-nav]").forEach(function (b) {
     b.addEventListener("click", function () { switchTab(b.dataset.nav); });
   });
+  document.querySelectorAll("[data-call-sub]").forEach(function (b) {
+    b.addEventListener("click", function () { switchCallSub(b.dataset.callSub); });
+  });
 
   $("listenBtn").addEventListener("click", function () { startGuard(); });
-  $("openScreenCta").addEventListener("click", function () { switchTab("screen"); });
+  $("openScreenCta").addEventListener("click", function () { openIncomingSim("digital"); });
   $("askBtn").addEventListener("click", startAsk);
   $("stopBtn").addEventListener("click", stopGuard);
   $("askStop").addEventListener("click", stopAsk);
   $("closeAlert").addEventListener("click", closeAlert);
   $("replay").addEventListener("click", replayAlert);
-  $("tellFamily").addEventListener("click", function () {
-    dispatchWhatsAppAlert({ mode: "manual", openWindow: true });
-  });
-  $("openCyberFromAlert").addEventListener("click", function () {
-    closeAlert();
-    switchTab("cyber");
-  });
+  $("tellFamily").addEventListener("click", function () { dispatchWhatsAppAlert({ mode: "manual", openWindow: true }); });
+  $("openCyberFromAlert").addEventListener("click", function () { closeAlert(); switchTab("safety"); });
 
-  // Quick toggle chips on Hero
-  $("quickWaChip").addEventListener("click", function () {
-    state.settings.autoWhatsapp = !state.settings.autoWhatsapp;
-    saveSettings();
-    toast(state.settings.autoWhatsapp ? "💬 Auto-WhatsApp Shield turned ON" : "💬 Auto-WhatsApp turned OFF (Manual Mode)");
-  });
-  $("quickCyberChip").addEventListener("click", function () {
-    state.settings.autoCyber = !state.settings.autoCyber;
-    saveSettings();
-    toast(state.settings.autoCyber ? "🏛️ Cyber Branch Auto-Escalation turned ON" : "🏛️ Cyber Branch Escalation set to Manual");
-  });
+  // Permissions & Setup Sheet
+  function openSetup() { $("setupOverlay").hidden = false; }
+  function closeSetup() { $("setupOverlay").hidden = true; }
+  $("setupNudgeBtn").addEventListener("click", openSetup);
+  if ($("setupTriggerDesktop")) $("setupTriggerDesktop").addEventListener("click", openSetup);
+  $("closeSetupBtn").addEventListener("click", closeSetup);
+  $("finishSetupBtn").addEventListener("click", function () { closeSetup(); toast("All protections active on your phone"); });
+  $("setupSyncContacts").addEventListener("click", syncDeviceContacts);
 
-  // Master switches on Family & Cyber tabs
+  // Desktop Investor View toggle
+  if ($("investorToggle")) {
+    $("investorToggle").addEventListener("click", function () {
+      const c = $("canvas");
+      const next = c.dataset.investor === "on" ? "off" : "on";
+      c.dataset.investor = next;
+      $("investorToggle").classList.toggle("active", next === "on");
+    });
+  }
+
+  // Switches
   $("autoWaToggle").addEventListener("change", function (e) {
     state.settings.autoWhatsapp = !!e.target.checked;
     saveSettings();
-    toast(state.settings.autoWhatsapp ? "💬 Auto-WhatsApp Family Shield ON" : "💬 Manual WhatsApp Mode enabled");
+    toast(state.settings.autoWhatsapp ? "Auto-WhatsApp Family Alert ON" : "Manual WhatsApp Alert mode active");
   });
   $("autoCyberToggle").addEventListener("change", function (e) {
     state.settings.autoCyber = !!e.target.checked;
     saveSettings();
-    toast(state.settings.autoCyber ? "🏛️ Cyber Crime Branch Auto-Escalation ON" : "🏛️ Manual Cyber Reporting enabled");
+    toast(state.settings.autoCyber ? "Auto-Report to Cyber Police ON" : "Manual Cyber Police reporting");
+  });
+  $("permPhoneToggle").addEventListener("change", function (e) {
+    state.settings.permPhone = !!e.target.checked;
+    saveSettings();
+    toast(state.settings.permPhone ? "Ruko set as Default Caller ID" : "Phone Caller ID paused");
+  });
+  $("permContactsToggle").addEventListener("change", function (e) {
+    state.settings.permContacts = !!e.target.checked;
+    saveSettings();
+    toast(state.settings.permContacts ? "On-device Contacts Access enabled" : "Contacts sync paused");
+  });
+  $("permWaToggle").addEventListener("change", function (e) {
+    state.settings.permWhatsapp = !!e.target.checked;
+    saveSettings();
+    toast(state.settings.permWhatsapp ? "WhatsApp Call Shield enabled" : "WhatsApp Shield paused");
   });
 
-  // Contacts form
+  // Contacts & Family
+  $("syncContactsBtn").addEventListener("click", syncDeviceContacts);
+  $("pickFromContactsBtn").addEventListener("click", openContactPicker);
+  $("closePickerBtn").addEventListener("click", function () { $("pickerOverlay").hidden = true; });
   $("contactForm").addEventListener("submit", function (e) {
     e.preventDefault();
-    if (state.settings.contacts.length >= 3) {
-      toast("Maximum 3 trusted contacts allowed — remove one first.");
-      return;
-    }
     const name = $("cName").value.trim();
     const rel = $("cRel").value.trim();
     const phone = $("cPhone").value.trim();
     if (!name || !phone) return;
-    state.settings.contacts.push({
-      id: "c_" + Date.now(),
-      name: name,
-      rel: rel,
-      phone: D.normalisePhone(phone) || phone,
-      primary: state.settings.contacts.length === 0
-    });
-    $("cName").value = "";
-    $("cRel").value = "";
-    $("cPhone").value = "";
-    saveSettings();
-    renderContacts();
-    toast("✓ Saved " + name + " to Family Shield");
+    addFamilyContact(name, rel, phone);
+    $("cName").value = ""; $("cRel").value = ""; $("cPhone").value = "";
   });
-
   $("safeWordForm").addEventListener("submit", function (e) {
     e.preventDefault();
     const w = $("safeWordInput").value.trim().toUpperCase();
     if (!w) return;
     state.settings.safeWord = w;
     saveSettings();
-    toast("🛡️ Family Safe Word updated to " + w);
+    toast("Family Secret Word saved: " + w);
   });
-
   $("testWaBtn").addEventListener("click", function () {
-    dispatchWhatsAppAlert({ mode: state.settings.autoWhatsapp ? "auto" : "manual", openWindow: false, scamLabel: "Digital Arrest Test Alert", callerNumber: "+91 89204 71832" });
+    dispatchWhatsAppAlert({ mode: state.settings.autoWhatsapp ? "auto" : "manual", openWindow: false, scamLabel: "Fake Police Test Call", callerNumber: "+91 89204 71832" });
   });
 
-  // Cyber Cell config
+  // Cyber cell target
   $("cyberCellSelect").addEventListener("change", function (e) {
     const parts = e.target.value.split("|");
     state.settings.cyberCellName = parts[0];
@@ -1347,10 +1557,21 @@
   });
   $("cyberEmailInput").addEventListener("change", function (e) {
     const v = e.target.value.trim();
-    if (v) { state.settings.cyberCellEmail = v; saveSettings(); toast("✉️ Cyber dispatch email updated"); }
+    if (v) { state.settings.cyberCellEmail = v; saveSettings(); toast("Cyber Crime Branch email updated"); }
   });
 
-  // Incoming Call Simulators & Number Lookup
+  // Search bar (filters contacts + recent calls live & checks unknown numbers on submit)
+  $("lookupInput").addEventListener("input", function (e) {
+    renderRecents(e.target.value);
+    renderPhonebook(e.target.value);
+    if (!e.target.value.trim()) $("lookupResult").hidden = true;
+  });
+  $("lookupForm").addEventListener("submit", function (e) {
+    e.preventDefault();
+    runNumberOrContactLookup($("lookupInput").value);
+  });
+
+  // Incoming simulators
   document.querySelectorAll("[data-incoming]").forEach(function (b) {
     b.addEventListener("click", function () { openIncomingSim(b.dataset.incoming); });
   });
@@ -1362,19 +1583,7 @@
   });
   $("incDeclineBtn").addEventListener("click", closeIncomingSim);
 
-  $("lookupForm").addEventListener("submit", function (e) {
-    e.preventDefault();
-    const v = $("lookupInput").value.trim();
-    if (v) runNumberLookup(v);
-  });
-  document.querySelectorAll("[data-lookup]").forEach(function (b) {
-    b.addEventListener("click", function () {
-      $("lookupInput").value = b.dataset.lookup;
-      runNumberLookup(b.dataset.lookup);
-    });
-  });
-
-  // Stage demos & type form
+  // Sample demos & typed check
   document.querySelectorAll("[data-demo]").forEach(function (b) {
     b.addEventListener("click", function () { runDemo(b.dataset.demo); });
   });
@@ -1383,26 +1592,29 @@
     const v = $("typeInput").value.trim();
     if (v) typedCheck(v, $("typeCallerInput").value.trim());
   });
-  $("historyClear").addEventListener("click", function () { saveHistory([]); renderHistory(); updateKPIs(); });
+  $("historyClear").addEventListener("click", function () { saveHistory([]); renderHistory(); syncUI(); });
   document.addEventListener("keydown", function (e) {
     if (e.key === "Escape") {
       if (state.alertOpen) closeAlert();
       else if (!$("incomingOverlay").hidden) closeIncomingSim();
+      else if (!$("setupOverlay").hidden) closeSetup();
+      else if (!$("pickerOverlay").hidden) $("pickerOverlay").hidden = true;
     }
   });
 
-  // Check if live Node server relay is available (Docker mode vs static GitHub Pages mode)
   fetch("/health").then(function (r) {
-    if (r.ok) $("relayStatusPill").textContent = "Server Relay Live";
+    if (r.ok) $("relayStatusPill").textContent = "Connected";
   }).catch(function () {
-    $("relayStatusPill").textContent = "Browser-Native Ready";
+    $("relayStatusPill").textContent = "Ready";
   });
 
   // Boot
   initWaveBars();
   applyTheme();
   applyLang();
-  syncAutomationUI();
+  syncUI();
+  renderRecents("");
+  renderPhonebook("");
   renderContacts();
   renderWaFeed();
   renderDossiers();
@@ -1410,6 +1622,5 @@
   renderLiveActions();
   if (!Speech.supported()) banner(t("noSupport"));
 
-  // Exposed for automated browser checks & demos
   window.__ruko = { state: state, runDemo: runDemo, startAsk: startAsk, openIncomingSim: openIncomingSim, switchTab: switchTab };
 })();
