@@ -136,16 +136,69 @@ a { color: var(--brand); text-decoration: none; }
 .glow-emerald { width: 420px; height: 420px; bottom: -140px; left: 32%; background: radial-gradient(circle, #a7f3d0, transparent 70%); opacity: 0.42; }
 [data-theme="dark"] .glow { opacity: 0.16; }
 
-.heritage-motif {
+.sketch-india {
   position: absolute;
-  width: 680px;
-  height: 680px;
-  right: -180px;
-  bottom: -180px;
-  color: #c2410c;
-  opacity: 0.065;
+  width: 440px;
+  height: auto;
+  left: max(12px, calc(50% - 720px));
+  top: 58px;
+  opacity: 0.78;
 }
-[data-theme="dark"] .heritage-motif { color: #fb923c; opacity: 0.055; }
+.sketch-people {
+  position: absolute;
+  width: 390px;
+  height: auto;
+  right: max(10px, calc(50% - 710px));
+  bottom: 0;
+  opacity: 0.82;
+}
+@media (max-width: 1120px) {
+  .sketch-india text { display: none; }
+  .sketch-india { left: -24px; opacity: 0.55; }
+  .sketch-people { right: -30px; opacity: 0.52; }
+}
+[data-theme="dark"] .sketch-india,
+[data-theme="dark"] .sketch-people { opacity: 0.28; filter: brightness(1.3); }
+
+.voice-preview-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 9px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--brand-line);
+  background: var(--surface);
+  color: var(--brand);
+  font-size: 11px;
+  font-weight: 800;
+}
+.voice-preview-btn:hover { background: var(--brand-soft); }
+
+.trust-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--muted);
+  padding: 6px 4px 2px;
+  text-align: center;
+}
+.layer-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 10.5px;
+  font-weight: 800;
+  color: var(--indigo);
+  background: var(--indigo-soft);
+  border: 1px solid var(--indigo-line);
+  padding: 3px 8px;
+  border-radius: 999px;
+  margin-top: 6px;
+}
 
 /* ---------- DESKTOP STAGE HEADER ---------- */
 .stage-bar {
@@ -171,15 +224,16 @@ a { color: var(--brand); text-decoration: none; }
 .stage-pill {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  padding: 8px 14px;
+  gap: 6px;
+  padding: 7px 13px;
   border-radius: 999px;
   border: 1px solid var(--line-strong);
   background: color-mix(in srgb, var(--surface) 84%, transparent);
   backdrop-filter: blur(10px);
   color: var(--ink-2);
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 700;
+  white-space: nowrap;
   transition: all 0.15s;
 }
 .stage-pill:hover { border-color: var(--brand); color: var(--brand); }

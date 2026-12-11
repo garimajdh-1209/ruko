@@ -212,7 +212,55 @@ test("Node v2 server serves assets with strict Permissions-Policy and live cyber
     const logRes = await fetch("http://127.0.0.1:" + port + "/api/cyber-log");
     const logJson = await logRes.json();
     assert.strictEqual(logJson.count, 1);
+
+    const aiRes = await fetch("http://127.0.0.1:" + port + "/api/analyze-ai", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ transcript: "Urgent verification link please tap right now" })
+    });
+    assert.strictEqual(aiRes.status, 200);
+    const aiJson = await aiRes.json();
+    assert.strictEqual(aiJson.ok, true);
+
+    const mp3Res = await fetch("http://127.0.0.1:" + port + "/audio/hi/screener.mp3");
+    assert.strictEqual(mp3Res.status, 200);
+    assert.strictEqual(mp3Res.headers.get("content-type"), "audio/mpeg");
   } finally {
     await new Promise(function (resolve) { srv.close(resolve); });
   }
+});
+
+test("8-language support: Gujarati & Kannada scams + yes/no parsing", function () {
+  const gu = D.analyse("હું પોલીસ સાયબર ક્રાઈમ બોલું છું, તમે ડિજિટલ અરેસ્ટમાં છો, કોઈને કહેશો નહીં પૈસા મોકલો");
+  assert.strictEqual(gu.level, "scam");
+  assert.strictEqual(gu.type, "digital_arrest");
+
+  const kn = D.analyse("ನಾನು ಪೊಲೀಸ್ ಸೈಬರ್ ಕ್ರೈಮ್ ಮಾತನಾಡುತ್ತಿದ್ದೇನೆ, ನೀವು ಡಿಜಿಟಲ್ ಅರೆಸ್ಟ್‌ನಲ್ಲಿದ್ದೀರಿ, ಯಾರಿಗೂ ಹೇಳಬೇಡಿ ಹಣ ಕಳುಹಿಸಿ");
+  assert.strictEqual(kn.level, "scam");
+  assert.strictEqual(kn.type, "digital_arrest");
+
+  assert.strictEqual(D.parseYesNo("હા"), "yes");
+  assert.strictEqual(D.parseYesNo("ના"), "no");
+  assert.strictEqual(D.parseYesNo("ಹೌದು"), "yes");
+  assert.strictEqual(D.parseYesNo("ಇಲ್ಲ"), "no");
+});
+
+test("Layer 2 Semantic Intent catches novel subtle social-engineering scams without classic buzzwords", function () {
+  const subtle = D.analyse("Uncle hello, I am your son's senior office manager. His urgent verification is stuck and salary will freeze in 5 minutes unless you confirm the link right now, don't disturb anyone at home.");
+  assert.notStrictEqual(subtle.level, "safe");
+  assert.ok(subtle.score >= 40, "expected semantic boost, got " + subtle.score);
+  assert.ok(subtle.layer.includes("Layer 2 Semantic Intent"));
+});
+
+test("all 56 studio neural audio MP3 clips exist for all 8 Indian languages", function () {
+  const fs = require("node:fs");
+  const path = require("node:path");
+  const langs = ["hi", "en", "mr", "ta", "te", "bn", "gu", "kn"];
+  const clips = ["scam_digital", "scam_bank", "scam_family", "scam_generic", "careful", "screener", "safe"];
+  langs.forEach(function (l) {
+    clips.forEach(function (c) {
+      const p = path.join(__dirname, "..", "web", "audio", l, c + ".mp3");
+      assert.ok(fs.existsSync(p) && fs.statSync(p).size > 2000, "missing or empty clip: " + p);
+    });
+  });
 });

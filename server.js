@@ -18,6 +18,8 @@ const MIME = {
   ".svg": "image/svg+xml",
   ".json": "application/json; charset=utf-8",
   ".webmanifest": "application/manifest+json; charset=utf-8",
+  ".mp3": "audio/mpeg",
+  ".wav": "audio/wav",
   ".png": "image/png",
   ".ico": "image/x-icon"
 };
@@ -107,12 +109,78 @@ function serveStatic(req, res, urlPath) {
   fs.createReadStream(target).pipe(res);
 }
 
+async function runCloudLLM(transcript) {
+  const prompt =
+    "You are Ruko, India's phone scam detector. Analyse this call transcript for social-engineering scams (even subtle ones without obvious keywords). " +
+    "Reply ONLY with valid JSON: {\"level\":\"safe|careful|scam\",\"score\":0-100,\"reason\":\"short plain English explanation\"}.\nTranscript: " +
+    String(transcript || "").slice(0, 600);
+
+  if (process.env.GEMINI_API_KEY && typeof fetch === "function") {
+    try {
+      const r = await fetch(
+        "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=" + encodeURIComponent(process.env.GEMINI_API_KEY),
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { responseMimeType: "application/json" } })
+        }
+      );
+      if (r.ok) {
+        const j = await r.json();
+        const txt = j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts[0] && j.candidates[0].content.parts[0].text;
+        if (txt) return Object.assign({ provider: "Gemini Flash (Live Cloud Layer 2)" }, JSON.parse(txt));
+      }
+    } catch (e) { /* fall through */ }
+  }
+
+  const openaiUrl = process.env.GROQ_API_KEY
+    ? "https://api.groq.com/openai/v1/chat/completions"
+    : process.env.OPENAI_API_KEY
+      ? "https://api.openai.com/v1/chat/completions"
+      : "";
+  const apiKey = process.env.GROQ_API_KEY || process.env.OPENAI_API_KEY || "";
+  const model = process.env.GROQ_API_KEY ? "llama-3.1-8b-instant" : "gpt-4o-mini";
+
+  if (openaiUrl && apiKey && typeof fetch === "function") {
+    try {
+      const r = await fetch(openaiUrl, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Authorization": "Bearer " + apiKey },
+        body: JSON.stringify({ model: model, response_format: { type: "json_object" }, messages: [{ role: "user", content: prompt }] })
+      });
+      if (r.ok) {
+        const j = await r.json();
+        const txt = j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content;
+        if (txt) return Object.assign({ provider: process.env.GROQ_API_KEY ? "Groq Llama (Live Cloud Layer 2)" : "OpenAI (Live Cloud Layer 2)" }, JSON.parse(txt));
+      }
+    } catch (e) { /* fall through */ }
+  }
+  return null;
+}
+
 function createServer() {
   return http.createServer(async function (req, res) {
     const urlPath = (req.url || "/").split("?")[0];
 
     if (urlPath === "/health") {
-      return sendJson(res, 200, { ok: true, service: "ruko-v2", escalatedCount: cyberLog.length });
+      return sendJson(res, 200, {
+        ok: true,
+        service: "ruko-v3",
+        llmConnected: !!(process.env.GEMINI_API_KEY || process.env.GROQ_API_KEY || process.env.OPENAI_API_KEY),
+        emailConnected: !!(process.env.RESEND_API_KEY || process.env.CYBER_WEBHOOK_URL),
+        escalatedCount: cyberLog.length
+      });
+    }
+
+    if (urlPath === "/api/analyze-ai" && req.method === "POST") {
+      try {
+        const body = await readBody(req);
+        const cloud = await runCloudLLM(body.transcript || "");
+        if (cloud) return sendJson(res, 200, { ok: true, mode: "hybrid-cloud-llm", result: cloud });
+        return sendJson(res, 200, { ok: true, mode: "on-device-semantic", result: null });
+      } catch (err) {
+        return sendJson(res, 400, { ok: false, error: err.message });
+      }
     }
 
     if (urlPath === "/api/cyber-log" && req.method === "GET") {

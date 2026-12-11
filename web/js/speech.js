@@ -1,4 +1,4 @@
-/* Speech & Audio layer: browser speech recognition (input), speech synthesis (output), live mic visualizer, and incoming call ringtone. Zero keys. */
+/* Speech & Audio layer: Studio Neural Indian MP3 playback (offline-first, 8 languages) + Web Speech ASR/TTS + Live Mic Waveform + Ringtone. */
 (function (root) {
   "use strict";
   const SR = root.SpeechRecognition || root.webkitSpeechRecognition;
@@ -6,16 +6,14 @@
 
   let rec = null;
   let keepAlive = false;
-  let muted = false; // true while Ruko itself is speaking, so it never "hears" itself
+  let muted = false; // true while Ruko itself is speaking, so it never hears itself
   let voices = [];
+  let currentAudio = null;
 
-  // Audio visualizer state
   let micStream = null;
   let meterCtx = null;
   let analyser = null;
   let meterRaf = null;
-
-  // Ringtone state
   let ringTimer = null;
   let ringCtx = null;
 
@@ -28,44 +26,82 @@
   function pickVoice(lang) {
     const norm = String(lang || "hi-IN").replace("_", "-").toLowerCase();
     const base = norm.slice(0, 2);
+    const matching = voices.filter(function (v) {
+      const vl = v.lang.replace("_", "-").toLowerCase();
+      return vl === norm || vl.slice(0, 2) === base;
+    });
+    // Prefer warm human-sounding Neural/Natural/Google/Apple voices over robotic defaults
     return (
-      voices.find(function (v) { return v.lang.replace("_", "-").toLowerCase() === norm; }) ||
-      voices.find(function (v) { return v.lang.slice(0, 2).toLowerCase() === base; }) ||
+      matching.find(function (v) { return /(neural|natural|google|neerja|swara|lekha|rishi|pallavi|aarohi|shruti|tanishaa|dhwani|sapna)/i.test(v.name); }) ||
+      matching.find(function (v) { return v.lang.replace("_", "-").toLowerCase() === norm; }) ||
+      matching[0] ||
       voices.find(function (v) { return v.lang.replace("_", "-").toLowerCase() === "en-in"; }) ||
       null
     );
   }
 
   function supported() { return !!SR; }
-  function canSpeak() { return !!synth; }
+  function canSpeak() { return true; } // Neural MP3s always work even without speechSynthesis
 
-  /** Speak text; resolves when finished. Recognition results are ignored meanwhile. */
+  /** Play pre-generated studio human-like Indian Neural MP3 clip (offline-ready), falling back to TTS. */
+  function playClip(langCode, clipKey, fallbackText, locale) {
+    return new Promise(function (resolve) {
+      stopSpeaking();
+      const src = "audio/" + encodeURIComponent(langCode || "hi") + "/" + encodeURIComponent(clipKey) + ".mp3";
+      const audio = new Audio(src);
+      currentAudio = audio;
+      muted = true;
+      let settled = false;
+      const done = function (usedFallback) {
+        if (settled) return;
+        settled = true;
+        if (currentAudio === audio) currentAudio = null;
+        if (usedFallback) {
+          say(fallbackText, locale).then(resolve);
+        } else {
+          setTimeout(function () { muted = false; resolve(); }, 280);
+        }
+      };
+      audio.onended = function () { done(false); };
+      audio.onerror = function () { done(true); };
+      setTimeout(function () { done(false); }, 18000);
+      const p = audio.play();
+      if (p && typeof p.catch === "function") {
+        p.catch(function () { done(true); });
+      }
+    });
+  }
+
+  /** Speak arbitrary dynamic text with the warmest available voice; resolves when finished. */
   function say(text, lang) {
     return new Promise(function (resolve) {
-      if (!synth || !text) return resolve();
+      if (!synth || !text) { muted = false; return resolve(); }
       synth.cancel();
       const u = new SpeechSynthesisUtterance(text);
       u.lang = lang || "hi-IN";
       const v = pickVoice(u.lang);
       if (v) u.voice = v;
-      u.rate = 0.96;
-      u.pitch = 1;
+      u.rate = 0.94;
+      u.pitch = 1.0;
       muted = true;
       let done = false;
       const finish = function () {
         if (done) return;
         done = true;
-        setTimeout(function () { muted = false; resolve(); }, 320);
+        setTimeout(function () { muted = false; resolve(); }, 300);
       };
       u.onend = finish;
       u.onerror = finish;
-      // Safety net: some engines never fire onend.
       setTimeout(finish, Math.min(20000, 1500 + text.length * 115));
       try { synth.speak(u); } catch (e) { finish(); }
     });
   }
 
   function stopSpeaking() {
+    if (currentAudio) {
+      try { currentAudio.pause(); currentAudio.currentTime = 0; } catch (e) { /* noop */ }
+      currentAudio = null;
+    }
     if (synth) synth.cancel();
     muted = false;
   }
@@ -79,10 +115,6 @@
     return r;
   }
 
-  /**
-   * Continuous listening for a live call. Restarts itself when the browser stops it.
-   * cb: { onText(finalText, interimText), onError(code), onState(isListening) }
-   */
   function startContinuous(lang, cb) {
     stop();
     if (!SR) return false;
@@ -121,7 +153,6 @@
     return true;
   }
 
-  /** Listen for one spoken answer. Resolves {text, confidence}; rejects with an error code. */
   function listenOnce(lang, opts) {
     opts = opts || {};
     return new Promise(function (resolve, reject) {
@@ -159,7 +190,6 @@
     });
   }
 
-  /** Live microphone amplitude meter for waveform visualization (gracefully optional). */
   function startMeter(onLevels) {
     stopMeter();
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
@@ -184,7 +214,7 @@
         meterRaf = requestAnimationFrame(tick);
       };
       tick();
-    }).catch(function () { /* Mic visualizer optional — SpeechRecognition still runs */ });
+    }).catch(function () { /* optional */ });
   }
 
   function stopMeter() {
@@ -200,7 +230,6 @@
     analyser = null;
   }
 
-  /** Soft modern incoming call ringtone for the Truecaller-replacement Screener demo. */
   function startRingtone() {
     stopRingtone();
     const playBurst = function () {
@@ -208,8 +237,7 @@
         const AC = root.AudioContext || root.webkitAudioContext;
         if (!AC) return;
         ringCtx = ringCtx || new AC();
-        const notes = [587.33, 783.99, 987.77];
-        notes.forEach(function (freq, idx) {
+        [587.33, 783.99, 987.77].forEach(function (freq, idx) {
           const o = ringCtx.createOscillator();
           const g = ringCtx.createGain();
           o.type = "sine";
@@ -246,6 +274,7 @@
   root.RukoSpeech = {
     supported: supported,
     canSpeak: canSpeak,
+    playClip: playClip,
     say: say,
     stopSpeaking: stopSpeaking,
     startContinuous: startContinuous,

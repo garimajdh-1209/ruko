@@ -201,6 +201,7 @@
     $("brandSub").textContent = t("brandSub");
     $("greetingTitle").textContent = t("greetingTitle");
     $("greetingSub").textContent = t("greetingSub");
+    if ($("voiceNameLabel")) $("voiceNameLabel").textContent = t("voiceName");
     $("listenLabel").textContent = t("listenBtn");
     $("listenHint").textContent = t("listenHint");
     $("screenCtaTitle").textContent = t("screenCtaTitle");
@@ -215,6 +216,7 @@
     $("typeTitle").textContent = t("typeTitle");
     $("typeInput").placeholder = t("typePlaceholder");
     $("typeCheck").textContent = t("typeCheck");
+    $("lookupInput").placeholder = t("searchPh");
     $("historyTitle").textContent = t("historyTitle");
     $("historyClear").textContent = t("historyClear");
     $("transcriptTitle").textContent = t("transcript");
@@ -235,6 +237,7 @@
     $("voiceHint").textContent = t("voiceHint");
     $("demoBadge").textContent = t("demoBadge");
 
+    syncUI();
     renderHistory();
     renderRadar();
     if (state.guard) renderGuard();
@@ -313,17 +316,11 @@
     $("setupWaBadge").textContent = s.autoWhatsapp ? "Auto ON" : "Manual";
     $("setupCyberBadge").textContent = s.autoCyber ? "Auto ON" : "Manual";
 
-    $("waModeExplain").textContent = s.autoWhatsapp
-      ? "If a scam call arrives, Ruko waits 5 seconds (you can cancel) and alerts your chosen family member on WhatsApp automatically."
-      : "Auto-send is OFF. When a scam call arrives, you can tap a single button to message your family manually.";
-    $("waModeBadge").textContent = s.autoWhatsapp
-      ? "Auto ON · Sends WhatsApp alert after 5s countdown"
-      : "Manual Mode · Tap button on alert to send WhatsApp";
+    $("waModeExplain").textContent = s.autoWhatsapp ? t("famAutoOn") : t("famAutoOff");
+    $("waModeBadge").textContent = s.autoWhatsapp ? t("famTagOn") : t("famTagOff");
     $("waModeBadge").className = "mode-tag " + (s.autoWhatsapp ? "" : "off");
 
-    $("cyberModeExplain").textContent = s.autoCyber
-      ? "Automatically emails Cyber Crime Branch to help block scam numbers fast"
-      : "Manual reporting — evidence stays on your phone until you tap Send";
+    $("cyberModeExplain").textContent = s.autoCyber ? t("permCyberOn") : t("permCyberOff");
 
     $("safeWordInput").value = s.safeWord || "KESAR";
     $("cyberEmailInput").value = s.cyberCellEmail;
@@ -776,24 +773,24 @@
         '<article class="dossier-card">' +
           '<div class="row-sb">' +
             '<span class="dossier-id">' + esc(d.caseId) + '</span>' +
-            '<span class="soft-badge green">Police Ack: ' + esc(d.ackId) + '</span>' +
+            '<span class="soft-badge blue">Preview · 1930 Ready</span>' +
           '</div>' +
           '<div class="dossier-h">' + esc(d.callerNumber) + ' · ' + esc(d.scamNameEn) + '</div>' +
           '<div class="muted-p">' + esc(d.cyberCellName) + ' · ' + esc(time) + '</div>' +
           '<div class="timeline-pills">' +
-            '<span class="tp">Evidence Saved</span>' +
-            '<span class="tp">Mailed to Cyber Branch</span>' +
-            '<span class="tp">Branch Auto-Reply Received</span>' +
+            '<span class="tp">Evidence Sealed</span>' +
+            '<span class="tp">Email Formatted</span>' +
+            '<span class="tp">Chakshu / 1930 Payload Ready</span>' +
           '</div>' +
           '<details class="mail-details">' +
-            '<summary>Read Official Cyber Police Emails</summary>' +
-            '<div class="mini-label" style="margin-top:8px">Sent to Cyber Crime Branch</div>' +
+            '<summary>Read Official Cyber Police Email &amp; B2G Preview</summary>' +
+            '<div class="mini-label" style="margin-top:8px">Outbound Report to Cyber Crime Branch</div>' +
             '<pre class="mail-pre">Subject: ' + esc(d.emailSubject) + '\n\n' + esc(d.emailBody) + '</pre>' +
-            '<div class="mini-label">Automated Reply from Cyber Crime Branch</div>' +
+            '<div class="mini-label">Demo Preview: Expected Cyber Branch Ack (B2G API Roadmap)</div>' +
             '<pre class="mail-pre">Subject: ' + esc(d.cyberAckSubject) + '\n\n' + esc(d.cyberAckBody) + '</pre>' +
           '</details>' +
           '<div class="dossier-btns">' +
-            '<a class="btn-soft-sm" href="' + esc(mailtoFor(d)) + '">' + ic("mail", "xs") + '<span>Send Email</span></a>' +
+            '<a class="btn-soft-sm" href="' + esc(mailtoFor(d)) + '">' + ic("mail", "xs") + '<span>Send Real Email</span></a>' +
             '<a class="btn-soft-sm" href="tel:1930">' + ic("phone", "xs") + '<span>Call 1930</span></a>' +
             '<button class="btn-soft-sm" data-copy-dossier="' + esc(d.caseId) + '" type="button">' + ic("copy", "xs") + '<span>Copy</span></button>' +
             '<button class="btn-soft-sm" data-dl-dossier="' + esc(d.caseId) + '" type="button">' + ic("download", "xs") + '<span>Save</span></button>' +
@@ -915,6 +912,9 @@
     $("statusText").textContent = !full ? t("listening") : levelText(v.level);
     $("statusScoreSub").textContent = full ? pickName(v.typeInfo) : "Listening carefully to the caller…";
     $("guardScoreNum").textContent = String(full ? v.score : 0);
+    if ($("guardLayerPill")) {
+      $("guardLayerPill").textContent = g.cloudProvider || (v && v.layer) || "Layer 1 Rules + Layer 2 Semantic Intent";
+    }
 
     if ($("liveRukoVal")) {
       $("liveRukoVal").textContent = !full
@@ -1070,9 +1070,23 @@
     Speech.stopSpeaking();
   }
 
+  function clipKeyForVerdict(verdict) {
+    if (!verdict) return "scam_generic";
+    if (verdict.level === "safe") return "safe";
+    if (verdict.level === "careful") return "careful";
+    if (verdict.type === "digital_arrest") return "scam_digital";
+    if (verdict.type === "bank_kyc" || verdict.type === "upi_collect") return "scam_bank";
+    if (verdict.type === "family_emergency") return "scam_family";
+    return "scam_generic";
+  }
+
+  function speakVerdict(verdict) {
+    return Speech.playClip(state.lang, clipKeyForVerdict(verdict), warningSpeech(verdict), LANG());
+  }
+
   function callHelpline() { window.location.href = "tel:1930"; }
   function replayAlert() {
-    if (state.lastAlert) Speech.say(warningSpeech(state.lastAlert), LANG());
+    if (state.lastAlert) speakVerdict(state.lastAlert);
   }
 
   /* ------------------------------------------------------------------ */
@@ -1111,25 +1125,43 @@
     escalate(g.best, full);
   }
 
+  function verifyWithCloudLLM(g, full) {
+    if (!g || g.cloudChecked || !full || full.length < 30) return;
+    g.cloudChecked = true;
+    fetch("/api/analyze-ai", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ transcript: full })
+    }).then(function (r) { return r.ok ? r.json() : null; }).then(function (data) {
+      if (data && data.mode === "hybrid-cloud-llm" && data.result && state.guard === g) {
+        g.cloudProvider = data.result.provider || "Live Cloud LLM Verified";
+        if ($("aiModeBadge")) $("aiModeBadge").textContent = "Hybrid Cloud LLM Live";
+        renderGuard();
+      }
+    }).catch(function () { /* offline / static mode uses on-device Layer 1 + Layer 2 */ });
+  }
+
   function escalate(verdict, full) {
     const g = state.guard;
     if (!g) return;
     if (verdict.level === "careful" && g.spoken < 1) {
       g.spoken = 1;
+      verifyWithCloudLLM(g, full);
       buzz([150, 80, 150]);
       beep(2);
-      Speech.say(t("spokenCareful"), LANG());
+      speakVerdict(verdict);
       g.recId = recordEvent(verdict, full, g.recId, g.meta.callerNumber);
       pushLiveAction("brand", "Early Caution Spoken", pickName(verdict.typeInfo));
     } else if (verdict.level === "scam" && g.spoken < 2) {
       g.spoken = 2;
       g.cmdPos = g.finals.length;
       state.lastCallMeta = g.meta;
+      verifyWithCloudLLM(g, full);
       buzz([300, 120, 300, 120, 300]);
       beep(4);
       g.recId = recordEvent(verdict, full, g.recId, g.meta.callerNumber);
       openAlert(verdict, { listening: !g.demo && Speech.supported(), transcript: full });
-      Speech.say(warningSpeech(verdict), LANG());
+      speakVerdict(verdict);
     }
   }
 
@@ -1174,7 +1206,8 @@
     banner("");
     const script = DEMOS[key];
     if (!script) return;
-    const words = script.text.split(" ");
+    const rawText = (script.texts && script.texts[state.lang]) || script.text;
+    const words = rawText.split(" ");
     const g = state.guard = newGuard(true, {
       callerNumber: script.callerNumber,
       callerLabel: script.callerLabel,
@@ -1190,7 +1223,11 @@
       if (!state.guard || state.guard !== g) { clearInterval(g.timer); stopSynthWave(); return; }
       i++;
       onGuardText(words.slice(0, i).join(" "), "");
-      if (i >= words.length) { clearInterval(g.timer); stopSynthWave(); }
+      if (i >= words.length) {
+        clearInterval(g.timer);
+        stopSynthWave();
+        if (key === "safe") Speech.playClip(state.lang, "safe", t("spokenSafe"), LANG());
+      }
     }, 185);
   }
 
@@ -1246,13 +1283,13 @@
     $("incActions").hidden = true;
     $("incScreenLive").hidden = false;
     $("incAiSay").textContent = "\u201C" + t("screenerPrompt") + "\u201D";
-    $("incAiHear").textContent = "Asking the caller who they are…";
-    await Speech.say(t("screenerPrompt"), LANG());
+    $("incAiHear").textContent = "Speaking in natural human voice…";
+    await Speech.playClip(state.lang, "screener", t("screenerPrompt"), LANG());
     $("incAiHear").textContent = "Caller answered — checking for scam now…";
     setTimeout(function () {
       $("incomingOverlay").hidden = true;
       runDemo(key);
-    }, 600);
+    }, 500);
   }
 
   /* ------------------------------------------------------------------ */
@@ -1421,13 +1458,13 @@
       beep(4);
       recordEvent(verdict, text, null, "Ask Ruko Report");
       openAlert(verdict, { listening: false, transcript: text });
-      await Speech.say(warningSpeech(verdict), LANG());
+      await speakVerdict(verdict);
     } else if (verdict.level === "careful") {
       recordEvent(verdict, text, null, "Ask Ruko Report");
       buzz([150, 80, 150]);
-      await ruSay(a, t("spokenCarefulAsk"));
+      await Speech.playClip(state.lang, "careful", t("spokenCarefulAsk"), LANG());
     } else {
-      await ruSay(a, t("spokenSafe"));
+      await Speech.playClip(state.lang, "safe", t("spokenSafe"), LANG());
     }
   }
 
@@ -1444,7 +1481,7 @@
       beep(3);
       recordEvent(v, text, null, callerNum || "Typed Check");
       openAlert(v, { listening: false, transcript: text });
-      Speech.say(warningSpeech(v), LANG());
+      speakVerdict(v);
     }
   }
 
@@ -1452,6 +1489,12 @@
   /* Wire up all interactions                                           */
   /* ------------------------------------------------------------------ */
   $("langSelect").addEventListener("change", function (e) { setLang(e.target.value); });
+  if ($("hearVoiceBtn")) {
+    $("hearVoiceBtn").addEventListener("click", function () {
+      Speech.playClip(state.lang, "screener", t("screenerPrompt"), LANG());
+      toast("Playing natural voice: " + t("voiceName"));
+    });
+  }
   $("themeToggle").addEventListener("click", toggleTheme);
   $("brandHome").addEventListener("click", function () { switchTab("home"); });
 
@@ -1602,10 +1645,12 @@
     }
   });
 
-  fetch("/health").then(function (r) {
-    if (r.ok) $("relayStatusPill").textContent = "Connected";
+  fetch("/health").then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+    if (!j) return;
+    $("relayStatusPill").textContent = j.emailConnected ? "Live Email Ready" : "Server Relay Ready";
+    if ($("aiModeBadge")) $("aiModeBadge").textContent = j.llmConnected ? "Hybrid Cloud LLM Live" : "Hybrid On-Device AI";
   }).catch(function () {
-    $("relayStatusPill").textContent = "Ready";
+    $("relayStatusPill").textContent = "Browser Ready";
   });
 
   // Boot
