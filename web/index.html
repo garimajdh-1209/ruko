@@ -113,31 +113,29 @@
         <svg class="ic sm"><use href="#ic-contacts"/></svg>
         <span>Permissions</span>
       </button>
-      <button id="investorToggle" class="stage-pill active" type="button">
+      <button id="investorToggle" class="stage-pill" type="button">
         <svg class="ic sm"><use href="#ic-spark"/></svg>
         <span>Mentor &amp; Jury Inspector</span>
       </button>
     </div>
   </div>
 
-  <!-- MAIN CONTAINER: FLOATING MOBILE APP + MENTOR & JURY LIVE INSPECTOR -->
-  <div class="canvas" id="canvas" data-investor="on">
+  <!-- MAIN CONTAINER: FLOATING MOBILE APP + 1-CLICK MENTOR & JURY LIVE INSPECTOR -->
+  <div class="canvas" id="canvas" data-investor="off">
 
     <!-- ==================== MOBILE-FIRST APP FRAME ==================== -->
     <div class="phone-shell" id="app" data-view="home" data-tab="home" data-level="idle">
       <div class="tricolor-hairline" aria-hidden="true"></div>
 
-      <!-- COMPACT MOBILE TOP BAR WITH PROFILE AVATAR CTA -->
+      <!-- ULTRA-CLEAN MINIMAL TOP BAR (ONLY LOGO, LANGUAGE & PROFILE) -->
       <header class="m-top">
         <div class="m-brand" id="brandHome" role="button" tabindex="0">
-          <img class="m-logo" src="icon.svg" alt="Ruko" width="36" height="36">
-          <div>
-            <div class="m-brand-row">
-              <span class="m-hi">रुको</span>
-              <span class="m-en">Ruko</span>
-            </div>
-            <span class="m-sub" id="brandSub">Your Safe Call Companion</span>
+          <img class="m-logo" src="icon.svg" alt="Ruko" width="34" height="34">
+          <div class="m-brand-row">
+            <span class="m-hi">रुको</span>
+            <span class="m-en">Ruko</span>
           </div>
+          <span class="m-sub" id="brandSub" hidden>Your Safe Call Companion</span>
         </div>
 
         <div class="m-top-right">
@@ -151,19 +149,16 @@
             <option value="gu">ગુજરાતી</option>
             <option value="kn">ಕನ್ನಡ</option>
           </select>
-          <button id="themeToggle" class="round-btn" type="button" aria-label="Switch theme">
-            <svg class="ic sm" id="themeSvg"><use href="#ic-moon"/></svg>
-          </button>
-          <button id="profileBtn" class="avatar-btn" type="button" aria-label="My Profile & Settings" title="My Profile & Parent Mode">
+          <button id="profileBtn" class="avatar-btn" type="button" aria-label="My Profile & Settings" title="Profile & Parent Mode">
             <span id="profileInitial">G</span>
           </button>
         </div>
       </header>
 
-      <!-- HANDS-FREE VOICE-ONLY LIVE BAR (shown when Auto-Listen is ON) -->
+      <!-- HANDS-FREE LIVE PILL (shown only when Auto-Listen is ON) -->
       <div id="autoListenBar" class="auto-bar" hidden>
         <span class="safe-dot"></span>
-        <span id="autoListenBarText">Voice-Only Armed · Say 'Ruko, ask' or play any call</span>
+        <span id="autoListenBarText">Auto-Listen ON</span>
       </div>
 
       <div id="banner" class="banner" role="alert" hidden></div>
@@ -171,186 +166,157 @@
       <!-- SCROLLABLE MOBILE SCREEN AREA -->
       <div class="m-scroll" id="mScroll">
 
-        <!-- ==================== TAB 1: HOME (STREAMLINED 4-BLOCK BEST-UX LAYOUT) ==================== -->
-        <main id="tab-home" class="tab-view">
+        <!-- ==================== TAB 1: HOME (ZEN ELDER-FIRST MINIMALIST UI) ==================== -->
+        <main id="tab-home" class="tab-view zen-home">
 
-          <!-- BLOCK 1: COMPACT WARM WELCOME & TRUST BAR -->
-          <section class="welcome-card">
-            <div class="welcome-copy">
-              <div class="safe-pill">
-                <span class="safe-dot"></span>
-                <span id="homeSafePillText" data-i18n="safePill">Phone &amp; WhatsApp Protected</span>
-              </div>
-              <h1 id="greetingTitle">नमस्ते, आपका फोन सुरक्षित है</h1>
-              <p id="greetingSub">Ruko अनजान फोन और WhatsApp कॉल सुनता है और ठगी से पहले ही साफ़ आवाज़ में रोक देता है।</p>
-              <div class="welcome-meta-row">
-                <button id="hearVoiceBtn" class="voice-preview-btn" type="button">
-                  <svg class="ic xs"><use href="#ic-volume"/></svg>
-                  <span id="voiceNameLabel">स्वरा · प्राकृतिक हिंदी आवाज़</span>
-                </button>
-              </div>
-            </div>
-            <!-- Bespoke Warm Indian Family Under Golden Shield Illustration -->
-            <svg class="family-art" viewBox="0 0 130 116" fill="none" aria-hidden="true">
-              <defs>
-                <radialGradient id="sunAura" cx="50%" cy="46%" r="52%">
-                  <stop offset="0%" stop-color="#FDE68A" stop-opacity="0.95"/>
-                  <stop offset="65%" stop-color="#FDBA74" stop-opacity="0.32"/>
-                  <stop offset="100%" stop-color="#FFF7ED" stop-opacity="0"/>
-                </radialGradient>
-                <linearGradient id="shieldRim" x1="20" y1="8" x2="110" y2="108" gradientUnits="userSpaceOnUse">
-                  <stop offset="0%" stop-color="#FF7A1A"/>
-                  <stop offset="100%" stop-color="#EA580C"/>
-                </linearGradient>
-              </defs>
-              <circle cx="65" cy="56" r="54" fill="url(#sunAura)"/>
-              <path d="M65 8L108 24V56C108 82 89 101 65 108C41 101 22 82 22 56V24L65 8Z" fill="#FFFFFF" fill-opacity="0.88" stroke="url(#shieldRim)" stroke-width="2.4"/>
-              <circle cx="46" cy="48" r="9" fill="#EA580C"/>
-              <path d="M32 82C32 69 38 62 46 62C54 62 60 69 60 82V86H32V82Z" fill="#FB923C"/>
-              <path d="M38 64C44 69 50 74 56 84" stroke="#FFF7ED" stroke-width="2.2" stroke-linecap="round"/>
-              <circle cx="84" cy="46" r="9.5" fill="#1E3A8A"/>
-              <path d="M69 82C69 68 75 61 84 61C93 61 99 68 99 82V86H69V82Z" fill="#2563EB"/>
-              <circle cx="65" cy="56" r="7.5" fill="#059669"/>
-              <path d="M54 86C54 74 59 68 65 68C71 68 76 74 76 86H54Z" fill="#10B981"/>
-              <circle cx="98" cy="28" r="11" fill="#059669"/>
-              <path d="M93.5 28L96.5 31L102.5 25" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
-            </svg>
-          </section>
+          <!-- HIDDEN SEMANTIC HOOKS FOR I18N COMPATIBILITY -->
+          <span id="greetingTitle" hidden></span>
+          <span id="greetingSub" hidden></span>
+          <span id="voiceNameLabel" hidden></span>
+          <span id="autoListenSub" hidden></span>
+          <span id="setupNudgeSub" hidden></span>
+          <span id="screenCtaSub" hidden></span>
+          <span id="askHint" hidden></span>
+          <span id="peaceChecked" hidden>5</span>
+          <span id="peaceBlocked" hidden>1</span>
+          <span id="peaceContacts" hidden>6</span>
 
-          <!-- BLOCK 2: UNIFIED VOICE SHIELD HERO (COMPACT ORB + AUTO-LISTEN + 2-COL ACTIONS) -->
-          <section class="orb-card">
-            <div class="orb-top-row">
-              <div class="orb-auto-copy">
-                <strong data-i18n="autoListenTitle">Hands-Free Auto-Listen</strong>
-                <small id="autoListenSub">Detect scams automatically by voice</small>
-              </div>
+          <!-- CALM STATUS + VOICE PREVIEW PILL -->
+          <div class="zen-top-status">
+            <button id="hearVoiceBtn" class="zen-status-pill" type="button" aria-label="Hear Ruko voice">
+              <span class="safe-dot"></span>
+              <span id="homeSafePillText" data-i18n="safePill">Protected</span>
+              <svg class="ic xs" style="opacity:0.75"><use href="#ic-volume"/></svg>
+            </button>
+          </div>
+
+          <!-- HERO CENTERPIECE: ONE UNMISTAKABLE BREATHING VOICE SHIELD ORB -->
+          <section class="zen-hero">
+            <button id="listenBtn" class="orb-btn zen-orb" type="button" aria-label="Listen to call">
+              <span class="orb-halo"></span>
+              <span class="orb-halo h2"></span>
+              <svg class="orb-mic"><use href="#ic-mic"/></svg>
+              <span id="listenLabel" class="orb-label">कॉल सुनें</span>
+            </button>
+            <p id="listenHint" class="zen-hint">कॉल स्पीकर पर रखें और दबाएँ</p>
+
+            <!-- MINIMAL SINGLE-LINE AUTO-LISTEN PILL -->
+            <div class="zen-auto-pill">
+              <svg class="ic xs" style="color:var(--brand)"><use href="#ic-shield-check"/></svg>
+              <span data-i18n="autoListenTitle">Auto-Listen</span>
               <label class="switch sm" aria-label="Hands-Free Auto-Listen">
                 <input id="autoListenToggle" type="checkbox">
                 <span class="slider"></span>
               </label>
             </div>
-
-            <div class="orb-center">
-              <button id="listenBtn" class="orb-btn" type="button" aria-label="Listen to call">
-                <span class="orb-halo"></span>
-                <span class="orb-halo h2"></span>
-                <svg class="orb-mic"><use href="#ic-mic"/></svg>
-                <span id="listenLabel" class="orb-label">कॉल सुनें</span>
-              </button>
-              <p id="listenHint" class="orb-hint">कॉल स्पीकर पर रखें और एक बार दबाएँ</p>
-            </div>
-
-            <!-- CLEAN 2-COLUMN VOICE ACTION PAIR -->
-            <div class="action-grid-2">
-              <button id="openScreenCta" class="quick-tile warm" type="button">
-                <span class="tile-ico orange"><svg class="ic sm"><use href="#ic-phone-incoming"/></svg></span>
-                <strong id="screenCtaTitle">अनजान कॉल? Ruko को उठाने दें</strong>
-                <small id="screenCtaSub">आपके बोलने से पहले Ruko पूछेगा</small>
-              </button>
-
-              <button id="askBtn" class="quick-tile" type="button">
-                <span class="tile-ico blue"><svg class="ic sm"><use href="#ic-mic"/></svg></span>
-                <strong id="askLabel">Ruko से पूछें</strong>
-                <small id="askHint">कॉल कट गई? बोलकर सलाह लें</small>
-              </button>
-            </div>
-
-            <!-- COMPACT 30-SEC FAMILY VOICE PRACTICE BAR -->
-            <button id="openCoachBtn" class="coach-bar" type="button">
-              <span class="tile-ico indigo sm"><svg class="ic xs"><use href="#ic-spark"/></svg></span>
-              <span class="tile-copy">
-                <strong data-i18n="coachTitle">30-Sec Family Voice Practice</strong>
-                <small data-i18n="coachSub">Train parents to hang up on fake OTP calls</small>
-              </span>
-              <span class="soft-badge indigo" id="coachStreakBadge">0</span>
-            </button>
-
-            <!-- INLINE PEACE METRICS + SETUP LINK -->
-            <div class="peace-inline">
-              <span><strong id="peaceChecked">5</strong> <em data-i18n="peaceCalls">Calls</em></span>
-              <span class="dot-sep">·</span>
-              <span><strong id="peaceBlocked">1</strong> <em data-i18n="peaceScams">Scams</em></span>
-              <span class="dot-sep">·</span>
-              <span><strong id="peaceContacts">6</strong> <em data-i18n="peaceContacts">Contacts</em></span>
-              <button id="setupNudgeBtn" class="inline-setup-btn" type="button" data-i18n="nudgeBtn">Setup</button>
-              <span id="setupNudgeSub" hidden></span>
-            </div>
           </section>
 
-          <!-- BLOCK 3: TRY SAMPLE CALLS (ALL 8 LANGUAGES + HYBRID AI) -->
-          <section class="card">
-            <div class="card-head">
-              <h2 id="demoTitle" class="card-h">आज़माकर देखें Ruko कैसे बचाता है (8 भाषाएँ)</h2>
-            </div>
-            <div class="sample-list">
+          <!-- TWO CLEAN ICON-FIRST ACTIONS (ZERO SUBTEXT CLUTTER) -->
+          <section class="zen-pair">
+            <button id="openScreenCta" class="zen-action warm" type="button">
+              <span class="tile-ico orange"><svg class="ic"><use href="#ic-phone-incoming"/></svg></span>
+              <strong id="screenCtaTitle">कॉल उठाएँ</strong>
+            </button>
+
+            <button id="askBtn" class="zen-action" type="button">
+              <span class="tile-ico blue"><svg class="ic"><use href="#ic-mic"/></svg></span>
+              <strong id="askLabel">Ruko से पूछें</strong>
+            </button>
+          </section>
+
+          <!-- QUIET 1-TAP DEMO STRIP (4 SHORT CHIPS) -->
+          <section class="zen-demo-strip">
+            <div class="zen-strip-lbl" id="demoTitle">आज़माएँ</div>
+            <div class="sample-list zen-chips">
               <button class="sample-chip danger" data-demo="digital" type="button">
                 <svg class="ic xs"><use href="#ic-play"/></svg>
-                <span data-demo-lbl="digital">नकली पुलिस कॉल</span>
+                <span data-demo-lbl="digital">पुलिस</span>
               </button>
               <button class="sample-chip danger" data-demo="bank" type="button">
                 <svg class="ic xs"><use href="#ic-play"/></svg>
-                <span data-demo-lbl="bank">नकली बैंक OTP कॉल</span>
-              </button>
-              <button class="sample-chip danger" data-demo="subtle" type="button">
-                <svg class="ic xs"><use href="#ic-spark"/></svg>
-                <span data-demo-lbl="subtle">नई चालाक ठगी (AI)</span>
+                <span data-demo-lbl="bank">बैंक OTP</span>
               </button>
               <button class="sample-chip danger" data-demo="whatsapp" type="button">
                 <svg class="ic xs"><use href="#ic-video"/></svg>
-                <span data-demo-lbl="whatsapp">WhatsApp वीडियो ठगी</span>
-              </button>
-              <button class="sample-chip danger" data-demo="voiceclone" type="button">
-                <svg class="ic xs"><use href="#ic-alert"/></svg>
-                <span data-demo-lbl="voiceclone">नकली रिश्तेदार एक्सीडेंट</span>
+                <span data-demo-lbl="whatsapp">WhatsApp</span>
               </button>
               <button class="sample-chip safe" data-demo="safe" type="button">
                 <svg class="ic xs"><use href="#ic-check"/></svg>
-                <span data-demo-lbl="safe">माँ का असली कॉल</span>
+                <span data-demo-lbl="safe">माँ ✓</span>
               </button>
             </div>
           </section>
 
-          <!-- BLOCK 4: TYPE CHECK (COLLAPSIBLE) + CHECKED CALL HISTORY -->
-          <details class="card">
-            <summary id="typeTitle" class="card-h summary-toggle">लिखकर कोई कॉल या मैसेज जाँचें</summary>
-            <form id="typeForm" class="stack" autocomplete="off">
-              <textarea id="typeInput" rows="3"></textarea>
-              <div class="inline-row">
-                <input id="typeCallerInput" class="field-in" type="text" placeholder="Phone number (optional)">
-                <button id="typeCheck" class="btn-solid" type="submit">अभी जाँचें</button>
+          <!-- QUIET COLLAPSIBLE "MORE" DRAWER (KEEPS HOME 100% CALM FOR ELDERS!) -->
+          <details class="zen-more">
+            <summary class="zen-more-sum">
+              <span>More · Practice · History</span>
+            </summary>
+            <div class="zen-more-body">
+              <div class="sample-list" style="margin-bottom:10px">
+                <button class="sample-chip danger" data-demo="subtle" type="button">
+                  <svg class="ic xs"><use href="#ic-spark"/></svg>
+                  <span data-demo-lbl="subtle">AI Scam</span>
+                </button>
+                <button class="sample-chip danger" data-demo="voiceclone" type="button">
+                  <svg class="ic xs"><use href="#ic-alert"/></svg>
+                  <span data-demo-lbl="voiceclone">Voice Clone</span>
+                </button>
               </div>
-            </form>
-            <div id="typeResult" class="type-result" hidden></div>
-          </details>
 
-          <section class="card">
-            <div class="card-head">
-              <h2 id="historyTitle" class="card-h">इस फोन पर जाँची गई कॉल</h2>
-              <button id="historyClear" class="text-btn" type="button">मिटाएँ</button>
+              <button id="openCoachBtn" class="coach-bar" type="button">
+                <span class="tile-ico indigo sm"><svg class="ic xs"><use href="#ic-spark"/></svg></span>
+                <span class="tile-copy"><strong data-i18n="coachTitle">30-Sec Practice</strong></span>
+                <span class="soft-badge indigo" id="coachStreakBadge">0</span>
+              </button>
+
+              <button id="setupNudgeBtn" class="coach-bar" style="background:var(--wa-soft);border-color:var(--wa-line)" type="button">
+                <span class="tile-ico green sm"><svg class="ic xs"><use href="#ic-contacts"/></svg></span>
+                <span class="tile-copy"><strong data-i18n="nudgeBtn">Setup Permissions</strong></span>
+              </button>
+
+              <div class="card" style="padding:12px">
+                <div id="typeTitle" class="mini-label">Type to Check</div>
+                <form id="typeForm" class="stack" autocomplete="off">
+                  <textarea id="typeInput" rows="2"></textarea>
+                  <div class="inline-row">
+                    <input id="typeCallerInput" class="field-in" type="text" placeholder="Phone (optional)">
+                    <button id="typeCheck" class="btn-solid" type="submit">Check</button>
+                  </div>
+                </form>
+                <div id="typeResult" class="type-result" hidden></div>
+              </div>
+
+              <div class="card" style="padding:12px">
+                <div class="card-head" style="margin-bottom:6px">
+                  <h2 id="historyTitle" class="card-h" style="font-size:13.5px">Checked Calls</h2>
+                  <button id="historyClear" class="text-btn" type="button">Clear</button>
+                </div>
+                <p id="historyCount" class="muted-p"></p>
+                <ul id="history" class="simple-list"></ul>
+              </div>
             </div>
-            <p id="historyCount" class="muted-p"></p>
-            <ul id="history" class="simple-list"></ul>
-          </section>
+          </details>
         </main>
 
-        <!-- ==================== ACTIVE LIVE CALL GUARD VIEW ==================== -->
+        <!-- ==================== ACTIVE LIVE CALL GUARD VIEW (TRAFFIC-LIGHT SIMPLE!) ==================== -->
         <main id="guard" class="tab-view" hidden>
-          <div class="guard-head-card">
-            <div class="row-sb">
-              <span id="demoBadge" class="soft-badge blue" hidden>Sample Call Playing</span>
-              <span class="soft-badge red" id="guardTcPill">Truecaller cannot listen</span>
-            </div>
+          <!-- Hidden technical refs (shown cleanly in desktop X-Ray instead of cluttering elders!) -->
+          <span id="guardTcPill" hidden></span>
+          <span id="guardLayerPill" hidden></span>
+          <span id="guardCallerSub" hidden></span>
+
+          <div class="zen-guard-top">
+            <span id="demoBadge" class="soft-badge blue" hidden>Demo</span>
             <div class="guard-caller" id="guardCallerNum">+91 89204 71832</div>
-            <div class="muted-p" id="guardCallerSub">Unknown Number · Mobile Call</div>
-            <div class="layer-pill" id="guardLayerPill">Layer 1 Rules + Layer 2 Semantic Intent</div>
           </div>
 
-          <div class="guard-status" id="statusBox" aria-live="assertive">
+          <div class="guard-status zen-traffic" id="statusBox" aria-live="assertive">
             <div class="gs-left">
               <span class="gs-dot"></span>
               <div>
                 <div class="gs-title" id="statusText">कॉल सुन रहा हूँ…</div>
-                <div class="gs-sub" id="statusScoreSub">Checking conversation safely…</div>
+                <div class="gs-sub" id="statusScoreSub"></div>
               </div>
             </div>
             <div class="gs-score" id="guardScoreNum">0</div>
@@ -362,17 +328,15 @@
             <div class="wave-bars" id="waveBars"></div>
           </div>
 
-          <section class="card">
-            <h3 id="transcriptTitle" class="mini-label">कॉलर जो बोल रहा है</h3>
-            <p id="transcript" class="transcript" aria-live="polite"></p>
+          <section class="card zen-transcript-card">
+            <h3 id="transcriptTitle" class="mini-label" hidden>Caller</h3>
+            <p id="transcript" class="transcript zen-big-txt" aria-live="polite"></p>
           </section>
 
-          <section class="card">
-            <h3 id="flagsTitle" class="mini-label">Ruko क्यों चेतावनी दे रहा है</h3>
-            <ul id="flags" class="flags"></ul>
-          </section>
+          <ul id="flags" class="flags"></ul>
+          <span id="flagsTitle" hidden></span>
 
-          <button id="stopBtn" class="btn-outline danger full" type="button">सुनना बंद करें</button>
+          <button id="stopBtn" class="btn-outline danger full zen-stop-btn" type="button">बंद करें</button>
         </main>
 
         <!-- ==================== ACTIVE ASK RUKO VOICE Q&A VIEW ==================== -->
@@ -433,31 +397,33 @@
           <section id="sub-contacts" class="stack" hidden>
             <div class="card">
               <div class="card-head">
-                <h2 class="card-h" data-i18n="contactsCardTitle">Phone &amp; WhatsApp Contacts</h2>
+                <h2 class="card-h" data-i18n="contactsCardTitle">Contacts</h2>
                 <div style="display:flex;gap:6px">
                   <button id="importVcfBtn" class="btn-soft-sm" type="button">
                     <svg class="ic xs"><use href="#ic-download"/></svg>
-                    <span>Import .vcf</span>
+                    <span>.vcf</span>
                   </button>
                   <button id="syncContactsBtn" class="btn-soft-sm" type="button">
                     <svg class="ic xs"><use href="#ic-contacts"/></svg>
-                    <span data-i18n="syncPhoneBtn">Sync Phone</span>
+                    <span data-i18n="syncPhoneBtn">Sync</span>
                   </button>
                 </div>
                 <input id="vcfImportInput" type="file" accept=".vcf,text/vcard" hidden>
               </div>
-              <p class="muted-p" style="margin-bottom:10px" data-i18n="contactsPrivacyNote">Contacts stay 100% private on your phone — never uploaded to any server (unlike Truecaller).</p>
 
-              <form id="pbAddForm" class="stack" style="margin-bottom:12px" autocomplete="off">
-                <div class="two-col">
-                  <input id="pbName" class="field-in" type="text" placeholder="Relative / Contact Name" required>
-                  <input id="pbRel" class="field-in" type="text" placeholder="Relation (e.g. Mom, Brother)">
-                </div>
-                <div class="inline-row">
-                  <input id="pbPhone" class="field-in" type="tel" placeholder="Phone / WhatsApp (+91 98...)" required>
-                  <button class="btn-solid" type="submit">Add Contact</button>
-                </div>
-              </form>
+              <details class="zen-add-toggle">
+                <summary>+ Add Contact</summary>
+                <form id="pbAddForm" class="stack" style="margin-top:8px" autocomplete="off">
+                  <div class="two-col">
+                    <input id="pbName" class="field-in" type="text" placeholder="Name" required>
+                    <input id="pbRel" class="field-in" type="text" placeholder="Relation">
+                  </div>
+                  <div class="inline-row">
+                    <input id="pbPhone" class="field-in" type="tel" placeholder="+91 98..." required>
+                    <button class="btn-solid" type="submit">Add</button>
+                  </div>
+                </form>
+              </details>
 
               <ul id="phonebookList" class="call-log"></ul>
             </div>
@@ -466,36 +432,34 @@
           <!-- SUB-VIEW C: INCOMING UNKNOWN CALL SIMULATOR -->
           <section id="sub-test" class="stack" hidden>
             <div class="card warm-tint">
-              <h2 class="card-h" style="margin-bottom:6px" data-i18n="incomingTitle">See How Ruko Beats Truecaller</h2>
-              <p class="muted-p" style="margin-bottom:14px" data-i18n="incomingDesc">Try an incoming call from a fresh SIM or WhatsApp video where Caller ID is blind — let Ruko answer and verify it for you.</p>
+              <h2 class="card-h" style="margin-bottom:10px" data-i18n="incomingTitle">Test Incoming Call</h2>
               <div class="stack">
                 <button class="sim-btn primary" data-incoming="digital" type="button">
                   <svg class="ic sm"><use href="#ic-phone-incoming"/></svg>
-                  <span data-i18n="simDigitalBtn">Unknown Mobile Call (Fake Police)</span>
+                  <span data-i18n="simDigitalBtn">Fake Police Call</span>
                 </button>
                 <button class="sim-btn" data-incoming="whatsapp" type="button">
                   <svg class="ic sm"><use href="#ic-video"/></svg>
-                  <span data-i18n="simWaBtn">WhatsApp Video Call (+855 Scam)</span>
+                  <span data-i18n="simWaBtn">WhatsApp Video Scam</span>
                 </button>
                 <button class="sim-btn" data-incoming="voiceclone" type="button">
                   <svg class="ic sm"><use href="#ic-users"/></svg>
-                  <span data-i18n="simCloneBtn">Fake Relative Accident Call</span>
+                  <span data-i18n="simCloneBtn">Fake Relative Call</span>
                 </button>
               </div>
             </div>
           </section>
         </main>
 
-        <!-- ==================== TAB 3: FAMILY WHATSAPP SHIELD ==================== -->
+        <!-- ==================== TAB 3: FAMILY WHATSAPP SHIELD (MINIMAL!) ==================== -->
         <main id="tab-family" class="tab-view" hidden>
-          <!-- AUTO WHATSAPP SWITCH CARD -->
           <section class="card wa-card">
             <div class="row-sb gap-md">
-              <div class="row-start gap-sm">
+              <div class="row-start gap-sm" style="align-items:center">
                 <span class="tile-ico green"><svg class="ic"><use href="#ic-whatsapp"/></svg></span>
                 <div>
-                  <h2 class="card-h" data-i18n="famAutoTitle">Auto-Alert Family on WhatsApp</h2>
-                  <p id="waModeExplain" class="muted-p"></p>
+                  <h2 class="card-h" data-i18n="famAutoTitle">WhatsApp Auto-Alert</h2>
+                  <p id="waModeExplain" class="muted-p" hidden></p>
                 </div>
               </div>
               <label class="switch" aria-label="Auto-alert family on WhatsApp">
@@ -503,137 +467,116 @@
                 <span class="slider green"></span>
               </label>
             </div>
-            <div class="mode-tag" id="waModeBadge">Auto ON · Sends alert after 5s countdown</div>
+            <div class="mode-tag" id="waModeBadge">Auto ON · 5s</div>
           </section>
 
-          <!-- FAMILY MEMBERS PICKED FROM CONTACTS -->
           <section class="card">
             <div class="card-head">
-              <h2 class="card-h" data-i18n="famMembersTitle">Family Members to Alert</h2>
-              <button id="pickFromContactsBtn" class="text-btn" type="button" data-i18n="famPickBtn">+ Pick from Contacts</button>
+              <h2 class="card-h" data-i18n="famMembersTitle">Family</h2>
+              <button id="pickFromContactsBtn" class="text-btn" type="button" data-i18n="famPickBtn">+ Contacts</button>
             </div>
             <ul id="contactList" class="family-list"></ul>
 
-            <form id="contactForm" class="stack" autocomplete="off">
-              <div class="two-col">
-                <input id="cName" class="field-in" type="text" placeholder="Name (e.g. Rahul)" required>
-                <input id="cRel" class="field-in" type="text" placeholder="Relation (e.g. Son)">
-              </div>
-              <div class="inline-row">
-                <input id="cPhone" class="field-in" type="tel" placeholder="WhatsApp Number (+91 98...)" required>
-                <button class="btn-solid" type="submit" data-i18n="famAddBtn">Add</button>
-              </div>
-            </form>
+            <details class="zen-add-toggle" style="margin-top:8px">
+              <summary>+ Add Relative</summary>
+              <form id="contactForm" class="stack" style="margin-top:8px" autocomplete="off">
+                <div class="two-col">
+                  <input id="cName" class="field-in" type="text" placeholder="Name" required>
+                  <input id="cRel" class="field-in" type="text" placeholder="Relation">
+                </div>
+                <div class="inline-row">
+                  <input id="cPhone" class="field-in" type="tel" placeholder="+91 98..." required>
+                  <button class="btn-solid" type="submit" data-i18n="famAddBtn">Add</button>
+                </div>
+              </form>
+            </details>
           </section>
 
-          <!-- FAMILY SECRET WORD -->
           <section class="card">
-            <div class="card-head">
-              <h2 class="card-h" data-i18n="secretTitle">Family Secret Word</h2>
-              <span class="soft-badge orange" data-i18n="secretBadge">Stops Fake Voice Scams</span>
+            <div class="card-head" style="margin-bottom:8px">
+              <h2 class="card-h" data-i18n="secretTitle">Secret Word</h2>
+              <span class="soft-badge orange" data-i18n="secretBadge">Fake Voice</span>
             </div>
-            <p class="muted-p" style="margin-bottom:10px" data-i18n="secretDesc">If someone pretends to be your child in an accident, Ruko reminds you out loud to ask this secret word.</p>
             <form id="safeWordForm" class="inline-row" autocomplete="off">
-              <input id="safeWordInput" class="field-in" type="text" placeholder="e.g. KESAR">
+              <input id="safeWordInput" class="field-in" type="text" placeholder="KESAR">
               <button class="btn-soft" type="submit" data-i18n="secretSaveBtn">Save</button>
             </form>
           </section>
 
-          <!-- RECENT WHATSAPP ALERTS -->
           <section class="card">
             <div class="card-head">
-              <h2 class="card-h" data-i18n="recentWaTitle">Recent Family Alerts</h2>
+              <h2 class="card-h" data-i18n="recentWaTitle">Alerts</h2>
               <button id="testWaBtn" class="text-btn" type="button" data-i18n="sendTestBtn">Send Test</button>
             </div>
             <div id="waFeed" class="wa-feed"></div>
           </section>
         </main>
 
-        <!-- ==================== TAB 4: SAFETY & INTEGRATIONS (CYBER POLICE + PERMISSIONS) ==================== -->
+        <!-- ==================== TAB 4: SAFETY (QUIET 4-SWITCH PANEL) ==================== -->
         <main id="tab-safety" class="tab-view" hidden>
-
-          <!-- CONNECTED APPS & PERMISSIONS -->
           <section class="card">
             <div class="card-head">
-              <h2 class="card-h" data-i18n="permTitle">Connected Protection</h2>
-              <span class="soft-badge green" id="permSummaryBadge">4 / 4 Active</span>
+              <h2 class="card-h" data-i18n="permTitle">Protection</h2>
+              <span class="soft-badge green" id="permSummaryBadge">4 / 4</span>
             </div>
 
             <div class="perm-list">
               <div class="perm-row">
                 <span class="tile-ico orange"><svg class="ic sm"><use href="#ic-phone"/></svg></span>
-                <div class="perm-copy">
-                  <strong data-i18n="permPhoneTitle">Default Phone Caller ID</strong>
-                  <small data-i18n="permPhoneSub">Screens unknown mobile calls via voice bridge</small>
-                </div>
+                <div class="perm-copy"><strong data-i18n="permPhoneTitle">Phone Calls</strong></div>
                 <label class="switch sm"><input id="permPhoneToggle" type="checkbox" checked><span class="slider"></span></label>
               </div>
-
               <div class="perm-row">
                 <span class="tile-ico blue"><svg class="ic sm"><use href="#ic-contacts"/></svg></span>
-                <div class="perm-copy">
-                  <strong data-i18n="permContactsTitle">Contacts Access (On-Device Only)</strong>
-                  <small data-i18n="permContactsSub">Recognises family privately — never uploaded</small>
-                </div>
+                <div class="perm-copy"><strong data-i18n="permContactsTitle">Contacts (Private)</strong></div>
                 <label class="switch sm"><input id="permContactsToggle" type="checkbox" checked><span class="slider"></span></label>
               </div>
-
               <div class="perm-row">
                 <span class="tile-ico green"><svg class="ic sm"><use href="#ic-whatsapp"/></svg></span>
-                <div class="perm-copy">
-                  <strong data-i18n="permWaTitle">WhatsApp Call &amp; Alert Shield</strong>
-                  <small data-i18n="permWaSub">Protects WhatsApp calls &amp; alerts your family</small>
-                </div>
+                <div class="perm-copy"><strong data-i18n="permWaTitle">WhatsApp Shield</strong></div>
                 <label class="switch sm"><input id="permWaToggle" type="checkbox" checked><span class="slider green"></span></label>
               </div>
-
               <div class="perm-row">
                 <span class="tile-ico indigo"><svg class="ic sm"><use href="#ic-building"/></svg></span>
                 <div class="perm-copy">
-                  <strong data-i18n="permCyberTitle">Auto-Report to Cyber Police (1930)</strong>
-                  <small id="cyberModeExplain">Prepares official Cyber Cell email &amp; Chakshu 1930 report automatically</small>
+                  <strong data-i18n="permCyberTitle">Cyber Police (1930)</strong>
+                  <small id="cyberModeExplain" hidden></small>
                 </div>
                 <label class="switch sm"><input id="autoCyberToggle" type="checkbox" checked><span class="slider indigo"></span></label>
               </div>
             </div>
           </section>
 
-          <!-- CYBER POLICE BRANCH TARGET -->
           <section class="card">
             <div class="card-head">
-              <h2 class="card-h" data-i18n="cyberEmailTitle">Cyber Crime Branch Email Target</h2>
+              <h2 class="card-h" data-i18n="cyberEmailTitle">1930 Cyber Cell</h2>
               <span class="soft-badge blue" id="relayStatusPill">Ready</span>
             </div>
             <div class="stack">
               <select id="cyberCellSelect" class="field-in">
-                <option value="National Cyber Crime Cell (1930 / Chakshu)|cybercrime-helpline@gov.in">National Cyber Crime Cell (1930 / Chakshu)</option>
-                <option value="Delhi Police Cyber Cell (IFSO)|cybercell-dl@delhipolice.gov.in">Delhi Police Cyber Cell (IFSO)</option>
-                <option value="Mumbai Cyber Crime Branch|cyberpst-mum@mahapolice.gov.in">Mumbai Cyber Crime Branch</option>
-                <option value="Bengaluru CEN Cyber Police|cybercrime-blr@ksp.gov.in">Bengaluru CEN Cyber Police</option>
-                <option value="Hyderabad Cyber Crime Unit|cybercrimes-hyd@tspolice.gov.in">Hyderabad Cyber Crime Unit</option>
-                <option value="Custom Email (Demo Test)|custom">Custom Email (test live with judge's inbox)</option>
+                <option value="National Cyber Crime Cell (1930 / Chakshu)|cybercrime-helpline@gov.in">National Cyber Cell (1930)</option>
+                <option value="Delhi Police Cyber Cell (IFSO)|cybercell-dl@delhipolice.gov.in">Delhi Police (IFSO)</option>
+                <option value="Mumbai Cyber Crime Branch|cyberpst-mum@mahapolice.gov.in">Mumbai Cyber Branch</option>
+                <option value="Bengaluru CEN Cyber Police|cybercrime-blr@ksp.gov.in">Bengaluru CEN Police</option>
+                <option value="Hyderabad Cyber Crime Unit|cybercrimes-hyd@tspolice.gov.in">Hyderabad Cyber Unit</option>
+                <option value="Custom Email (Demo Test)|custom">Custom Email</option>
               </select>
-              <input id="cyberEmailInput" class="field-in" type="email" value="cybercrime-helpline@gov.in" placeholder="Cyber cell or test email address">
+              <input id="cyberEmailInput" class="field-in" type="email" value="cybercrime-helpline@gov.in" placeholder="Cyber cell email">
             </div>
           </section>
 
-          <!-- REPORTED SCAM CALLS & AUTOMATED POLICE EMAILS -->
           <section class="card">
             <div class="card-head">
-              <h2 class="card-h" data-i18n="cyberReportedTitle">Reported to Cyber Police</h2>
-              <span class="soft-badge indigo" id="dossierCountLabel">0 reported</span>
+              <h2 class="card-h" data-i18n="cyberReportedTitle">1930 Reports</h2>
+              <span class="soft-badge indigo" id="dossierCountLabel">0</span>
             </div>
             <div id="dossierList" class="dossier-list"></div>
           </section>
 
-          <!-- COMMUNITY SCAM ALERTS NEAR YOU -->
-          <section class="card">
-            <div class="card-head">
-              <h2 class="card-h" data-i18n="radarTitle">Active Scams Across India</h2>
-              <span class="soft-badge orange">Sample Feed</span>
-            </div>
-            <div id="radarGrid" class="radar-grid"></div>
-          </section>
+          <details class="card">
+            <summary class="card-h summary-toggle" data-i18n="radarTitle">Active Scams Across India</summary>
+            <div id="radarGrid" class="radar-grid" style="margin-top:10px"></div>
+          </details>
         </main>
 
       </div>
@@ -706,32 +649,29 @@
         </div>
       </div>
 
-      <!-- ==================== FULL-SCREEN RED SCAM ALERT OVERLAY ==================== -->
-      <div id="alert" class="m-overlay alert-screen" role="alertdialog" aria-modal="true" aria-labelledby="alertTitle" hidden>
+      <!-- ==================== FULL-SCREEN RED SCAM ALERT OVERLAY (ULTRA-CLEAR, 2 BIG ACTIONS!) ==================== -->
+      <div id="alert" class="m-overlay alert-screen zen-alert" role="alertdialog" aria-modal="true" aria-labelledby="alertTitle" hidden>
         <div class="alert-body">
           <div class="alert-top">
-            <img src="icon.svg" alt="" width="40" height="40">
+            <img src="icon.svg" alt="" width="48" height="48">
             <span id="alertCallerTag" class="alert-caller-pill"></span>
           </div>
 
-          <h2 id="alertTitle">रुको! यह ठगी है</h2>
+          <h2 id="alertTitle" class="zen-alert-h2">रुको! यह ठगी है</h2>
           <div id="alertType" class="alert-type-pill"></div>
           <p id="alertWhy" class="alert-why"></p>
 
-          <!-- FAMILY SECRET WORD BOX (shown on fake-relative voice-clone scams) -->
+          <!-- FAMILY SECRET WORD BOX (only on fake-relative voice-clone scams) -->
           <div id="alertSafeWordBox" class="alert-secret" hidden>
-            <div class="as-label">Ask them your Family Secret Word:</div>
+            <div class="as-label">Secret Word</div>
             <div class="as-word" id="alertSafeWordVal">KESAR</div>
-            <a id="alertCallRealFamily" class="as-call" href="tel:">Call Saved Family Number</a>
+            <a id="alertCallRealFamily" class="as-call" href="tel:">Call Saved Number</a>
           </div>
 
-          <!-- WHATSAPP FAMILY SHIELD CARD (AUTO COUNTDOWN OR MANUAL BUTTON) -->
-          <div class="alert-strip">
+          <!-- SLIM 1-LINE AUTO-WHATSAPP COUNTDOWN BAR -->
+          <div class="alert-strip zen-strip">
             <div class="as-row">
-              <div>
-                <strong>WhatsApp Family Alert</strong>
-                <div id="alertWaDesc" class="as-sub"></div>
-              </div>
+              <div id="alertWaDesc" class="as-sub" style="font-weight:700"></div>
               <button id="alertWaActionBtn" class="as-btn" type="button"></button>
             </div>
             <div id="alertWaBarWrap" class="as-bar-wrap" hidden>
@@ -739,29 +679,22 @@
             </div>
           </div>
 
-          <!-- CYBER CRIME BRANCH AUTO-MAIL CARD -->
-          <div class="alert-strip cyber">
-            <div class="as-row">
-              <div>
-                <strong>Cyber Crime Police (1930)</strong>
-                <div id="alertCyberDesc" class="as-sub"></div>
-              </div>
-              <button id="alertCyberActionBtn" class="as-btn" type="button"></button>
-            </div>
+          <!-- Hidden legacy hooks for zero JS breakage -->
+          <div hidden>
+            <div id="alertCyberDesc"></div>
+            <button id="alertCyberActionBtn" type="button"></button>
+            <ol><li id="step1"></li><li id="step2"></li><li id="step3"></li></ol>
           </div>
 
-          <ol class="alert-steps">
-            <li id="step1"></li>
-            <li id="step2"></li>
-            <li id="step3"></li>
-          </ol>
-
-          <div class="alert-btns">
-            <a id="call1930" class="ab primary" href="tel:1930"></a>
-            <button id="tellFamily" class="ab wa" type="button"></button>
-            <button id="openCyberFromAlert" class="ab cyber" type="button"></button>
-            <button id="replay" class="ab" type="button"></button>
-            <button id="closeAlert" class="ab ghost" type="button"></button>
+          <!-- 2 BIG THUMB-FRIENDLY PRIMARY ACTIONS + CLEAN QUIET ROW -->
+          <div class="alert-btns zen-alert-btns">
+            <a id="call1930" class="ab primary big" href="tel:1930"></a>
+            <button id="tellFamily" class="ab wa big" type="button"></button>
+            <div class="zen-alert-subrow">
+              <button id="replay" class="ab ghost" type="button"></button>
+              <button id="openCyberFromAlert" class="ab ghost" type="button"></button>
+              <button id="closeAlert" class="ab ghost" type="button"></button>
+            </div>
           </div>
 
           <p id="voiceHint" class="alert-voice"></p>
@@ -863,12 +796,18 @@
             <div class="perm-row">
               <span class="tile-ico blue"><svg class="ic sm"><use href="#ic-volume"/></svg></span>
               <div class="perm-copy">
-                <strong data-i18n="voiceSpeedTitle">Voice Speaking Speed</strong>
+                <strong data-i18n="voiceSpeedTitle">Voice Speed</strong>
                 <div class="speed-pills">
-                  <button class="chip-speed" data-speed="0.88" type="button" data-i18n="speedCalm">Calm (Seniors)</button>
+                  <button class="chip-speed" data-speed="0.88" type="button" data-i18n="speedCalm">Calm</button>
                   <button class="chip-speed on" data-speed="1" type="button" data-i18n="speedNormal">Normal</button>
                 </div>
               </div>
+            </div>
+
+            <div class="perm-row">
+              <span class="tile-ico indigo"><svg class="ic sm" id="themeSvg"><use href="#ic-moon"/></svg></span>
+              <div class="perm-copy"><strong>Light / Dark Theme</strong></div>
+              <button id="themeToggle" class="btn-soft-sm" type="button">Switch</button>
             </div>
           </div>
 

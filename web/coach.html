@@ -443,9 +443,8 @@
       {
         title: "What Ruko Is (The Big Picture)",
         short: "Bodyguard for Phone & WhatsApp calls",
-        selector: ".welcome-card",
+        selector: ".zen-hero",
         tab: "home",
-        invTab: "xray",
         eli5: "Imagine a super-smart bodyguard sitting next to your parents whenever an unknown phone or WhatsApp call comes in. Truecaller only checks the phone number — so when a scammer buys a brand-new SIM card or calls on WhatsApp Video, Truecaller knows NOTHING. Ruko actually listens to the conversation and shouts 'STOP! THIS IS A SCAM!' in your parents' own language before they share an OTP or send money.",
         say: "Caller ID only checks phone numbers. Scammers now use fresh SIMs and WhatsApp Video — Ruko listens to live speech and protects families across 8 Indian languages."
       },
@@ -454,7 +453,6 @@
         short: "Tap the language switcher & voice button",
         selector: "#hearVoiceBtn",
         tab: "home",
-        invTab: "xray",
         action: function (doc) {
           const sel = doc.getElementById("langSelect");
           if (sel) { sel.value = "hi"; sel.dispatchEvent(new Event("change")); }
@@ -465,9 +463,8 @@
       {
         title: "Hands-Free Auto-Listen Shield",
         short: "Works automatically without tapping",
-        selector: ".orb-top-row",
+        selector: ".zen-auto-pill",
         tab: "home",
-        invTab: "xray",
         eli5: "During Round 2, users had to remember to tap a button every time a call started. Now you just flip this one switch ON — Ruko stays armed automatically and even listens for voice commands like 'Ruko, screen call' or 'Ruko, ask', making it truly hands-free!",
         say: "Parents under panic shouldn't hunt for buttons — Hands-Free Auto-Listen arms protection and voice commands automatically."
       },
@@ -796,10 +793,24 @@
         const navBtn = doc.querySelector("[data-nav='" + step.tab + "']");
         if (navBtn) navBtn.click();
       }
-      // Switch desktop inspector tab if requested
-      if (step.invTab) {
-        const invBtn = doc.querySelector("[data-inv-tab='" + step.invTab + "']");
-        if (invBtn) invBtn.click();
+      // Switch desktop inspector tab if requested (and expand inspector panel automatically for X-Ray / Risks steps!)
+      const canvas = doc.getElementById("canvas");
+      const invToggle = doc.getElementById("investorToggle");
+      if (step.selector && (step.selector.includes("data-stress") || step.selector.includes("data-inv-tab"))) {
+        if (canvas) canvas.dataset.investor = "on";
+        if (invToggle) invToggle.classList.add("active");
+        if (step.invTab) {
+          const invBtn = doc.querySelector("[data-inv-tab='" + step.invTab + "']");
+          if (invBtn) invBtn.click();
+        }
+      } else {
+        if (canvas) canvas.dataset.investor = "off";
+        if (invToggle) invToggle.classList.remove("active");
+      }
+      // If highlighting More drawer item (#openCoachBtn), open the More details cleanly
+      if (step.selector === "#openCoachBtn") {
+        const more = doc.querySelector(".zen-more");
+        if (more) more.open = true;
       }
       // Run any live action (like clicking Pure Hindi Clone or Mummy Scam News!)
       if (typeof step.action === "function") {
