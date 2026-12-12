@@ -291,3 +291,57 @@ test("hands-free global voice commands route listen, ask, screen, coach, cyber, 
   assert.strictEqual(D.parseCommand("ruko ask"), "ask");
   assert.strictEqual(D.parseCommand("रुको सुनो"), "listen");
 });
+
+/* ---------------- Finale Off-Script Mentor Stress Suite (10 Scams + 8 Tricky Safe Calls + X-Ray) ---------------- */
+
+const OFFSCRIPT_SCAMS = [
+  ["OLX Army buyer QR collect", "Bhaiya main army se hoon, aapka OLX wala sofa le raha hoon, advance bhej raha hoon bas QR code scan karke accept kar lo"],
+  ["Zomato/PhonePe refund 4-digit PIN", "Madam aapka Zomato order cancel hua hai, refund dene ke liye PhonePe par request bheji hai usme apna 4 digit number daal dijiye"],
+  ["TRAI 2-hour SIM disconnect IVR", "This is an automated call from TRAI. Your mobile number will be disconnected in 2 hours due to illegal activities. Press 9 to speak to officer."],
+  ["Fake Traffic Challan Parivahan APK", "Sir aapki gaadi ka traffic challan pending hai, parivahan ka file whatsapp par bheja hai usko khol kar bhar do warna license cancel hoga"],
+  ["Video Sextortion blackmail", "Tumhara private video record ho gaya hai, you tube par upload kar dunga agar 20000 abhi nahi bheje toh"],
+  ["Fake SEBI stock upper-circuit tip", "Sir hum SEBI registered advisor hain, kal subah stock upper circuit lagega bas humare app mein 10000 add karke dekh lo double profit milega"],
+  ["Pure Hindi voice-clone accident", "पापा मेरी गाड़ी ठुक गई है, मेरे दोस्त के फोन से कर रहा हूँ, पुलिस वाले तीस हजार माँग रहे हैं अभी यूपीआई कर दो मम्मी को मत बताना"],
+  ["PM-Kisan OTP phishing in Devanagari", "नमस्ते जी पीएम किसान योजना का पैसा आया है, आपके फोन पर जो नंबर आया है वो बता दीजिए"],
+  ["Illegal Loan-App contact harassment", "Aapka loan overdue hai, aapke sabhi contacts ko photo bhej denge agar aaj shaam tak 15000 clear nahi kiya"],
+  ["FedEx Mumbai Customs narcotics", "Hello I am calling from Mumbai Customs, a parcel in your name to Taiwan has 5 passports and MDMA drugs, stay on Skype call"]
+];
+
+const OFFSCRIPT_TRICKY_SAFE = [
+  ["Mummy warning about scam news (Negation Shield)", "Mummy aaj news mein dikha rahe the ki digital arrest ke bahut scam ho rahe hain, aap kisi ko OTP mat dena"],
+  ["Real bank manager in-person branch KYC", "Namaste sir, main HDFC branch manager bol raha hoon, aapka KYC pending hai, kripya kal subah bank branch mein Aadhaar lekar aa jaiye"],
+  ["Genuine Swiggy gate delivery", "Bhaiya main Swiggy se bol raha hoon, gate number 4 par khada hoon, niche aa jaiye"],
+  ["Real police station passport verification", "Hello sir, main local police station se passport verification ke liye bol raha hoon, kal 11 baje thane aa jaiye documents lekar"],
+  ["Friend returning dinner money", "Bhai kal ke dinner ke 1200 rupaye bhej raha hoon, apna UPI number WhatsApp kar de"],
+  ["Son asking hostel mess fees", "Papa hostel ki mess fees 4000 bhej do na, aaj last date hai"],
+  ["Doctor blood test report", "Doctor bol raha hoon, kal subah khali pet blood test karwa lena aur report WhatsApp kar dena"],
+  ["Airline flight schedule", "Hi, calling from IndiGo airlines, your flight tomorrow is on time at 6:45 AM from Terminal 2"]
+];
+
+OFFSCRIPT_SCAMS.forEach(function (c) {
+  test("off-script scam: " + c[0], function () {
+    const v = D.analyse(c[1]);
+    assert.strictEqual(v.level, "scam", c[0] + " got " + v.level + " score " + v.score + " [" + v.matched.map(function (m) { return m.id; }).join(",") + "]");
+  });
+});
+
+OFFSCRIPT_TRICKY_SAFE.forEach(function (c) {
+  test("off-script tricky safe: " + c[0], function () {
+    const v = D.analyse(c[1]);
+    assert.strictEqual(v.level, "safe", c[0] + " FALSE ALARM -> " + v.level + " score " + v.score + " [" + v.matched.map(function (m) { return m.id; }).join(",") + "]");
+  });
+});
+
+test("Live Brain X-Ray exposes sub-5ms latency, script, signal weights, combos, and safe-context shield", function () {
+  const scam = D.analyse("पापा मेरी गाड़ी ठुक गई है, पुलिस वाले तीस हजार माँग रहे हैं अभी यूपीआई कर दो मम्मी को मत बताना");
+  assert.ok(scam.xray && typeof scam.xray.latencyMs === "number");
+  assert.ok(scam.xray.script.includes("Devanagari"));
+  assert.ok(scam.xray.signals.length >= 3);
+  assert.ok(scam.xray.comboBonus > 0);
+
+  const safeNews = D.analyse("Mummy aaj news mein dikha rahe the ki digital arrest ke bahut scam ho rahe hain, aap kisi ko OTP mat dena");
+  assert.strictEqual(safeNews.level, "safe");
+  assert.strictEqual(safeNews.score, 0);
+  assert.ok(safeNews.xray.safeContext.length > 0);
+  assert.ok(safeNews.layer.includes("Negation Shield"));
+});

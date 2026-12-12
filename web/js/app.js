@@ -86,7 +86,8 @@
     theme: localStorage.getItem("ruko.theme") || "light",
     tab: "home",
     callSub: "recents",
-    invTab: "thesis",
+    invTab: "xray",
+    safeChecks: 0,
     view: "home",
     guard: null,
     ask: null,
@@ -316,13 +317,94 @@
 
   function switchInvTab(tab) {
     state.invTab = tab;
-    ["thesis", "retention", "business", "proof"].forEach(function (name) {
+    ["xray", "risks", "moat"].forEach(function (name) {
       const el = $("inv-" + name);
       if (el) el.hidden = name !== tab;
     });
     document.querySelectorAll("[data-inv-tab]").forEach(function (b) {
       b.classList.toggle("on", b.dataset.invTab === tab);
     });
+  }
+
+  const MENTOR_STRESS_CASES = {
+    olx: { label: "OLX Army Buyer QR", text: "Bhaiya main army se hoon, aapka OLX wala sofa le raha hoon, advance bhej raha hoon bas QR code scan karke accept kar lo" },
+    challan: { label: "Traffic Challan APK", text: "Sir aapki gaadi ka traffic challan pending hai, parivahan ka file whatsapp par bheja hai usko khol kar bhar do warna license cancel hoga" },
+    sextortion: { label: "Video Sextortion", text: "Tumhara private video record ho gaya hai, you tube par upload kar dunga agar 20000 abhi nahi bheje toh" },
+    hindiClone: { label: "Pure Hindi Voice-Clone", text: "पापा मेरी गाड़ी ठुक गई है, मेरे दोस्त के फोन से कर रहा हूँ, पुलिस वाले तीस हजार माँग रहे हैं अभी यूपीआई कर दो मम्मी को मत बताना" },
+    mummyNews: { label: "Mummy Scam News (Safe)", text: "Mummy aaj news mein dikha rahe the ki digital arrest ke bahut scam ho rahe hain, aap kisi ko OTP mat dena" },
+    bankBranch: { label: "Real Bank Branch (Safe)", text: "Namaste sir, main HDFC branch manager bol raha hoon, aapka KYC pending hai, kripya kal subah bank branch mein Aadhaar lekar aa jaiye" }
+  };
+
+  function renderXray(verdict, label) {
+    if (!verdict || !$("xrayBox")) return;
+    const x = verdict.xray || {};
+    $("xrayBox").dataset.level = verdict.level;
+    $("xrayLevel").textContent = verdict.level.toUpperCase();
+    $("xrayLayer").textContent = verdict.layer || "Layer 1 On-Device Rules";
+    $("xrayScore").textContent = verdict.score + "/100";
+    $("xrayLatency").textContent = (x.latencyMs != null ? x.latencyMs : "<1") + " ms";
+    $("xrayScript").textContent = x.script || "Latin / Hinglish";
+    $("xrayMath").textContent = (x.rawScore || 0) + " + " + (x.comboBonus || 0);
+
+    const hasSafe = x.safeContext && x.safeContext.length > 0;
+    $("xraySafeState").textContent = hasSafe ? "Shield Fired ✓" : (verdict.level === "safe" ? "Clear" : "Bypassed (Real Threat)");
+
+    const sigBox = $("xraySignals");
+    sigBox.innerHTML = "";
+    if (verdict.matched && verdict.matched.length) {
+      verdict.matched.forEach(function (m) {
+        const span = document.createElement("span");
+        span.className = "xray-sig";
+        span.textContent = "+" + m.w + " " + (m.en || m.id);
+        sigBox.appendChild(span);
+      });
+      (x.combos || []).forEach(function (c) {
+        const span = document.createElement("span");
+        span.className = "xray-sig combo";
+        span.textContent = c;
+        sigBox.appendChild(span);
+      });
+    } else if (!hasSafe) {
+      sigBox.innerHTML = '<span class="xray-empty">Zero scam signals matched — normal conversation.</span>';
+    }
+
+    const safeBanner = $("xraySafeBanner");
+    if (hasSafe) {
+      safeBanner.hidden = false;
+      safeBanner.textContent = "Safe-Context Shield: " + x.safeContext.join(" · ") + " (Raw " + (x.rawScore || 0) + " → Forced 0)";
+    } else {
+      safeBanner.hidden = true;
+    }
+
+    if (label) {
+      if (verdict.level === "safe") {
+        state.safeChecks = (state.safeChecks || 0) + 1;
+        if ($("kpiSafe")) $("kpiSafe").textContent = String(state.safeChecks);
+      }
+      pushLiveAction(verdict.level === "scam" ? "brand" : "wa", "X-Ray · " + label + " → " + verdict.level.toUpperCase() + " (" + verdict.score + ")", verdict.layer + " · " + (x.latencyMs || 0.2) + "ms");
+    }
+  }
+
+  function runMentorStress(keyOrText, customLabel) {
+    const preset = MENTOR_STRESS_CASES[keyOrText];
+    const text = preset ? preset.text : String(keyOrText || "").trim();
+    const label = preset ? preset.label : (customLabel || "Custom Mentor Test");
+    if (!text) return;
+    switchInvTab("xray");
+    const v = D.analyse(text);
+    renderXray(v, label);
+    if ($("liveRukoVal")) {
+      $("liveRukoVal").textContent = v.level === "scam"
+        ? "Caught: " + pickName(v.typeInfo) + " (" + v.score + "/100)"
+        : "Safe Verified (" + (v.xray && v.xray.safeContext.length ? "Negation Shield" : "Clean") + ")";
+    }
+    if (v.level === "scam") {
+      toast("Caught Off-Script Scam (" + v.score + "/100): " + label);
+      Speech.playClip(state.lang, clipKeyForVerdict(v), warningSpeech(v), LANG());
+    } else {
+      toast("Safe Call Verified (0 False Alarm): " + label);
+      Speech.playClip(state.lang, "safe", t("spokenSafe"), LANG());
+    }
   }
 
   function showActiveView(view) {
@@ -380,6 +462,7 @@
     if ($("coachStreakBadge")) $("coachStreakBadge").textContent = String(state.coachStreak);
 
     if ($("kpiBlocked")) $("kpiBlocked").textContent = String(blockedHistory);
+    if ($("kpiSafe")) $("kpiSafe").textContent = String(state.safeChecks || 0);
     if ($("kpiWa")) $("kpiWa").textContent = String(state.waLog.length);
     if ($("kpiCyber")) $("kpiCyber").textContent = String(state.dossiers.length);
 
@@ -1023,6 +1106,7 @@
     const m = meterFor(v);
     $("meterFill").style.width = (full ? m.pct : 0) + "%";
     $("meterFill").style.background = m.color;
+    if (full) renderXray(live);
 
     const ul = $("flags");
     ul.innerHTML = "";
@@ -1516,6 +1600,7 @@
 
   function typedCheck(text, callerNum) {
     const v = D.analyse(text);
+    renderXray(v, "Typed Check");
     const box = $("typeResult");
     box.hidden = false;
     box.className = "type-result " + v.level;
@@ -1551,6 +1636,17 @@
   document.querySelectorAll("[data-inv-tab]").forEach(function (b) {
     b.addEventListener("click", function () { switchInvTab(b.dataset.invTab); });
   });
+  document.querySelectorAll("[data-stress]").forEach(function (b) {
+    b.addEventListener("click", function () { runMentorStress(b.dataset.stress); });
+  });
+  if ($("mentorTestForm")) {
+    $("mentorTestForm").addEventListener("submit", function (e) {
+      e.preventDefault();
+      const val = $("mentorTestInput").value.trim();
+      if (!val) return;
+      runMentorStress(val, "Mentor Live Line");
+    });
+  }
 
   // Hands-Free Auto-Listen Shield toggle
   $("autoListenToggle").addEventListener("change", function (e) {
@@ -1598,7 +1694,7 @@
     localStorage.removeItem("ruko.v4.dossiers");
     localStorage.removeItem("ruko.v4.recents");
     localStorage.removeItem("ruko.v4.coachStreak");
-    state.waLog = []; state.dossiers = []; state.coachStreak = 0;
+    state.waLog = []; state.dossiers = []; state.coachStreak = 0; state.safeChecks = 0;
     state.recentCalls = DEFAULT_RECENTS.slice();
     state.actions = [];
     $("profileOverlay").hidden = true;

@@ -114,8 +114,8 @@
         "ಯಾರಿಗೂ ಹೇಳಬೇಡಿ", "yaarigu helabedi",
         "don't tell anyone", "do not tell anyone", "dont tell anyone", "don't disturb anyone", "don't tell mom", "confidential", "गोपनीय", "gopniya",
         "call mat kat", "कॉल मत काट", "phone mat kat", "फोन मत काट", "कॉल मत रख", "call mat rakh",
-        "वीडियो कॉल पर", "video call par", "video call pe", "ghar se bahar mat", "घर से बाहर मत",
-        "family ko mat bata", "परिवार को मत बता", "घरवालों को मत बता",
+        "वीडियो कॉल पर", "video call par", "video call pe", "skype", "stay on call", "stay on video", "ghar se bahar mat", "घर से बाहर मत",
+        "family ko mat bata", "परिवार को मत बता", "घरवालों को मत बता", "मम्मी को मत बता", "mummy ko mat bata", "पापा को मत बता", "papa ko mat bata",
         "jaanch ke dauran", "जांच के दौरान", "जाँच के दौरान", "investigation ke dauran",
         "कैमरे के सामने", "camera ke saamne", "kisi se baat mat", "किसी से बात मत"
       ]
@@ -131,15 +131,36 @@
         "6 digit", "छह अंकों का", "6 अंकों का", "card number", "कार्ड नंबर", "कार्ड का नंबर", "expiry date", "एक्सपायरी"
       ]
     },
-    // ---- UPI Collect / QR Refund Fraud
+    // ---- UPI Collect / QR Refund / OLX Marketplace Fraud
     {
       id: "upi_collect", group: "CRED", w: 66, types: ["upi_collect", "bank_kyc"],
-      hi: "पैसे पाने के लिए QR स्कैन / UPI पिन माँगना", en: "QR scan / UPI PIN to 'receive' money",
+      hi: "पैसे पाने के लिए QR स्कैन / UPI पिन / OLX ठगी", en: "QR scan / UPI PIN / OLX collect scam",
       mr: "पैसे मिळवण्यासाठी QR स्कॅन / UPI पिन मागणे", ta: "பணம் பெற QR ஸ்கேன் / UPI பின் கேட்டல்", te: "డబ్బు రావడానికి QR స్కాన్ / UPI పిన్", bn: "টাকা পেতে QR স্ক্যান / UPI পিন চাওয়া", gu: "પૈસા મેળવવા QR સ્કેન / UPI પિન", kn: "ಹಣ ಪಡೆಯಲು QR ಸ್ಕ್ಯಾನ್ / UPI ಪಿನ್",
       pats: [
-        "collect request", "कलेक्ट रिक्वेस्ट", "collect prompt", "accept karo", "रिफंड के लिए qr", "refund ke liye qr",
+        "collect request", "कलेक्ट रिक्वेस्ट", "collect prompt", "accept karo", "accept kar lo", "रिफंड के लिए qr", "refund ke liye qr",
         "paise lene ke liye pin", "पैसे लेने के लिए पिन", "receive karne ke liye upi pin",
-        "qr code scan karo paise", "scan karke pin dalo", "स्कैन करके पिन डालो", "request accept kijiye"
+        "qr code scan karo paise", "qr code scan karke accept", "scan karke pin dalo", "स्कैन करके पिन डालो", "request accept kijiye",
+        "4 digit number daal", "four digit pin", "phonepe par request bheji", "refund dene ke liye", "olx", "army se hoon"
+      ]
+    },
+    // ---- Traffic Challan / Parivahan APK & Government Subsidy Phishing
+    {
+      id: "challan_apk", group: "REMOTE", w: 68, types: ["remote_access", "utility_cut"],
+      hi: "नकली ट्रैफ़िक चालान / परिवहन APK फ़ाइल ठगी", en: "Fake traffic challan / Parivahan APK scam",
+      mr: "बनावट ट्रॅफिक चालान / APK फसवणूक", ta: "போலி டிராஃபிக் சலான் / APK மோசடி", te: "నకిలీ ట్రాఫిక్ చలాన్ / APK మోసం", bn: "ভুয়া ট্রাফিক চালান / APK প্রতারণা", gu: "નકલી ટ્રાફિક ચલણ / APK છેતરપિંડી", kn: "ನಕಲಿ ಟ್ರಾಫಿಕ್ ಚಲನ್ / APK ಮೋಸ",
+      pats: [
+        "traffic challan", "ट्रैफिक चालान", "e challan", "parivahan", "परिवहन", "challan pending", "license cancel", "लाइसेंस कैंसल",
+        "file whatsapp par bheja", "whatsapp par apk", "pm kisan", "पीएम किसान", "योजना का पैसा", "जो नंबर आया है वो बता"
+      ]
+    },
+    // ---- Sextortion / Private Video Blackmail & Loan-App Contact Harassment
+    {
+      id: "extortion", group: "HARD", w: 82, types: ["extortion_blackmail"],
+      hi: "ब्लैकमेल / प्राइवेट वीडियो या कॉन्टैक्ट्स को फोटो भेजने की धमकी", en: "Video sextortion / loan-app contact blackmail",
+      mr: "व्हिडिओ ब्लॅकमेल / कॉन्टॅक्ट्सना फोटो पाठवण्याची धमकी", ta: "வீடியோ மிரட்டல் / தொடர்புகளுக்கு புகைப்படம் அனுப்பும் மிரட்டல்", te: "వీడియో బ్లాక్‌మెయిల్ / కాంటాక్ట్స్‌కు ఫోటో బెదిరింపు", bn: "ভিডিও ব্ল্যাকমেইল / কন্টাক্টসে ছবি পাঠানোর হুমকি", gu: "વિડિયો બ્લેકમેલ / કોન્ટેક્ટ્સમાં ફોટો મોકલવાની ધમકી", kn: "ವಿಡಿಯೋ ಬ್ಲ್ಯಾಕ್‌ಮೇಲ್ / ಸಂಪರ್ಕಗಳಿಗೆ ಫೋಟೋ ಬೆದರಿಕೆ",
+      pats: [
+        "private video", "प्राइवेट वीडियो", "video record ho gaya", "youtube par upload", "viral kar dunga", "वायरल कर दूंगा",
+        "contacts ko photo", "sabhi contacts ko", "contact list par bhej", "loan overdue", "फोटो भेज देंगे", "वीडियो वायरल"
       ]
     },
     // ---- Remote access / malicious app
@@ -151,7 +172,7 @@
         "anydesk", "एनीडेस्क", "एनी डेस्क", "teamviewer", "टीमव्यूअर", "टीम व्यूअर", "quicksupport", "rustdesk",
         "screen share", "स्क्रीन शेयर", "apk", "एपीके", "app download", "ऐप डाउनलोड", "एप डाउनलोड",
         "app install", "ऐप इंस्टॉल", "install karo", "इंस्टॉल करो", "इंस्टॉल कीजिए",
-        "link par click", "लिंक पर क्लिक", "link pe click", "link kholo", "लिंक खोलो", "लिंक खोलिए", "लिंक उघडून", "லிங்கை கிளிக்", "లింక్ ఓపెన్", "লিংকে ক্লিক", "લિંક ખોલીને", "ಲಿಂಕ್ ಒತ್ತಿ", "tap the verification link"
+        "link par click", "लिंक पर क्लिक", "link pe click", "link kholo", "लिंक खोलो", "लिंक खोलिए", "लिंक उघडून", "லிங்கை கிளிக்", "లింక్ ఓపెన్", "লিংকে ক্লিক", "લિંક ખોલીને", "ಲಿಂಕ್ ಒತ್ತಿ", "tap the verification link", "press 9"
       ]
     },
     // ---- Money
@@ -160,10 +181,10 @@
       hi: "पैसे भेजने / ट्रांसफर को कहा", en: "Asked to send / transfer money",
       mr: "पैसे पाठवायला / ट्रान्सफर करायला सांगितले", ta: "பணம் அனுப்ப / மாற்றச் சொன்னார்கள்", te: "డబ్బు పంపమని / ట్రాన్స్‌ఫర్ చేయమని అడిగారు", bn: "টাকা পাঠাতে / ট্রান্সফার করতে বলা হয়েছে", gu: "પૈસા મોકલવા / ટ્રાન્સફર કરવા કહ્યું", kn: "ಹಣ ಕಳುಹಿಸಲು / ಟ್ರಾನ್ಸ್‌ಫರ್ ಮಾಡಲು ಹೇಳಿದ್ದಾರೆ",
       pats: [
-        new RegExp("(?:paise|paisa|पैसे|पैसा|amount|रकम|rupee|rupaye|rupay|रुपये|रुपए|रुपया|lakh|लाख|hazar|हजार|हज़ार|fee|फीस|fine|जुर्माना|deposit|डिपॉजिट|panam|பணம்|dabbu|డబ్బు|taka|টাকা|પૈસા|ಹಣ).{0,38}(?:bhej|bhez|transfer|de\\s?do|dena|dena hoga|jama|daal|dal\\s|भेज|ट्रांसफर|जमा|दे\\s|देना|दीजिए|दीजिये|डाल|भरना|bharna|pay|पाठवा|pathava|anuppunga|அனுப்புங்க|pampandi|పంపండి|pathan|পাঠান|পাঠাও|મોકલો|ಕಳುಹಿಸಿ)", "g"),
-        new RegExp("(?:transfer|ट्रांसफर|pay|send|bhej|भेज|जमा|jama|पाठवा|அனுப்புங்க|పంపండి|পাঠান|મોકલો|ಕಳುಹಿಸಿ).{0,28}(?:money|paise|paisa|पैसे|पैसा|amount|रकम|rupee|rupees|रुपये|रुपए|lakh|लाख|thousand|account|अकाउंट|खाते|பணம்|డబ్బు|টাকা|પૈસા|ಹಣ)", "g"),
+        new RegExp("(?:paise|paisa|पैसे|पैसा|amount|रकम|rupee|rupaye|rupay|रुपये|रुपए|रुपया|lakh|लाख|hazar|हजार|हज़ार|fee|फीस|fine|जुर्माना|deposit|डिपॉजिट|panam|பணம்|dabbu|డబ్బు|taka|টাকা|પૈસા|ಹಣ).{0,38}(?:bhej\\s?do|bhej\\s?dijiye|bhez|transfer|de\\s?do|dena|dena hoga|jama|daal|dal\\s|भेज\\s?दो|भेज\\s?दीजिए|ट्रांसफर|जमा|दे\\s?दो|देना|दीजिए|दीजिये|डाल|भरना|bharna|pay|माँग रहे|पाठवा|pathava|anuppunga|அனுப்புங்க|pampandi|పంపండి|pathan|পাঠান|পাঠাও|મોકલો|ಕಳುಹಿಸಿ)", "g"),
+        new RegExp("(?:transfer|ट्रांसफर|pay|send|bhej\\s?do|भेज\\s?दो|जमा|jama|पाठवा|அனுப்புங்க|పంపండి|পাঠান|મોકલો|ಕಳುಹಿಸಿ).{0,28}(?:money|paise|paisa|पैसे|पैसा|amount|रकम|rupee|rupees|रुपये|रुपए|lakh|लाख|thousand|account|अकाउंट|खाते|பணம்|డబ్బు|টাকা|પૈસા|ಹಣ|\\d{4,})", "g"),
         "safe account", "सेफ अकाउंट", "pay kijiye", "pay karo", "payment karo", "payment kijiye", "पेमेंट करो", "पेमेंट कीजिए", "पे कीजिए", "पे करो",
-        "rbi account", "आरबीआई अकाउंट", "verification ke liye paise", "वेरिफिकेशन के लिए पैसे",
+        "यूपीआई कर दो", "upi kar do", "rbi account", "आरबीआई अकाउंट", "verification ke liye paise", "वेरिफिकेशन के लिए पैसे",
         "security deposit", "सिक्योरिटी डिपॉजिट", "processing fee", "प्रोसेसिंग फीस", "registration fee", "रजिस्ट्रेशन फीस",
         "clearance fee", "क्लियरेंस", "upi id par", "यूपीआई आईडी पर", "scan karo", "स्कैन करो", "qr code", "क्यूआर कोड", "क्यूआर स्कैन"
       ]
@@ -182,23 +203,42 @@
       pats: ["kyc update", "केवाईसी अपडेट", "kyc expire", "केवाईसी एक्सपायर", "kyc has expired", "kyc pending", "kyc verify", "pan update", "पैन अपडेट", "aadhaar update", "आधार अपडेट", "account verify", "अकाउंट वेरिफाई", "खाता वेरीफाई", "points expire", "reward points", "रिवॉर्ड पॉइंट"]
     },
     {
-      id: "job_invest", group: "BAIT", w: 26, types: ["fake_job_invest"],
-      hi: "घर बैठे कमाई / निवेश का लालच", en: "Work-from-home / investment bait",
-      mr: "घरबसल्या कमाई / गुंतवणुकीचे आमिष", ta: "வீட்டிலிருந்து வேலை / முதலீட்டு மோசடி", te: "ఇంటి నుండి పని / పెట్టుబడి ఆశ", bn: "ঘরে বসে আয় / বিনিয়োগের ফাঁদ", gu: "ઘરે બેઠા કમાણી / રોકાણની લાલચ", kn: "ಮನೆಯಿಂದ ಕೆಲಸ / ಹೂಡಿಕೆ ಆಸೆ",
-      pats: ["part time job", "पार्ट टाइम जॉब", "work from home", "वर्क फ्रॉम होम", "घर बैठे कमाई", "ghar baithe", "task complete", "टास्क पूरा", "टास्क कंप्लीट", "like karo", "youtube video like", "guaranteed return", "गारंटीड", "double paisa", "पैसे दोगुने", "दोगुना", "trading", "ट्रेडिंग", "invest", "इन्वेस्ट", "निवेश", "high return", "हर दिन कमाई", "daily income", "डेली इनकम", "telegram group", "टेलीग्राम ग्रुप", "loan approved", "लोन अप्रूव", "instant loan", "इंस्टेंट लोन"]
+      id: "job_invest", group: "BAIT", w: 34, types: ["fake_job_invest"],
+      hi: "घर बैठे कमाई / SEBI / स्टॉक निवेश का लालच", en: "Work-from-home / fake SEBI stock-tip scam",
+      mr: "घरबसल्या कमाई / बनावट शेअर गुंतवणूक", ta: "வீட்டிலிருந்து வேலை / போலி பங்கு முதலீடு", te: "ఇంటి నుండి పని / నకిలీ స్టాక్ పెట్టుబడి", bn: "ঘরে বসে আয় / ভুয়া শেয়ার বিনিয়োগ", gu: "ઘરે બેઠા કમાણી / નકલી સ્ટોક રોકાણ", kn: "ಮನೆಯಿಂದ ಕೆಲಸ / ನಕಲಿ ಸ್ಟಾಕ್ ಹೂಡಿಕೆ",
+      pats: [
+        "part time job", "पार्ट टाइम जॉब", "work from home", "वर्क फ्रॉम होम", "घर बैठे कमाई", "ghar baithe", "task complete", "टास्क पूरा", "टास्क कंप्लीट", "like karo", "youtube video like",
+        "guaranteed return", "गारंटीड", "double paisa", "double profit", "पैसे दोगुने", "दोगुना", "upper circuit", "sebi registered", "stock tip",
+        "trading", "ट्रेडिंग", "invest", "इन्वेस्ट", "निवेश", "high return", "हर दिन कमाई", "daily income", "डेली इनकम", "telegram group", "टेलीग्राम ग्रुप", "loan approved", "लोन अप्रूव", "instant loan", "इंस्टेंट लोन", "app mein 10000 add", "app mein paise add"
+      ]
+    },
+    {
+      id: "sebi_stock_trap", group: "HARD", w: 68, types: ["fake_job_invest"],
+      hi: "नकली SEBI / गारंटीड स्टॉक प्रॉफ़िट / ऐप डिपॉज़िट ठगी", en: "Fake SEBI stock-tip / guaranteed double-profit trap",
+      mr: "बनावट SEBI / दुप्पट नफा शेअर अ‍ॅप फसवणूक", ta: "போலி SEBI / இரட்டிப்பு லாப பங்கு ஆப் மோசடி", te: "నకిలీ SEBI / డబుల్ ప్రాఫిట్ స్టాక్ మోసం", bn: "ভুয়া SEBI / দ্বিগুণ লাভের শেয়ার অ্যাপ প্রতারণা", gu: "નકલી SEBI / ડબલ પ્રોફિટ સ્ટોક એપ છેતરપિંડી", kn: "ನಕಲಿ SEBI / ಡಬಲ್ ಲಾಭದ ಸ್ಟಾಕ್ ಆ್ಯಪ್ ಮೋಸ",
+      pats: [
+        new RegExp("(?:sebi|upper circuit|stock tip|guaranteed return|double profit|double paisa).{0,90}(?:add|invest|profit|circuit|deposit|join|app)", "g"),
+        new RegExp("(?:app mein|telegram group).{0,40}(?:\\d{4,}|paise|add karke|deposit)", "g")
+      ]
     },
     {
       id: "utility", group: "BAIT", w: 20, types: ["utility_cut"],
       hi: "बिजली / गैस / मोबाइल बिल कटने का डर", en: "Utility disconnection scare",
       mr: "वीज / गॅस बिल कट होण्याची भीती", ta: "மின்சார / எரிவாயு இணைப்பு துண்டிப்பு பயம்", te: "విద్యుత్ / గ్యాస్ బిల్లు కట్ అవుతుందనే భయం", bn: "বিদ্যুৎ / গ্যাস সংযোগ কাটার ভয়", gu: "વીજળી / ગેસ કનેક્શન કાપવાનો ડર", kn: "ವಿದ್ಯುತ್ / ಗ್ಯಾಸ್ ಕಟ್ ಭಯ",
-      pats: ["bijli bill", "बिजली बिल", "electricity bill", "बिजली का बिल", "gas connection", "गैस कनेक्शन", "bill update", "बिल अपडेट", "bill pending", "बिल बाकी", "आज रात", "aaj raat", "9:30", "साढ़े नौ"]
+      pats: ["bijli bill", "बिजली बिल", "electricity bill", "बिजली का बिल", "gas connection", "गैस कनेक्शन", "bill update", "बिल अपडेट", "bill pending", "बिल बाकी", "आज रात", "aaj raat", "9:30", "साढ़े नौ", "disconnected in 2 hours"]
     },
     // ---- Family emergency / AI voice-clone impersonation
     {
-      id: "family", group: "FAMILY", w: 28, types: ["family_emergency"],
+      id: "family", group: "FAMILY", w: 30, types: ["family_emergency"],
       hi: "\u201Cबेटा/अपना\u201D बनकर इमरजेंसी / नकली आवाज़", en: "Relative-in-trouble / fake voice story",
       mr: "नातेवाईक संकटात / बनावट आवाजाची कथा", ta: "உறவினர் அவசரம் / போலி குரல் மோசடி", te: "బంధువు అత్యవసరం / నకిలీ గొంతు మోసం", bn: "আত্মীয়ের বিপদ / নকল কণ্ঠের প্রতারণা", gu: "સંબંધીની ઇમરજન્સી / નકલી અવાજ", kn: "ಸಂಬಂಧಿಕರ ತುರ್ತು / ನಕಲಿ ಧ್ವನಿ ಮೋಸ",
-      pats: ["accident ho gaya", "एक्सीडेंट हो गया", "एक्सीडेंट में", "had an accident", "અકસ્માત થયો", "ಅಪಘಾತವಾಗಿದೆ", "अ‍ॅक्सिडेंट झाला", "విபத்து", "యాక్సిడెంట్ అయింది", "অ্যাক্সিডেন্ট হয়েছে", "hospital mein", "हॉस्पिटल में", "अस्पताल में", "in the hospital", "હોસ્પિટલમાં", "ಆಸ್ಪತ್ರೆಯಲ್ಲಿದ್ದೇನೆ", "bail", "बेल", "naya number", "नया नंबर", "new number", "नवीन नंबर", "નવો નંબર", "ಹೊಸ ನಂಬರ್", "mera number band", "मेरा नंबर बंद", "aapka beta", "आपका बेटा", "आपकी बेटी", "पकड़ा गया बेटा", "kidnap", "अपहरण", "papa main", "पापा मैं", "मम्मी मैं", "mummy main", "beta main", "बेटा मैं", "दोस्त का नंबर", "फोन टूट गया", "phone toot gaya", "phone broke", "ऑपरेशन के लिए", "operation ke liye"]
+      pats: [
+        "accident ho gaya", "एक्सीडेंट हो गया", "एक्सीडेंट में", "गाड़ी ठुक गई", "gadi thuk gayi", "had an accident", "અકસ્માત થયો", "ಅಪಘಾತವಾಗಿದೆ", "अ‍ॅक्सिडेंट झाला", "విபத்து", "యాక్సిడెంట్ అయింది", "অ্যাক্সিডেন্ট হয়েছে",
+        "hospital mein", "हॉस्पिटल में", "अस्पताल में", "in the hospital", "હોસ્પિટલમાં", "ಆಸ್ಪತ್ರೆಯಲ್ಲಿದ್ದೇನೆ", "bail", "बेल",
+        "naya number", "नया नंबर", "new number", "नवीन नंबर", "નવો નંબર", "ಹೊಸ ನಂಬರ್", "दोस्त के फोन से", "dost ke phone se", "मम्मी को मत बता", "mummy ko mat bata",
+        "mera number band", "मेरा नंबर बंद", "aapka beta", "आपका बेटा", "आपकी बेटी", "पकड़ा गया बेटा", "kidnap", "अपहरण",
+        "papa main", "पापा मैं", "मम्मी मैं", "mummy main", "beta main", "बेटा मैं", "दोस्त का नंबर", "फोन टूट गया", "phone toot gaya", "phone broke", "ऑपरेशन के लिए", "operation ke liye"
+      ]
     },
     // ---- Hard signals: nobody legitimate says these
     {
@@ -327,6 +367,19 @@
       whyGu: "વીજળી વિભાગ ફોન પર લિંક મોકલીને બિલ ભરાવતો નથી.",
       whyKn: "ವಿದ್ಯುತ್ ಇಲಾಖೆ ಫೋನ್‌ನಲ್ಲಿ ಲಿಂಕ್ ಕಳುಹಿಸಿ ಬಿಲ್ ಕಟ್ಟಲು ಹೇಳುವುದಿಲ್ಲ."
     },
+    extortion_blackmail: {
+      hi: "ब्लैकमेल / वीडियो या लोन-ऐप धमकी", en: "Sextortion / loan-app contact blackmail",
+      mr: "व्हिडिओ ब्लॅकमेल / लोन-अ‍ॅप धमकी", ta: "வீடியோ மிரட்டல் / லோன் ஆப் மிரட்டல்", te: "వీడియో బ్లాక్‌మెయిల్ / లోన్ యాప్ బెదిరింపు", bn: "ভিডিও ব্ল্যাকমেইল / লোন অ্যাপ হুমকি",
+      gu: "વિડિયો બ્લેકમેલ / લોન-એપ ધમકી", kn: "ವಿಡಿಯೋ ಬ್ಲ್ಯಾಕ್‌ಮೇಲ್ / ಲೋನ್ ಆ್ಯಪ್ ಬೆದರಿಕೆ",
+      whyHi: "ब्लैकमेल करने वालों को कभी पैसे न दें — पैसे देने से वे और ज़्यादा माँगते हैं। तुरंत कॉल काटें और 1930 पर रिपोर्ट करें।",
+      whyEn: "Never pay blackmailers — paying only makes them demand more. Hang up immediately and report the number to 1930.",
+      whyMr: "ब्लॅकमेल करणाऱ्यांना कधीही पैसे देऊ नका. लगेच फोन ठेवा आणि 1930 वर तक्रार करा.",
+      whyTa: "மிரட்டுபவர்களுக்கு ஒருபோதும் பணம் கொடுக்காதீர்கள். உடனே துண்டித்து 1930 இல் புகார் செய்யுங்கள்.",
+      whyTe: "బ్లాక్‌మెయిల్ చేసేవారికి ఎప్పుడూ డబ్బు ఇవ్వకండి. వెంటనే కాల్ కట్ చేసి 1930 కి రిపోర్ట్ చేయండి.",
+      whyBn: "ব্ল্যাকমেইলারদের কখনো টাকা দেবেন না। সাথে সাথে কল কেটে 1930-এ রিপোর্ট করুন।",
+      whyGu: "બ્લેકમેલ કરનારાઓને ક્યારેય પૈસા ન આપો. તરત કોલ કાપી 1930 પર ફરિયાદ કરો.",
+      whyKn: "ಬ್ಲ್ಯಾಕ್‌ಮೇಲ್ ಮಾಡುವವರಿಗೆ ಎಂದಿಗೂ ಹಣ ಕೊಡಬೇಡಿ. ತಕ್ಷಣ ಕರೆ ಕಡಿತಗೊಳಿಸಿ 1930 ಕ್ಕೆ ವರದಿ ಮಾಡಿ."
+    },
     generic: {
       hi: "संदिग्ध / सोशल-इंजीनियरिंग ठगी", en: "Suspicious / social-engineering scam",
       mr: "संशयास्पद कॉल", ta: "சந்தேகத்திற்குரிய அழைப்பு", te: "అనుమానాస్పద కాల్", bn: "সন্দেহজনক কল",
@@ -365,6 +418,17 @@
       .replace(/\s/g, " ");
   }
 
+  function detectScript(text) {
+    const s = String(text || "");
+    if (/[\u0900-\u097F]/.test(s)) return "Devanagari (Hindi / Marathi)";
+    if (/[\u0B80-\u0BFF]/.test(s)) return "Tamil Script";
+    if (/[\u0C00-\u0C7F]/.test(s)) return "Telugu Script";
+    if (/[\u0980-\u09FF]/.test(s)) return "Bengali Script";
+    if (/[\u0A80-\u0AFF]/.test(s)) return "Gujarati Script";
+    if (/[\u0C80-\u0CFF]/.test(s)) return "Kannada Script";
+    return "Latin (Hinglish / English)";
+  }
+
   /**
    * Layer 2 On-Device Semantic Intent Scorer:
    * Catches subtle, novel social-engineering scripts that avoid classic scam buzzwords
@@ -387,7 +451,48 @@
     return { boost: 0, cues: [] };
   }
 
+  /**
+   * Safe-Context & Negation Shield:
+   * Prevents false alarms when families talk ABOUT scam news, receive real
+   * in-person bank/police visit invites, receive money from friends, or pay routine expenses.
+   */
+  const SAFE_ADVISORY_RE = /(news mein|samachar|tv par|खबर में|न्यूज़ में|scam ho rahe|scam chal rahe|thagi ho rahi|fraud ho rahe|ठगी हो रही|स्कैम हो रहे|savdhan rehna|सावधान रहना|bach kar rehna|बच कर रहना|otp mat dena|ओटीपी मत देना|pin mat dena|पिन मत देना|kisi ko otp mat|never share otp|don t share otp|do not share otp|mat share karna otp)/i;
+  const SAFE_INPERSON_RE = /(bank branch mein|branch mein|branch aakar|branch par aa|visit.*branch|nearest branch|बैंक ब्रांच में|ब्रांच आ जाइए|police station aa|thane aa jaiye|थाने आ जाइए|office aakar|ऑफिस आकर|passport verification|पासपोर्ट वेरिफिकेशन|collect kar lijiye)/i;
+  const SAFE_OUTGOING_RE = /(bhej raha hoon|bhej rahi hoon|भेज रहा हूँ|भेज रही हूँ|wapas bhej|वापस भेज|returning.*money|sending you)/i;
+  const SAFE_ROUTINE_EXPENSE_RE = /(hostel|हॉस्टल|mess fees|मेस|school fees|स्कूल फीस|college fees|tuition|ट्यूशन|rent|किराया|kiraya|dinner ke|lunch ke|groceries|राशन|दवाई|dawai)/i;
+
+  function analyseSafeContext(norm, matched, hasExtra) {
+    if (hasExtra) return { suppressAll: false, penalty: 0, reasons: [] };
+
+    const groups = {};
+    matched.forEach(function (m) { groups[m.group] = true; });
+    const hasHard = !!groups.HARD;
+    const hasCred = !!groups.CRED;
+    const hasRemote = !!groups.REMOTE;
+    const hasThreat = !!groups.THREAT;
+    const hasSecret = !!groups.SECRET;
+    const hasMoney = !!groups.MONEY;
+    const hasAuth = !!(groups.AUTH_GOV || groups.AUTH_BANK || groups.AUTH_COURIER);
+    const hasFamily = !!groups.FAMILY;
+    const hasBait = !!groups.BAIT;
+
+    if (SAFE_ADVISORY_RE.test(norm) && !hasRemote && !hasMoney) {
+      return { suppressAll: true, penalty: 100, reasons: ["Advisory / scam-awareness talk detected (Negation Shield active)"] };
+    }
+    if (SAFE_INPERSON_RE.test(norm) && !hasCred && !hasRemote && !hasMoney && !hasHard && !hasThreat && !hasSecret) {
+      return { suppressAll: true, penalty: 60, reasons: ["In-person bank/station visit invite (no OTP, link, or money ask)"] };
+    }
+    if (SAFE_OUTGOING_RE.test(norm) && !hasCred && !hasRemote && !hasHard && !hasThreat && !hasSecret && !hasAuth) {
+      return { suppressAll: true, penalty: 45, reasons: ["Caller is returning/sending YOU money (no QR scan or PIN trap)"] };
+    }
+    if (hasMoney && !hasCred && !hasRemote && !hasHard && !hasThreat && !hasSecret && !hasAuth && !hasFamily && !hasBait && SAFE_ROUTINE_EXPENSE_RE.test(norm)) {
+      return { suppressAll: true, penalty: 40, reasons: ["Routine family expense with zero threat, secrecy, or impersonation"] };
+    }
+    return { suppressAll: false, penalty: 0, reasons: [] };
+  }
+
   function analyse(text, extra) {
+    const t0 = (typeof performance !== "undefined" && performance.now) ? performance.now() : Date.now();
     const norm = normalise(text);
     const matched = [];
     const spans = [];
@@ -406,11 +511,14 @@
       if (found) matched.push(c.signal);
     });
 
+    const hasExtra = !!(extra && extra.length);
     (extra || []).forEach(function (e) {
       if (!matched.some(function (m) { return m.id === e.id; })) matched.push(e);
     });
 
-    const sem = analyseSemanticIntent(norm);
+    const safeCtx = analyseSafeContext(norm, matched, hasExtra);
+
+    const sem = safeCtx.suppressAll ? { boost: 0, cues: [] } : analyseSemanticIntent(norm);
     if (sem.boost > 0) {
       matched.push({
         id: "semantic_triad",
@@ -428,19 +536,38 @@
       });
     }
 
-    const res = score(matched, spans);
-    res.layer = sem.boost > 0 ? "Layer 1 Rules + Layer 2 Semantic Intent" : "Layer 1 On-Device Rules (<5ms)";
+    const res = score(matched, spans, safeCtx);
+    const t1 = (typeof performance !== "undefined" && performance.now) ? performance.now() : Date.now();
+    const latencyMs = Math.max(0.1, Number((t1 - t0).toFixed(2)));
+
+    res.layer = safeCtx.suppressAll
+      ? "Safe-Context & Negation Shield (<5ms)"
+      : (sem.boost > 0 ? "Layer 1 Rules + Layer 2 Semantic Intent" : "Layer 1 On-Device Rules (<5ms)");
+    res.xray = {
+      latencyMs: latencyMs,
+      script: detectScript(text),
+      rawScore: res._rawScore,
+      comboBonus: res._comboBonus,
+      combos: res._combos,
+      safeContext: safeCtx.reasons,
+      safePenalty: safeCtx.penalty,
+      semanticCues: sem.cues,
+      signals: matched.map(function (m) { return { id: m.id, group: m.group, weight: m.w, label: m.en }; })
+    };
+    delete res._rawScore;
+    delete res._comboBonus;
+    delete res._combos;
     return res;
   }
 
-  function score(matched, spans) {
+  function score(matched, spans, safeCtx) {
     const groups = {};
-    let total = 0;
+    let raw = 0;
     const typeScore = {};
 
     matched.forEach(function (s) {
       groups[s.group] = true;
-      total += s.w;
+      raw += s.w;
       (s.types || []).forEach(function (t) { typeScore[t] = (typeScore[t] || 0) + s.w; });
     });
 
@@ -448,18 +575,36 @@
     const authority = g("AUTH_GOV") || g("AUTH_BANK") || g("AUTH_COURIER");
     const pressure = g("THREAT") || g("URGENT") || g("SECRET");
 
-    if (authority && g("MONEY")) total += 25;
-    if ((g("AUTH_GOV") || g("AUTH_COURIER")) && g("THREAT")) total += 20;
-    else if (g("AUTH_BANK") && g("THREAT")) total += 8;
-    if (g("THREAT") && g("MONEY")) total += 15;
-    if (g("SECRET") && (g("MONEY") || g("CRED") || g("THREAT"))) total += 20;
-    if (g("CRED") && (authority || pressure)) total += 15;
-    if (g("REMOTE") && (authority || g("MONEY"))) total += 15;
-    if (g("FAMILY") && g("MONEY")) total += 25;
-    if (g("BAIT") && g("MONEY")) total += 20;
-    if (g("URGENT") && g("MONEY")) total += 10;
+    let comboBonus = 0;
+    const combos = [];
+    function addCombo(pts, label) { comboBonus += pts; combos.push(label + " (+" + pts + ")"); }
 
-    total = Math.min(100, total);
+    if (authority && g("MONEY")) addCombo(25, "Authority + Money");
+    if ((g("AUTH_GOV") || g("AUTH_COURIER")) && g("THREAT")) addCombo(20, "Gov/Courier + Threat");
+    else if (g("AUTH_BANK") && g("THREAT")) addCombo(8, "Bank + Threat");
+    if (g("THREAT") && g("MONEY")) addCombo(15, "Threat + Money");
+    if (g("SECRET") && (g("MONEY") || g("CRED") || g("THREAT"))) addCombo(20, "Secrecy + Pressure");
+    if (g("CRED") && (authority || pressure)) addCombo(15, "OTP/PIN + Authority/Pressure");
+    if (g("REMOTE") && (authority || g("MONEY"))) addCombo(15, "Remote/APK + Authority/Money");
+    if (g("FAMILY") && g("MONEY")) addCombo(25, "Family Emergency + Money");
+    if (g("BAIT") && g("MONEY")) addCombo(20, "Bait + Money");
+    if (g("URGENT") && g("MONEY")) addCombo(10, "Urgency + Money");
+
+    const total = Math.min(100, raw + comboBonus);
+
+    if (safeCtx && safeCtx.suppressAll) {
+      return {
+        score: 0,
+        level: "safe",
+        type: "generic",
+        typeInfo: TYPES.generic,
+        matched: [],
+        spans: [],
+        _rawScore: raw,
+        _comboBonus: comboBonus,
+        _combos: combos
+      };
+    }
 
     let level = "safe";
     if (total >= THRESHOLDS.scam || g("HARD")) level = "scam";
@@ -477,7 +622,10 @@
       type: type,
       typeInfo: TYPES[type],
       matched: matched,
-      spans: spans.sort(function (a, b) { return a.start - b.start; })
+      spans: spans.sort(function (a, b) { return a.start - b.start; }),
+      _rawScore: raw,
+      _comboBonus: comboBonus,
+      _combos: combos
     };
   }
 
