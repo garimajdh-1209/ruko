@@ -1786,10 +1786,14 @@
     localStorage.removeItem("ruko.v4.waLog");
     localStorage.removeItem("ruko.v4.dossiers");
     localStorage.removeItem("ruko.v4.recents");
+    localStorage.removeItem("ruko.v4.phonebook");
     localStorage.removeItem("ruko.v4.coachStreak");
     state.waLog = []; state.dossiers = []; state.coachStreak = 0; state.safeChecks = 0;
+    state.phonebook = DEFAULT_PHONEBOOK.slice();
+    state.settings.contacts = DEFAULT_SETTINGS.contacts.slice();
     state.recentCalls = DEFAULT_RECENTS.slice();
     state.actions = [];
+    saveSettings();
     $("profileOverlay").hidden = true;
     applyLang();
     renderLiveActions();
