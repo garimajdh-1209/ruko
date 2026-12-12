@@ -795,9 +795,21 @@
     $("pickerOverlay").hidden = false;
   }
 
+  function isMobileDevice() {
+    return /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || "");
+  }
+
   function waUrlFor(phone, text) {
     const digits = phone ? D.normalisePhone(phone).replace(/\D/g, "") : "";
-    return "https://wa.me/" + digits + "?text=" + encodeURIComponent(text);
+    if (isMobileDevice()) {
+      return "https://wa.me/" + digits + "?text=" + encodeURIComponent(text);
+    }
+    return "https://web.whatsapp.com/send?" + (digits ? "phone=" + digits + "&" : "") + "text=" + encodeURIComponent(text);
+  }
+
+  function waDesktopAppUrlFor(phone, text) {
+    const digits = phone ? D.normalisePhone(phone).replace(/\D/g, "") : "";
+    return "whatsapp://send?" + (digits ? "phone=" + digits + "&" : "") + "text=" + encodeURIComponent(text);
   }
 
   function formatWaMessage(w) {
@@ -831,6 +843,9 @@
 
     const msg = formatWaMessage(record);
     const url = waUrlFor(record.toPhone, msg);
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(msg).catch(function () {});
+    }
     fetch("/api/whatsapp-alert", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -853,19 +868,32 @@
       box.innerHTML = '<div class="muted-p">' + esc(t("waEmpty")) + '</div>';
       return;
     }
-    box.innerHTML = state.waLog.slice(0, 6).map(function (w) {
+    box.innerHTML = state.waLog.slice(0, 6).map(function (w, idx) {
       const time = new Date(w.at).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" });
       const msg = formatWaMessage(w);
-      const url = waUrlFor(w.toPhone, msg);
+      const webUrl = waUrlFor(w.toPhone, msg);
+      const appUrl = waDesktopAppUrlFor(w.toPhone, msg);
       const modeLbl = w.mode === "auto" ? t("waAutoLabel") : t("waManualLabel");
       return (
         '<div class="wa-msg">' +
           '<div class="wa-msg-head"><span>' + esc(modeLbl) + ' → ' + esc(w.toName) + '</span><span>' + esc(time) + '</span></div>' +
           '<pre>' + esc(msg) + '</pre>' +
-          '<div style="margin-top:8px"><a class="btn-soft-sm" href="' + esc(url) + '" target="_blank" rel="noopener">' + ic("whatsapp", "xs") + '<span>' + esc(t("waOpenBtn")) + '</span></a></div>' +
+          '<div class="dossier-btns" style="margin-top:8px">' +
+            '<a class="btn-soft-sm" href="' + esc(appUrl) + '">' + ic("whatsapp", "xs") + '<span>WhatsApp App</span></a>' +
+            '<a class="btn-soft-sm" href="' + esc(webUrl) + '" target="_blank" rel="noopener">' + ic("whatsapp", "xs") + '<span>WhatsApp Web</span></a>' +
+            '<button class="btn-soft-sm" data-copy-wa="' + idx + '" type="button">' + ic("copy", "xs") + '<span>Copy</span></button>' +
+          '</div>' +
         '</div>'
       );
     }).join("");
+    box.querySelectorAll("[data-copy-wa]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        const w = state.waLog[Number(b.dataset.copyWa)];
+        if (w && navigator.clipboard) {
+          navigator.clipboard.writeText(formatWaMessage(w)).then(function () { toast("Copied ✓"); });
+        }
+      });
+    });
   }
 
   /* ------------------------------------------------------------------ */
@@ -1686,7 +1714,8 @@
   });
   $("inviteParentsBtn").addEventListener("click", function () {
     const invite = "Namaste! Install Ruko (https://garimajdh-1209.github.io/ruko/) on your phone so it warns you out loud in our language if a fake police, bank OTP, or WhatsApp scam call arrives.";
-    window.open("https://wa.me/?text=" + encodeURIComponent(invite), "_blank", "noopener");
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(invite).catch(function () {});
+    window.open(waUrlFor("", invite), "_blank", "noopener");
   });
   $("resetDemoBtn").addEventListener("click", function () {
     localStorage.removeItem("ruko.history");
