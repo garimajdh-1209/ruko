@@ -434,12 +434,31 @@
             <div class="card">
               <div class="card-head">
                 <h2 class="card-h" data-i18n="contactsCardTitle">Phone &amp; WhatsApp Contacts</h2>
-                <button id="syncContactsBtn" class="btn-soft-sm" type="button">
-                  <svg class="ic xs"><use href="#ic-contacts"/></svg>
-                  <span data-i18n="syncPhoneBtn">Sync Phone</span>
-                </button>
+                <div style="display:flex;gap:6px">
+                  <button id="importVcfBtn" class="btn-soft-sm" type="button">
+                    <svg class="ic xs"><use href="#ic-download"/></svg>
+                    <span>Import .vcf</span>
+                  </button>
+                  <button id="syncContactsBtn" class="btn-soft-sm" type="button">
+                    <svg class="ic xs"><use href="#ic-contacts"/></svg>
+                    <span data-i18n="syncPhoneBtn">Sync Phone</span>
+                  </button>
+                </div>
+                <input id="vcfImportInput" type="file" accept=".vcf,text/vcard" hidden>
               </div>
               <p class="muted-p" style="margin-bottom:10px" data-i18n="contactsPrivacyNote">Contacts stay 100% private on your phone — never uploaded to any server (unlike Truecaller).</p>
+
+              <form id="pbAddForm" class="stack" style="margin-bottom:12px" autocomplete="off">
+                <div class="two-col">
+                  <input id="pbName" class="field-in" type="text" placeholder="Relative / Contact Name" required>
+                  <input id="pbRel" class="field-in" type="text" placeholder="Relation (e.g. Mom, Brother)">
+                </div>
+                <div class="inline-row">
+                  <input id="pbPhone" class="field-in" type="tel" placeholder="Phone / WhatsApp (+91 98...)" required>
+                  <button class="btn-solid" type="submit">Add Contact</button>
+                </div>
+              </form>
+
               <ul id="phonebookList" class="call-log"></ul>
             </div>
           </section>

@@ -727,18 +727,79 @@
     return state.settings.contacts.find(function (c) { return c.primary; }) || state.settings.contacts[0] || null;
   }
 
-  function addFamilyContact(name, rel, phone) {
-    if (state.settings.contacts.length >= 3) { toast("Max 3"); return; }
-    const cleanPhone = D.normalisePhone(phone) || phone;
-    if (state.settings.contacts.some(function (c) { return D.normalisePhone(c.phone) === cleanPhone; })) return;
-    state.settings.contacts.push({
-      id: "c_" + Date.now(), name: name, rel: rel || "", phone: cleanPhone,
-      primary: state.settings.contacts.length === 0
+  function upsertPhonebookContact(name, rel, phone) {
+    const cleanPhone = D.normalisePhone(phone) || String(phone || "").trim();
+    if (!name || !cleanPhone) return null;
+    const existing = state.phonebook.find(function (x) { return D.normalisePhone(x.phone) === cleanPhone; });
+    if (existing) {
+      existing.name = name;
+      if (rel) existing.rel = rel;
+      existing.initials = name.trim().slice(0, 2).toUpperCase();
+    } else {
+      state.phonebook.unshift({
+        id: "pb_" + Date.now() + "_" + Math.floor(Math.random() * 999),
+        name: name.trim(),
+        rel: (rel || "Family").trim(),
+        phone: cleanPhone,
+        verified: true,
+        whatsapp: true,
+        initials: name.trim().slice(0, 2).toUpperCase(),
+        color: "green"
+      });
+    }
+    writeJSON("ruko.v4.phonebook", state.phonebook);
+    renderPhonebook($("lookupInput") ? $("lookupInput").value : "");
+    syncUI();
+    return cleanPhone;
+  }
+
+  function importVcfText(rawText) {
+    const cards = String(rawText || "").split(/BEGIN:VCARD/i).slice(1);
+    let added = 0;
+    cards.forEach(function (card) {
+      const fnMatch = card.match(/^FN[^:]*:(.+)$/im);
+      const telMatch = card.match(/^TEL[^:]*:(.+)$/im);
+      if (fnMatch && telMatch) {
+        const name = fnMatch[1].trim();
+        const phone = telMatch[1].trim();
+        if (name && phone) {
+          upsertPhonebookContact(name, "Phone Contact", phone);
+          added++;
+        }
+      }
     });
+    if (added > 0) toast("Imported " + added + " contacts privately on-device ✓");
+    else toast("No valid contacts found in .vcf file");
+  }
+
+  function addFamilyContact(name, rel, phone) {
+    if (state.settings.contacts.length >= 10) { toast("Max 10 family contacts"); return; }
+    const cleanPhone = D.normalisePhone(phone) || String(phone || "").trim();
+    if (!name || !cleanPhone) return;
+
+    // Also save into My Contacts so Family and Calls->Contacts stay 100% synced!
+    upsertPhonebookContact(name, rel || "Family", cleanPhone);
+
+    const existing = state.settings.contacts.find(function (c) { return D.normalisePhone(c.phone) === cleanPhone; });
+    // Automatically make the newly added real relative Primary so alerts go to them right away!
+    state.settings.contacts.forEach(function (c) { c.primary = false; });
+    if (existing) {
+      existing.name = name.trim();
+      if (rel) existing.rel = rel.trim();
+      existing.primary = true;
+    } else {
+      state.settings.contacts.unshift({
+        id: "c_" + Date.now(),
+        name: name.trim(),
+        rel: (rel || "Family").trim(),
+        phone: cleanPhone,
+        primary: true
+      });
+    }
     saveSettings();
     renderContacts();
-    renderPhonebook($("lookupInput").value);
-    toast(name + " ✓");
+    renderPhonebook($("lookupInput") ? $("lookupInput").value : "");
+    toast(name.trim() + " added as Primary Family Alert ✓");
   }
 
   function renderContacts() {
@@ -1694,10 +1755,13 @@
   $("closeProfileBtn").addEventListener("click", function () { $("profileOverlay").hidden = true; });
   $("profileForm").addEventListener("submit", function (e) {
     e.preventDefault();
-    state.settings.profileName = $("profNameInput").value.trim() || "Garima Gupta";
-    state.settings.profilePhone = $("profPhoneInput").value.trim() || "+91 98100 00001";
+    const pname = $("profNameInput").value.trim() || "Garima Gupta";
+    const pphone = $("profPhoneInput").value.trim() || "+91 98100 00001";
+    state.settings.profileName = pname;
+    state.settings.profilePhone = pphone;
+    upsertPhonebookContact(pname, "Me (Owner)", pphone);
     saveSettings();
-    toast(t("profileSaveBtn") + " ✓");
+    toast(pname + " saved & synced to Contacts ✓");
   });
   $("seniorModeToggle").addEventListener("change", function (e) {
     state.settings.seniorMode = !!e.target.checked;
@@ -1774,6 +1838,27 @@
   $("permWaToggle").addEventListener("change", function (e) { state.settings.permWhatsapp = !!e.target.checked; saveSettings(); });
 
   $("syncContactsBtn").addEventListener("click", syncDeviceContacts);
+  if ($("importVcfBtn") && $("vcfImportInput")) {
+    $("importVcfBtn").addEventListener("click", function () { $("vcfImportInput").click(); });
+    $("vcfImportInput").addEventListener("change", function (e) {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function () { importVcfText(reader.result); };
+      reader.readAsText(file);
+      e.target.value = "";
+    });
+  }
+  if ($("pbAddForm")) {
+    $("pbAddForm").addEventListener("submit", function (e) {
+      e.preventDefault();
+      const name = $("pbName").value.trim(), rel = $("pbRel").value.trim(), phone = $("pbPhone").value.trim();
+      if (!name || !phone) return;
+      upsertPhonebookContact(name, rel || "Relative", phone);
+      toast(name + " added to My Contacts ✓");
+      $("pbName").value = ""; $("pbRel").value = ""; $("pbPhone").value = "";
+    });
+  }
   $("pickFromContactsBtn").addEventListener("click", openContactPicker);
   $("closePickerBtn").addEventListener("click", function () { $("pickerOverlay").hidden = true; });
   $("contactForm").addEventListener("submit", function (e) {
@@ -1790,7 +1875,7 @@
     state.settings.safeWord = w; saveSettings(); toast(w + " ✓");
   });
   $("testWaBtn").addEventListener("click", function () {
-    dispatchWhatsAppAlert({ mode: state.settings.autoWhatsapp ? "auto" : "manual", openWindow: false, scamType: "digital_arrest", callerNumber: "+91 89204 71832" });
+    dispatchWhatsAppAlert({ mode: state.settings.autoWhatsapp ? "auto" : "manual", openWindow: true, scamType: "digital_arrest", callerNumber: "+91 89204 71832" });
   });
 
   $("cyberCellSelect").addEventListener("change", function (e) {
