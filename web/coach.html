@@ -1,0 +1,1036 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ask Ruko · Your Personal Voice &amp; Visual Finale Coach</title>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #f6f1ea;
+      --surface: #ffffff;
+      --soft: #f5efe6;
+      --line: #e7ddd0;
+      --ink: #171412;
+      --ink2: #443d36;
+      --muted: #786d63;
+      --brand: #ea580c;
+      --brand-s: #fff2e6;
+      --green: #059669;
+      --green-s: #ecfdf5;
+      --indigo: #3730a3;
+      --indigo-s: #eef2ff;
+      --red: #dc2626;
+      --red-s: #fef2f2;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; height: 100%; background: var(--bg); color: var(--ink); font-family: "Plus Jakarta Sans", system-ui, sans-serif; }
+    button, input { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+    [hidden] { display: none !important; }
+
+    .topbar {
+      height: 58px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--line);
+      padding: 0 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .tb-brand { display: flex; align-items: center; gap: 10px; }
+    .tb-brand strong { font-size: 16px; }
+    .tb-brand span { font-size: 12px; color: var(--muted); font-weight: 600; }
+    .tb-tabs { display: flex; gap: 6px; background: var(--soft); padding: 4px; border-radius: 12px; border: 1px solid var(--line); }
+    .tb-tab {
+      border: 0; background: transparent; padding: 7px 12px; border-radius: 9px;
+      font-size: 12.5px; font-weight: 800; color: var(--muted); transition: all 0.14s;
+    }
+    .tb-tab.on { background: var(--brand); color: #fff; }
+    .tb-right { display: flex; align-items: center; gap: 8px; }
+    .pill-btn {
+      border: 1px solid var(--line); background: var(--surface); padding: 7px 12px;
+      border-radius: 999px; font-size: 12px; font-weight: 800; display: inline-flex; align-items: center; gap: 6px;
+    }
+    .pill-btn.primary { background: var(--brand); border-color: var(--brand); color: #fff; }
+    .pill-btn.green { background: var(--green); border-color: var(--green); color: #fff; }
+    .pill-btn.speaking { background: var(--red); border-color: var(--red); color: #fff; animation: pulse 1.2s infinite; }
+    @keyframes pulse { 50% { opacity: 0.78; } }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 455px 1fr;
+      height: calc(100vh - 58px);
+      overflow: hidden;
+    }
+    @media (max-width: 1020px) {
+      .layout { grid-template-columns: 1fr; height: auto; overflow: visible; }
+      .live-stage { height: 760px; }
+    }
+
+    /* LEFT COACH RAIL */
+    .coach-rail {
+      background: var(--surface);
+      border-right: 1px solid var(--line);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .coach-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    /* VOICE SPEAKER BANNER */
+    .voice-bar {
+      padding: 12px 16px;
+      background: linear-gradient(135deg, #fff5e9, #ffffff);
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .vb-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .vb-orb {
+      width: 40px; height: 40px; border-radius: 50%; flex: none;
+      background: linear-gradient(135deg, #ff7a1a, #ea580c);
+      color: #fff; display: grid; place-items: center; font-weight: 800; font-size: 13px;
+      box-shadow: 0 6px 16px rgba(234, 88, 12, 0.28);
+    }
+    .vb-orb.live { animation: ring 1.2s infinite; }
+    @keyframes ring { 50% { box-shadow: 0 0 0 10px rgba(234, 88, 12, 0.16); } }
+    .vb-txt strong { display: block; font-size: 13.5px; }
+    .vb-txt small { display: block; font-size: 11.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 220px; }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 14px;
+    }
+    .card.warm { background: var(--brand-s); border-color: #fed7aa; }
+    .card.green { background: var(--green-s); border-color: #a7f3d0; }
+    .card.indigo { background: var(--indigo-s); border-color: #c7d2fe; }
+    .eyebrow { font-size: 10.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.7px; color: var(--brand); margin-bottom: 4px; }
+    .card h2 { font-size: 17px; margin: 0 0 6px; line-height: 1.25; }
+    .card p { font-size: 13.5px; color: var(--ink2); margin: 0; line-height: 1.5; }
+
+    .tour-controls { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+    .btn {
+      border: 1px solid var(--line); background: var(--soft); padding: 9px 13px;
+      border-radius: 11px; font-size: 12.5px; font-weight: 800; color: var(--ink);
+    }
+    .btn.primary { background: var(--brand); border-color: var(--brand); color: #fff; }
+    .btn.green { background: var(--green); border-color: var(--green); color: #fff; }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .step-list { display: flex; flex-direction: column; gap: 6px; }
+    .step-item {
+      border: 1px solid var(--line); background: var(--surface); border-radius: 12px;
+      padding: 10px 12px; text-align: left; display: flex; align-items: center; gap: 10px;
+      transition: all 0.14s;
+    }
+    .step-item:hover { border-color: var(--brand); }
+    .step-item.active { background: var(--brand-s); border-color: var(--brand); box-shadow: 0 4px 12px rgba(234, 88, 12, 0.12); }
+    .step-num {
+      width: 26px; height: 26px; border-radius: 50%; flex: none;
+      background: var(--soft); color: var(--ink); font-size: 11.5px; font-weight: 800;
+      display: grid; place-items: center;
+    }
+    .step-item.active .step-num { background: var(--brand); color: #fff; }
+    .step-item strong { display: block; font-size: 13px; }
+    .step-item small { display: block; font-size: 11px; color: var(--muted); }
+
+    /* ASK RUKO VOICE Q&A */
+    .ask-hero {
+      display: flex; flex-direction: column; align-items: center; text-align: center;
+      padding: 16px 14px; border-radius: 18px;
+      background: linear-gradient(155deg, #fff3e5, #ffffff); border: 1px solid #fed7aa;
+    }
+    .mic-big {
+      width: 78px; height: 78px; border-radius: 50%; border: 0;
+      background: linear-gradient(145deg, #ff7a1a, #ea580c);
+      color: #fff; font-size: 12px; font-weight: 800;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+      box-shadow: 0 10px 24px rgba(234, 88, 12, 0.32);
+    }
+    .mic-big.listening { background: var(--red); animation: ring 1s infinite; }
+    .ask-form { display: flex; gap: 7px; width: 100%; margin-top: 12px; }
+    .ask-form input {
+      flex: 1; border: 1px solid var(--line); border-radius: 11px; padding: 9px 11px; font-size: 13px; background: #fff;
+    }
+    .qa-answer {
+      background: var(--green-s); border: 1px solid #a7f3d0; border-radius: 14px; padding: 13px;
+    }
+    .qa-answer h3 { margin: 0 0 6px; font-size: 14.5px; color: #065f46; }
+    .qa-answer p { font-size: 13.5px; line-height: 1.52; margin: 0 0 8px; color: var(--ink); }
+    .qa-judge-say {
+      background: #fff; border-left: 3px solid var(--brand); border-radius: 8px;
+      padding: 9px 10px; font-size: 12.5px; color: var(--ink2);
+    }
+    .q-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .q-chip {
+      border: 1px solid var(--line); background: var(--soft); border-radius: 999px;
+      padding: 6px 10px; font-size: 11.5px; font-weight: 700; color: var(--ink2); text-align: left;
+    }
+    .q-chip:hover { border-color: var(--brand); background: var(--brand-s); color: var(--brand); }
+
+    /* JOURNEY & FINALE TABLES */
+    .mini-tbl { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 6px; }
+    .mini-tbl th { text-align: left; color: var(--muted); font-size: 10.5px; text-transform: uppercase; padding: 6px 4px; border-bottom: 1.5px solid var(--line); }
+    .mini-tbl td { padding: 7px 4px; border-top: 1px solid var(--line); vertical-align: top; line-height: 1.4; }
+    .phase-box { border-left: 3px solid var(--brand); padding-left: 11px; margin-bottom: 10px; }
+    .phase-box strong { display: block; font-size: 13px; color: var(--ink); }
+    .phase-box p { font-size: 12.5px; color: var(--ink2); margin: 3px 0 0; }
+
+    /* RIGHT LIVE PROTOTYPE STAGE */
+    .live-stage {
+      position: relative;
+      background: #efe7dc;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .stage-strip {
+      background: #171412;
+      color: #fff;
+      padding: 9px 16px;
+      font-size: 12.5px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex: none;
+    }
+    .stage-strip strong { color: #fb923c; }
+    .stage-frame-wrap { position: relative; flex: 1; overflow: hidden; }
+    iframe#liveApp { width: 100%; height: 100%; border: 0; display: block; }
+
+    .timer-pill {
+      background: #0f172a; color: #fff; padding: 5px 11px; border-radius: 999px;
+      font-size: 12px; font-weight: 800; font-variant-numeric: tabular-nums;
+    }
+  </style>
+</head>
+<body>
+
+  <header class="topbar">
+    <div class="tb-brand">
+      <img src="icon.svg" alt="" width="30" height="30">
+      <div>
+        <strong>Ask Ruko · Founder Coach</strong>
+        <span>ELI5 Voice &amp; Live Visual Guide for Garima</span>
+      </div>
+    </div>
+
+    <nav class="tb-tabs" role="tablist">
+      <button class="tb-tab on" data-mode="tour" type="button">1. Live Visual Tour</button>
+      <button class="tb-tab" data-mode="ask" type="button">2. Ask Ruko (Voice)</button>
+      <button class="tb-tab" data-mode="journey" type="button">3. How I Built It</button>
+      <button class="tb-tab" data-mode="finale" type="button">4. Tomorrow's Finale</button>
+    </nav>
+
+    <div class="tb-right">
+      <button id="muteBtn" class="pill-btn" type="button">Voice: ON</button>
+      <button id="stopSpeechBtn" class="pill-btn" type="button" hidden>Stop Speaking</button>
+      <a class="pill-btn primary" href="index.html" target="_blank" rel="noopener">Open Clean Stage App</a>
+    </div>
+  </header>
+
+  <div class="layout">
+
+    <!-- LEFT: VOICE & ELI5 INTERACTIVE COACH -->
+    <aside class="coach-rail">
+      <div class="voice-bar">
+        <div class="vb-left">
+          <div class="vb-orb" id="coachOrb">R</div>
+          <div class="vb-txt">
+            <strong id="coachSpeakerTitle">Ask Ruko is ready to coach you</strong>
+            <small id="coachSpeakerSub">Click Play Tour or tap any step to highlight &amp; hear it</small>
+          </div>
+        </div>
+        <button id="autoTourBtn" class="pill-btn green" type="button">Play Full Tour</button>
+      </div>
+
+      <div class="coach-scroll">
+
+        <!-- MODE 1: 14-STEP LIVE VISUAL SPOTLIGHT TOUR -->
+        <section id="pane-tour">
+          <div class="card warm" id="activeStepCard">
+            <div class="eyebrow" id="stepEyebrow">Step 1 of 14 · Live Highlight</div>
+            <h2 id="stepTitle">Welcome to Ruko — Your Super-Smart Phone Bodyguard</h2>
+            <p id="stepEli5">Imagine a friendly guard sitting next to your Mom and Dad whenever an unknown caller rings. Truecaller only looks at the phone number (like checking an ID card). Scammers buy brand-new SIM cards every 2 hours and call on WhatsApp Video where Truecaller is completely blind. Ruko actually LISTENS to what the caller says and shouts "STOP! THIS IS A SCAM!" in Mom's own language BEFORE she shares her OTP or UPI PIN.</p>
+            <div class="qa-judge-say" style="margin-top:10px">
+              <strong>What to tell judges:</strong> <span id="stepSay">Caller ID was built for 2015 spam numbers. Ruko listens to live speech across Phone and WhatsApp in 8 Indian languages.</span>
+            </div>
+            <div class="tour-controls">
+              <button id="prevStepBtn" class="btn" type="button">← Back</button>
+              <button id="replayStepBtn" class="btn primary" type="button">Speak &amp; Highlight Again</button>
+              <button id="nextStepBtn" class="btn green" type="button">Next Feature →</button>
+            </div>
+          </div>
+
+          <div class="eyebrow" style="margin-top:12px">Tap Any Feature Below to Highlight &amp; Test It Live →</div>
+          <div id="stepList" class="step-list"></div>
+        </section>
+
+        <!-- MODE 2: ASK RUKO — INTERACTIVE VOICE Q&A -->
+        <section id="pane-ask" hidden>
+          <div class="ask-hero">
+            <button id="askMicBtn" class="mic-big" type="button">
+              <span style="font-size:20px">●</span>
+              <span id="askMicLbl">Ask Ruko</span>
+            </button>
+            <strong style="margin-top:10px;font-size:14.5px">Tap &amp; ask any question by voice (or type below)</strong>
+            <small style="color:var(--muted);font-size:12px;margin-top:3px">I'll explain it like you're 5, speak out loud, and point to the exact part of the app!</small>
+            <form id="askForm" class="ask-form" autocomplete="off">
+              <input id="askInput" type="text" placeholder="e.g. How does it work on iPhone? or What is Negation Shield?">
+              <button class="btn primary" type="submit">Ask</button>
+            </form>
+          </div>
+
+          <div id="qaAnswerBox" class="qa-answer" hidden>
+            <h3 id="qaQ"></h3>
+            <p id="qaEli5"></p>
+            <div class="qa-judge-say"><strong>Exact 15-second answer for Mentors / Jury:</strong><br><span id="qaJudge"></span></div>
+            <div class="tour-controls" style="margin-top:8px">
+              <button id="qaSpeakAgain" class="btn primary" type="button">Hear Answer Again</button>
+              <button id="qaShowLive" class="btn" type="button">Highlight on Live App →</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="eyebrow">20 Questions Mentors &amp; Judges WILL Ask You (Tap Any!)</div>
+            <div id="qChips" class="q-chips"></div>
+          </div>
+        </section>
+
+        <!-- MODE 3: HOW I BUILT IT (DEVELOPMENT PHASES IN SIMPLE ENGLISH) -->
+        <section id="pane-journey" hidden>
+          <div class="card warm">
+            <div class="eyebrow">Your Builder Story · Explain It Like a Pro</div>
+            <h2>How You Built Ruko From Scratch (4 Clear Phases)</h2>
+            <p>If a mentor asks <em>"Walk me through how you built this"</em>, just tell this simple 4-step story — zero jargon needed!</p>
+            <div class="tour-controls">
+              <button id="speakJourneyBtn" class="btn primary" type="button">Hear Full Builder Story Out Loud</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="phase-box">
+              <strong>Phase 1 — Round 1 &amp; Round 2 Idea (The First Spark)</strong>
+              <p>Started with one real Indian pain point: parents losing life savings to "Digital Arrest" and fake Bank OTP calls. Built a basic web prototype that listened to Hindi/English words and flashed a red warning with 28 starter tests.</p>
+            </div>
+            <div class="phase-box">
+              <strong>Phase 2 — Consumer Mobile Rebuild (Replacing Truecaller)</strong>
+              <p>Realized the early version looked too technical for everyday parents. Rebuilt the entire app mobile-first with 4 simple tabs (<strong>Home, Calls, Family, Safety</strong>), unified Phone + WhatsApp recent calls, private on-device Contacts (never uploaded!), Auto/Manual WhatsApp family alerts, and 1930 Cyber Police dossiers.</p>
+            </div>
+            <div class="phase-box">
+              <strong>Phase 3 — 8 Indian Languages + 72 Studio Neural Voices</strong>
+              <p>Browser robotic voices sounded scary and failed offline. Generated <strong>72 warm, human-like Indian neural voice MP3 clips</strong> across <strong>8 languages</strong> (Hindi, English, Marathi, Tamil, Telugu, Bengali, Gujarati, Kannada), fixed 100% of language bleed, and added <strong>Hands-Free Auto-Listen</strong>, <strong>Parent/Elder Mode</strong>, and the <strong>30-Sec Family Voice Practice Drill</strong>.</p>
+            </div>
+            <div class="phase-box" style="margin-bottom:0">
+              <strong>Phase 4 — Off-Script Stress Testing &amp; Best-UX Polish (Finale Build)</strong>
+              <p>Tested 18 brutal real-world off-script Indian calls and caught two big bugs: missing modern scams (OLX Army QR, Traffic Challan APK, Video Sextortion, SEBI Stock Tips, Pure Hindi Voice Clones) AND a huge false alarm when a son warns his mom about scam news! Built our <strong>Safe-Context &amp; Negation Shield</strong> (0/8 false alarms), expanded to <strong>58/58 passing tests</strong>, cleaned up the UI for Best UX, and built the <strong>Live Brain X-Ray Inspector</strong>.</p>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="eyebrow">Simple Tech Ingredients (Zero Jargon Cheat Sheet)</div>
+            <table class="mini-tbl">
+              <tr><th>Piece</th><th>5-Year-Old Explanation</th></tr>
+              <tr><td><strong>detector.js</strong></td><td>The fast brain (runs in under 2 milliseconds right on the phone, even without internet!). Knows 14 Indian scam patterns + our Safe-Context Shield so real family calls stay green.</td></tr>
+              <tr><td><strong>72 MP3 Clips</strong></td><td>Pre-recorded natural human Indian voices stored inside the app — zero robotic sound, works even in a village with zero Wi-Fi.</td></tr>
+              <tr><td><strong>server.js</strong></td><td>A tiny, zero-dependency Node.js helper that serves the app safely and handles 1930 Cyber Police email &amp; WhatsApp alert logs (and optional Cloud AI if plugged in).</td></tr>
+              <tr><td><strong>58 Automated Tests</strong></td><td>A robotic checklist we run in 3 seconds to prove every single scam is caught, zero safe calls false-alarm, all 72 audio files exist, and zero English leaks into Hindi/Tamil/etc.</td></tr>
+            </table>
+          </div>
+        </section>
+
+        <!-- MODE 4: TOMORROW'S FINALE CHEAT SHEET + 3-MIN TIMER -->
+        <section id="pane-finale" hidden>
+          <div class="card green">
+            <div class="eyebrow" style="color:var(--green)">Sunday 13 Dec 2026 · Logistics &amp; Pack List</div>
+            <h2>Scaler Campus, Electronic City (Bengaluru)</h2>
+            <table class="mini-tbl">
+              <tr><td><strong>Check-In</strong></td><td><strong>7:30 – 7:45 AM</strong> · Registration Area, <strong>Gate 6</strong></td></tr>
+              <tr><td><strong>Team Code</strong></td><td><strong>#15837</strong> · Solo Finalist: Garima Gupta</td></tr>
+              <tr><td><strong>Must Bring</strong></td><td>Event Ticket · Laptop + Charger · Govt Photo ID · <strong>Headphones with Mic!</strong></td></tr>
+              <tr><td><strong>Live Links</strong></td><td>Local: <code>localhost:8080</code> · Public: <code>garimajdh-1209.github.io/ruko/</code></td></tr>
+            </table>
+          </div>
+
+          <div class="card warm">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px">
+              <div class="eyebrow" style="margin:0">3-Minute Stage Pitch Rehearsal Timer</div>
+              <span class="timer-pill" id="stageTimer">03:00</span>
+            </div>
+            <p>Practice your 3-minute Stage 2 flow live! Hit Start and walk through the 5 exact steps below.</p>
+            <div class="tour-controls">
+              <button id="startTimerBtn" class="btn primary" type="button">Start 3-Min Rehearsal</button>
+              <button id="resetTimerBtn" class="btn" type="button">Reset</button>
+              <button id="speakPitchBtn" class="btn green" type="button">Hear 3-Min Script Out Loud</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="eyebrow">Exact Two-Stage Judging Rubric (From Your Email!)</div>
+            <table class="mini-tbl">
+              <tr><th>Stage</th><th>What They Score</th><th>How Ruko Wins It</th></tr>
+              <tr><td><strong>Round 1: Mentors</strong><br>(Everyone → Top 15)</td><td><strong>50%</strong> Build Depth<br><strong>20%</strong> Off-Script Live<br><strong>15%</strong> Voice-First<br><strong>15%</strong> User Fit</td><td>Click <strong>Pure Hindi Clone</strong> (100/100 in &lt;2ms) + <strong>Mummy Scam News Safe!</strong> (Raw 181 → 0 SAFE!) in Live Brain X-Ray!</td></tr>
+              <tr><td><strong>Round 2: 7-Person Jury</strong><br>(Top 15 → ₹7L Winner!)</td><td><strong>25%</strong> Market/Problem<br><strong>25%</strong> Competitive Edge<br><strong>25%</strong> Tech Depth<br><strong>25%</strong> Risks &amp; Challenges</td><td>Show <strong>₹22,848 Cr</strong> problem, Incoming Fresh-SIM Screen, <strong>Risks &amp; Fallbacks</strong> tab, and <strong>₹30–60/yr Bank SDK</strong> economics!</td></tr>
+            </table>
+          </div>
+
+          <div class="card">
+            <div class="eyebrow">Meet Your 7 Jury Members (Tailor Your Answers!)</div>
+            <table class="mini-tbl">
+              <tr><th>Judge</th><th>Cares Most About</th></tr>
+              <tr><td><strong>Kiran Bangalore</strong> (Microsoft GM)</td><td>Engineering depth, failure modes, offline reliability → show <strong>Live Brain X-Ray &amp; Risks tab</strong></td></tr>
+              <tr><td><strong>Suhas Motwani</strong> (Product Folks)</td><td><strong>Best UX!</strong> Clean calm Home screen, Elder Mode, zero clutter, 30-sec Coaching Drill</td></tr>
+              <tr><td><strong>Dhruv (Peak XV) · Vaishak (Nexus) · Kaushik (Together)</strong></td><td>Why Truecaller/Gemini can't copy you + CAC ₹0–12 + B2B2C Bank SDK ₹17.5 Cr ARR</td></tr>
+              <tr><td><strong>Gajendra (Cars24) · Amar (Scaler CPO)</strong></td><td>Real everyday Bharat adoption — adult kids installing Ruko for their parents</td></tr>
+            </table>
+          </div>
+        </section>
+
+      </div>
+    </aside>
+
+    <!-- RIGHT: REAL LIVE PROTOTYPE WITH VISUAL SPOTLIGHT OVERLAY -->
+    <main class="live-stage">
+      <div class="stage-strip">
+        <div><strong>LIVE PROTOTYPE VIEW:</strong> <span id="stageActionLabel">Click any step on the left — I will highlight &amp; operate the real app live!</span></div>
+        <button id="clearSpotlightBtn" class="pill-btn" style="background:#292524;color:#fff;border-color:#44403c" type="button">Clear Highlight</button>
+      </div>
+      <div class="stage-frame-wrap">
+        <iframe id="liveApp" src="index.html" title="Live Ruko Prototype"></iframe>
+      </div>
+    </main>
+
+  </div>
+
+  <script>
+  (function () {
+    "use strict";
+
+    const $ = function (id) { return document.getElementById(id); };
+    const iframe = $("liveApp");
+    let voiceOn = true;
+    let currentStep = 0;
+    let autoTourRunning = false;
+    let lastQaItem = null;
+    let timerId = null;
+    let timerSec = 180;
+
+    /* ------------------------------------------------------------------ */
+    /* 14-STEP ELI5 LIVE VISUAL TOUR (HIGHLIGHTS + CLICKS REAL APP LIVE!) */
+    /* ------------------------------------------------------------------ */
+    const TOUR_STEPS = [
+      {
+        title: "What Ruko Is (The Big Picture)",
+        short: "Bodyguard for Phone & WhatsApp calls",
+        selector: ".welcome-card",
+        tab: "home",
+        invTab: "xray",
+        eli5: "Imagine a super-smart bodyguard sitting next to your parents whenever an unknown phone or WhatsApp call comes in. Truecaller only checks the phone number — so when a scammer buys a brand-new SIM card or calls on WhatsApp Video, Truecaller knows NOTHING. Ruko actually listens to the conversation and shouts 'STOP! THIS IS A SCAM!' in your parents' own language before they share an OTP or send money.",
+        say: "Caller ID only checks phone numbers. Scammers now use fresh SIMs and WhatsApp Video — Ruko listens to live speech and protects families across 8 Indian languages."
+      },
+      {
+        title: "8 Indian Languages + 72 Human Neural Voices",
+        short: "Tap the language switcher & voice button",
+        selector: "#hearVoiceBtn",
+        tab: "home",
+        invTab: "xray",
+        action: function (doc) {
+          const sel = doc.getElementById("langSelect");
+          if (sel) { sel.value = "hi"; sel.dispatchEvent(new Event("change")); }
+        },
+        eli5: "Most apps use scary, robotic computer voices that only work with fast internet. We pre-recorded 72 warm, natural human-like Indian voices across 8 languages — Hindi, English, Marathi, Tamil, Telugu, Bengali, Gujarati, and Kannada — and stored them INSIDE the app. Even if Wi-Fi totally dies on stage tomorrow or in a small village, Ruko still speaks clearly!",
+        say: "We bundled 72 studio Indian neural voice clips across 8 languages completely offline — zero robotic TTS and zero Wi-Fi failure risk."
+      },
+      {
+        title: "Hands-Free Auto-Listen Shield",
+        short: "Works automatically without tapping",
+        selector: ".orb-top-row",
+        tab: "home",
+        invTab: "xray",
+        eli5: "During Round 2, users had to remember to tap a button every time a call started. Now you just flip this one switch ON — Ruko stays armed automatically and even listens for voice commands like 'Ruko, screen call' or 'Ruko, ask', making it truly hands-free!",
+        say: "Parents under panic shouldn't hunt for buttons — Hands-Free Auto-Listen arms protection and voice commands automatically."
+      },
+      {
+        title: "Main CTA: 'Listen to Call' Voice Orb",
+        short: "One tap during a live speaker call",
+        selector: "#listenBtn",
+        tab: "home",
+        invTab: "xray",
+        eli5: "This warm orange circle is the #1 button on the screen. If a suspicious call is happening right now, put the phone on speaker and tap this circle once. Ruko listens word-by-word, highlights red scam phrases live, and interrupts out loud in under 3 seconds.",
+        say: "One big unmistakable CTA — put the call on speaker, tap once, and Ruko catches scams in under 3 seconds."
+      },
+      {
+        title: "AI Call Screener ('Unknown Call? Let Ruko Answer')",
+        short: "Ruko talks to unknown callers BEFORE you do",
+        selector: "#openScreenCta",
+        tab: "home",
+        invTab: "xray",
+        eli5: "When an unknown number rings and Truecaller shows zero reports, don't even say hello! Tap this tile and Ruko answers for you in a polite human voice: 'Namaste, Ruko speaking — who are you calling for?' If the caller threatens arrest or asks for OTP, Ruko blocks them before your parent ever feels scared.",
+        say: "Instead of picking up a scary unknown call, Ruko screens the caller first by voice — just like a personal receptionist."
+      },
+      {
+        title: "Ask Ruko (Voice Q&A After a Call)",
+        short: "Already hung up? Just speak what happened",
+        selector: "#askBtn",
+        tab: "home",
+        invTab: "xray",
+        eli5: "Sometimes your Dad hangs up feeling confused and wonders 'Was that bank call real or fake?' He taps Ask Ruko and simply speaks what happened. Ruko asks up to 3 tiny Yes/No questions (which work by voice OR two giant buttons in noisy rooms) and tells him clearly if he is safe or should call 1930.",
+        say: "Even after a call ends, elders can talk to Ruko naturally — and noisy rooms gracefully fall back to two giant Yes/No buttons."
+      },
+      {
+        title: "30-Sec Family Voice Practice Drill",
+        short: "Weekly habit that trains parents to hang up",
+        selector: "#openCoachBtn",
+        tab: "home",
+        invTab: "xray",
+        eli5: "Judges always ask: 'Why will people keep using your app if scam calls only happen once a month?' This button is our secret retention weapon! Once a week, parents do a safe, fun 30-second voice practice call where a fake bank caller asks for OTP. Practicing hanging up builds muscle memory and earns a Family Safety Streak!",
+        say: "Our 30-second voice coaching drill turns scam safety into a weekly family habit and builds real hang-up muscle memory."
+      },
+      {
+        title: "Profile & Parent / Elder Mode (Top-Right Avatar)",
+        short: "Bigger text & calmer voice speed for seniors",
+        selector: "#profileBtn",
+        tab: "home",
+        invTab: "xray",
+        action: function (doc) {
+          const btn = doc.getElementById("profileBtn");
+          if (btn) btn.click();
+        },
+        cleanup: function (doc) {
+          const close = doc.getElementById("closeProfileBtn");
+          if (close) close.click();
+        },
+        eli5: "Tap your circular profile letter at the top right! Here you can edit your name, turn ON Parent/Elder Mode (which makes text larger, buttons clearer, and slows the voice down to a calm 0.88x speed), invite parents via WhatsApp in 1 tap, or hit 'Reset Demo Data' for a fresh stage presentation!",
+        say: "One tap activates Parent Mode — larger typography, higher contrast, and calmer neural voice pacing built for Indian seniors."
+      },
+      {
+        title: "Calls & Private Contacts Tab (Replaces Truecaller)",
+        short: "Phone + WhatsApp log, zero phonebook upload",
+        selector: "[data-nav='calls']",
+        tab: "calls",
+        invTab: "xray",
+        eli5: "This is how Ruko replaces Truecaller every single day. It shows BOTH your regular Phone calls AND WhatsApp calls in one clean list, plus lets you search your Contacts. The big privacy promise: Truecaller uploads your entire phonebook to their cloud. Ruko keeps your contacts 100% private ON YOUR PHONE — zero upload, zero ads!",
+        say: "Unified Phone + WhatsApp recent calls gives 5 to 10 daily opens, while keeping Contacts strictly on-device — never uploaded like Truecaller."
+      },
+      {
+        title: "Family Tab — Auto / Manual WhatsApp Shield + Secret Word",
+        short: "Alerts children automatically (or turn OFF for manual)",
+        selector: ".wa-card",
+        tab: "family",
+        invTab: "xray",
+        eli5: "When an elder freezes during a scam, Ruko protects them automatically! With this green switch ON, Ruko sends a WhatsApp alert to their son or daughter after a 5-second countdown (which can be cancelled if needed). If someone prefers full manual control, just flip the switch OFF — then it only sends when they tap the button! Plus, our Family Secret Word ('KESAR') defeats fake AI voice-clone accident scams.",
+        say: "Adult children install Ruko for both parents and become their WhatsApp Guardian — giving us a 2x viral family wedge with near-zero acquisition cost."
+      },
+      {
+        title: "Safety Tab — Auto Cyber Police (1930) Reporting",
+        short: "Seals evidence dossier & emails Cyber Crime Branch",
+        selector: "#cyberCellSelect",
+        tab: "safety",
+        invTab: "xray",
+        eli5: "Whenever Ruko stops a scammer, it automatically writes up a neat police report with the scammer's number, exact scam type, timestamp, and words spoken — ready to email to India's 1930 Cyber Crime Branch (Delhi IFSO, Mumbai, Bengaluru CEN, Hyderabad, or even a judge's test email live!). We are 100% honest: today it sends real emails & 1-tap tel:1930, and is pre-formatted for official government Chakshu B2G API integration.",
+        say: "Every stopped scam generates a timestamped 1930 evidence dossier ready for Cyber Cell email dispatch today and B2G Chakshu API tomorrow."
+      },
+      {
+        title: "STAGE 1 WINNER: Live Brain X-Ray (Scam Test)",
+        short: "Watch Pure Hindi Voice-Clone caught in <2ms!",
+        selector: "[data-stress='hindiClone']",
+        tab: "home",
+        invTab: "xray",
+        action: function (doc) {
+          const b = doc.querySelector("[data-stress='hindiClone']");
+          if (b) b.click();
+        },
+        eli5: "THIS is the button that will make mentors drop their jaws tomorrow! Watch the right panel: I just ran a pure Hindi fake-accident voice-clone scam. In under 2 milliseconds — with ZERO internet needed — Ruko detected Devanagari script, caught 5 separate scam clues plus 4 combo bonuses, and scored 100 out of 100 SCAM!",
+        say: "Watch our Live Brain X-Ray catch a pure Hindi voice-clone scam in under 2 milliseconds offline, showing every signal weight and combination bonus."
+      },
+      {
+        title: "STAGE 1 KNOCKOUT: Safe-Context & Negation Shield!",
+        short: "Watch 'Mummy Scam News' drop from Raw 181 → 0 SAFE!",
+        selector: "[data-stress='mummyNews']",
+        tab: "home",
+        invTab: "xray",
+        action: function (doc) {
+          const b = doc.querySelector("[data-stress='mummyNews']");
+          if (b) b.click();
+        },
+        eli5: "NOW watch the ultimate proof of real engineering! Suppose a son calls his mom and says: 'Mummy, aaj news mein digital arrest ke scam ho rahe hain, kisi ko OTP mat dena.' A dumb AI sees the words 'digital arrest' and 'OTP' and screams RED ALERT! Watch our X-Ray: raw score was 181, and our Safe-Context Negation Shield saw it's a warning about news and forced it straight to ZERO — SAFE! That's why we have 0 false alarms across 8 tricky real calls!",
+        say: "Any basic AI triggers false alarms on scam news. Our Safe-Context Negation Shield dropped a raw 181 score straight to 0 SAFE in 1.3ms — 0 out of 8 false alarms."
+      },
+      {
+        title: "STAGE 2 JURY CLOSER: Risks & Fallbacks + Moat & Economics",
+        short: "Answers the exact 50% Jury business & risk criteria",
+        selector: "[data-inv-tab='risks']",
+        tab: "home",
+        invTab: "risks",
+        eli5: "Finally, in Round 2 the 7-person Jury grades 25% on Risks & Challenges and 50% on Market & Competitive Edge. Click 'Risks & Fallbacks' to show how we handle iOS/Android call locks, rural 2G, false alarms, and zero-day scams honestly. Then click 'Moat & Economics' to show how Ruko stays FREE forever for Indian families while banks and UPI apps pay ₹30–₹60 per user per year to embed Ruko Inside!",
+        say: "Free forever for Indian families, under ₹4/user/yr serving cost, funded B2B2C by banks and UPI apps at ~85% gross margin — 50 lakh users equals ₹17.5 Crore ARR."
+      }
+    ];
+
+    /* ------------------------------------------------------------------ */
+    /* 20 MENTOR / JURY / ELI5 Q&A KNOWLEDGE BASE FOR "ASK RUKO" VOICE    */
+    /* ------------------------------------------------------------------ */
+    const QA_BANK = [
+      {
+        q: "What is Ruko in 10 seconds?",
+        keys: ["what is ruko", "about", "explain", "prototype", "summary", "overview"],
+        stepIdx: 0,
+        eli5: "Ruko is like a friendly bodyguard for your parents' phone and WhatsApp calls. When a scammer pretends to be CBI police, a bank manager, or your child in an accident, Ruko hears the trick in under 3 seconds, shouts 'STOP!' in your parents' own language, alerts the family on WhatsApp, and prepares a 1930 Cyber Police report.",
+        judge: "Ruko is India's voice-first family scam shield. Caller ID stops at the number; Ruko listens to live Phone & WhatsApp speech across 8 Indian languages offline and acts automatically."
+      },
+      {
+        q: "How do we beat Truecaller & Airtel AI?",
+        keys: ["truecaller", "airtel", "competitor", "compare", "replace", "better", "gemini"],
+        stepIdx: 8,
+        eli5: "Truecaller is like a list of bad people written down yesterday. If a crook wears a brand-new mask (a fresh SIM card bought 10 minutes ago) or knocks on the back door (WhatsApp Video), Truecaller has NO clue! Airtel AI only sees normal cellular calls — it's 100% blind on WhatsApp and goes silent once you pick up. Ruko actually listens to what they SAY.",
+        judge: "Truecaller & Airtel are blind to fresh 2-hour SIMs and encrypted WhatsApp Video. Google Gemini Nano is English-first and flagship-only. Ruko owns 8-language Indian voice intent + the WhatsApp Family Shield."
+      },
+      {
+        q: "How does it work on iPhone & Android if OS blocks call recording?",
+        keys: ["iphone", "ios", "android", "block", "os", "recording", "sip", "call audio", "native"],
+        stepIdx: 13,
+        eli5: "Great catch! Apple and Google do NOT let normal apps secretly record phone calls. So we DON'T hack the phone! Instead, we use a super clean, 100% legal phone company trick called Conditional Call-Forwarding (the exact trick RoboKiller uses). When an unknown number rings and you tap Screen, the call forwards to Ruko's voice receptionist on a safe voice bridge — works identically on BOTH iPhone and Android! And for WhatsApp Video, Speaker Shield listens right on the phone.",
+        judge: "Zero OS hacks. Unknown calls route via Conditional Call-Forwarding to a low-latency SIP Voice Bridge — 100% App Store & Play Store compliant on iOS and Android, paired with Speaker Shield for WhatsApp and a Pre-UPI Bank SDK."
+      },
+      {
+        q: "What if campus Wi-Fi or village internet dies?",
+        keys: ["wifi", "internet", "offline", "rural", "2g", "network", "fail", "slow"],
+        stepIdx: 1,
+        eli5: "Nothing breaks! Think of Ruko like having a pocket dictionary AND recorded voice messages saved right inside your phone — you don't need Google or Wi-Fi to read them. Both our scam brain (under 2 milliseconds!) AND all 72 human Indian voice clips live 100% offline. Even in a loud room where voice struggles, Ruko automatically shows 2 giant Yes/No buttons.",
+        judge: "Layer 1+2 detection runs locally in under 5ms and all 72 studio Indian neural MP3 clips are bundled offline. Noisy environments degrade gracefully to 2 giant high-contrast Yes/No tap buttons."
+      },
+      {
+        q: "Explain the Safe-Context & Negation Shield like I'm 5",
+        keys: ["negation", "false alarm", "safe context", "mummy", "news", "branch", "mistake"],
+        stepIdx: 12,
+        eli5: "Suppose you call your Mom and say 'Mummy, news mein digital arrest scam ho rahe hain, kisi ko OTP mat dena!' A silly robot hears the words 'digital arrest' and 'OTP' and screams SCAM! Our smart Negation Shield understands context — it hears 'news mein' and 'mat dena' (don't give!) and says 'Relax, that's a loving warning, NOT a scammer!' It also knows real bank managers invite you to the bank branch in person rather than asking for OTP on the phone.",
+        judge: "Our Safe-Context & Negation Shield distinguishes scam-awareness news talk, in-person bank/police visits, outgoing friend returns, and routine family fees — giving 0/8 false alarms on tricky safe calls."
+      },
+      {
+        q: "What happens if a mentor tries to break Ruko off-script?",
+        keys: ["break", "off script", "mentor", "test", "stress", "olx", "challan", "sextortion", "sebi"],
+        stepIdx: 11,
+        eli5: "We literally tried to break it ourselves first with 18 nasty real Indian calls! We found 5 missing scams and 4 false alarms, and fixed every single one. Now Ruko catches OLX Army QR scams, fake Traffic Challan APKs, Video Sextortion, Illegal Loan-App photo blackmail, fake SEBI stock tips, and pure Devanagari Hindi voice clones — 58 out of 58 automated tests pass! Even better, mentors can type ANY random Hinglish line in our Live Brain X-Ray box right in front of them.",
+        judge: "We stress-tested 18 off-script Indian calls covering 14 scam families and 8 tricky safe calls — 58/58 automated tests pass in 3 seconds, and you can test any custom off-script sentence live in our X-Ray panel."
+      },
+      {
+        q: "How does Ruko make money if it's free for families?",
+        keys: ["money", "business", "revenue", "economics", "monetize", "price", "bank", "sdk", "cac", "investor"],
+        stepIdx: 13,
+        eli5: "Families NEVER pay a single rupee and NEVER see ugly ads! Who loses ₹22,848 Crore every year to call fraud and gets fined by RBI? Banks, UPI apps, and insurance companies! Because Ruko runs on the phone, serving one user costs us less than ₹4 a year. Banks happily pay us ₹30 to ₹60 per user per year to embed 'Ruko Inside' their banking app right before a UPI transfer. Plus we share 25% commission on ₹99/year cyber micro-insurance.",
+        judge: "Free forever B2C creates a ₹0–₹12 viral family CAC; serving cost is under ₹4/user/yr (on-device). Monetized B2B2C via ₹30–₹60/user/yr Bank & UPI SDKs (~85% margin; 50L bank users = ₹17.5 Cr ARR)."
+      },
+      {
+        q: "How does the WhatsApp Family Shield & Disable option work?",
+        keys: ["whatsapp", "family", "auto", "manual", "disable", "countdown", "secret word", "kesar"],
+        stepIdx: 9,
+        eli5: "On the Family tab there is one big green ON/OFF switch. When Auto is ON and a scam hits, Ruko starts a 5-second countdown (with a Cancel button in case it's not needed) and then alerts your son or daughter on WhatsApp automatically — super helpful if an elder panics and freezes! If someone wants full manual control, they simply switch Auto OFF and get a 1-tap manual WhatsApp button instead. And if someone pretends to be their child in an accident, Ruko reminds them to ask their Family Secret Word ('KESAR').",
+        judge: "Configurable Auto mode (5-second cancelable countdown) + Manual override switch gives safety without nagging, while Family Secret Word defeats AI voice-cloning scams."
+      },
+      {
+        q: "Is the Cyber Police (1930) email real or simulated?",
+        keys: ["cyber", "police", "1930", "chakshu", "email", "government", "fake", "real"],
+        stepIdx: 10,
+        eli5: "Always be 100% honest — judges LOVE honesty! Tell them: 'India's government 1930 portal doesn't have an open public API yet, so we label the 1930 acknowledgement transparently as a B2G Preview. What IS 100% live today is that Ruko automatically builds a complete evidence dossier (caller number, timestamp, scam type, transcript), sends a real email via mailto or our Node server relay, and gives a 1-tap call to 1930.'",
+        judge: "Transparently labeled B2G preview ready for official DoT Chakshu / I4C 1930 API; live today with automated evidence dossiers, real email dispatch, and 1-tap tel:1930."
+      },
+      {
+        q: "How do you protect user privacy if you ask for Contacts?",
+        keys: ["privacy", "contacts", "dpdp", "upload", "data", "safe"],
+        stepIdx: 8,
+        eli5: "Think of it like locking your diary in your bedroom drawer vs. photocopying it for strangers. Truecaller uploads your whole contact list to their servers so strangers can search your name. Ruko reads your contacts ONLY inside your own phone to recognize 'Mom' or 'Doctor' and fill your Family Shield — ZERO contacts ever leave your device!",
+        judge: "100% on-device Contacts access only — zero server upload, zero phonebook harvesting, fully aligned with India's DPDP privacy expectations."
+      },
+      {
+        q: "Why will people open Ruko daily (Retention)?",
+        keys: ["retention", "daily", "habit", "churn", "open", "coach", "drill", "streak"],
+        stepIdx: 6,
+        eli5: "Three everyday reasons: First, Ruko replaces Truecaller as your unified Phone + WhatsApp recent call log & private contact search (opened 5–10 times a day!). Second, adult kids install it on their parents' phones so the whole family stays linked. Third, our weekly 30-second Family Voice Practice Drill keeps elders sharp and builds a fun Family Safety Streak.",
+        judge: "Daily caller-log utility (5–10× opens), 2× adult-child-to-parents viral install loop, and weekly 30-second Family Voice Coaching streaks."
+      },
+      {
+        q: "Explain the 3-Layer Hybrid AI brain in simple words",
+        keys: ["ai", "brain", "layer", "regex", "llm", "semantic", "architecture", "technical", "depth"],
+        stepIdx: 11,
+        eli5: "Think of Ruko's brain like 3 security guards working together! Guard 1 (under 2 milliseconds, offline) instantly spots 14 known Indian scams like Digital Arrest, OLX QR, or Traffic Challan APKs. Guard 2 (Safe-Context Shield + Semantic Triads, also offline!) catches sneaky new tricks that avoid normal buzzwords AND stops false alarms on scam news. Guard 3 (optional Cloud LLM in server.js) can verify brand-new weird scripts whenever internet is on!",
+        judge: "3-Layer Hybrid Brain: <5ms Layer 1 Rules (14 Indian scam families + 9 combos), Safe-Context Negation Shield (0/8 false alarms), Layer 2 Semantic Intent Triads, plus optional Layer 3 Cloud LLM (/api/analyze-ai)."
+      },
+      {
+        q: "What are the exact hackathon requirements & scoring criteria?",
+        keys: ["criteria", "rubric", "requirement", "judging", "score", "points", "round 1", "round 2", "win"],
+        stepIdx: 13,
+        eli5: "Tomorrow has TWO stages! Stage 1 (Mentors pick Top 15): 50% Build Depth (real logic beyond APIs!), 20% Off-Script Reliability (they try to break it!), 15% Voice-First Flow, 15% User Fit. Stage 2 (7-person Jury picks the ₹7 Lakh Winner!): 25% Market & Problem, 25% Competitive Edge, 25% Technical Depth, 25% Risks & Challenges. Plus 3 special awards: Best UX, Best Use of Voice, and Moonshot!",
+        judge: "Every single rubric box is proven live: 58/58 tests & Live X-Ray for Stage 1; Best-UX UI, 72 offline voices, Risks & Fallbacks tab, and B2B2C unit economics for Stage 2."
+      },
+      {
+        q: "What do I say in my 3-minute stage pitch?",
+        keys: ["pitch", "stage", "present", "demo", "3 minute", "script", "choreography"],
+        stepIdx: 0,
+        eli5: "Super easy 5-beat rhythm: (1) 0:00–0:25: Share the ₹22,848 Crore pain + tap Swara Hindi & Tamil neural voices offline. (2) 0:25–0:55: Screen an unknown fresh-SIM call on Calls tab where Truecaller shows 0 reports. (3) 0:55–1:40: Watch the Red Alert speak out loud + 5s Auto-WhatsApp + 1930 dossier. (4) 1:40–2:15: Click 'Mummy Scam News Safe!' on Live Brain X-Ray (Raw 181 → 0!) and show 'Risks & Fallbacks'. (5) 2:15–3:00: Show 30-sec Practice Drill + B2B2C ₹17.5 Cr ARR bank SDK economics and close with: 'When the scammer's voice is on the phone, Ruko's voice is in the room!'",
+        judge: "Hook → Fresh-SIM Screen → Red Voice Alert + Auto WhatsApp/1930 → Negation Shield + Risks → B2B2C Economics → Mic-drop closing line."
+      },
+      {
+        q: "What should I bring & when should I arrive tomorrow?",
+        keys: ["time", "venue", "where", "gate", "bring", "check in", "ticket", "code", "headphones"],
+        stepIdx: 0,
+        eli5: "Arrive at Scaler Campus, Electronic City, Bengaluru between 7:30 and 7:45 AM sharp at Gate 6 Registration Area! Your Team Check-In Code is 15837. Pack 5 things tonight: Event Ticket, Laptop + Charger, Government Photo ID, and Headphones with a Mic (super important for voice demos in a loud hall!).",
+        judge: "Sunday 13 Dec 2026 · 7:30–7:45 AM · Gate 6, Scaler Campus Electronic City · Team #15837 · Bring headphones with mic!"
+      },
+      {
+        q: "What did I build in each development phase?",
+        keys: ["phase", "phases", "build", "journey", "scratch", "round 1", "round 2", "round 3", "history"],
+        stepIdx: 0,
+        eli5: "Phase 1 (Round 2): Basic Hindi/English scam detector with 28 tests. Phase 2: Complete mobile-first Truecaller replacement with 4 tabs, Contacts, Phone+WhatsApp logs, Auto/Manual WhatsApp Shield, and 1930 dossiers. Phase 3: Upgraded to 8 Indian languages with 72 offline studio neural voices, Hands-Free Auto-Listen, Parent Mode, and 30-sec Voice Coaching. Phase 4 (Finale): Ran 18 off-script stress tests, added 5 modern Indian scams + Safe-Context Negation Shield (58/58 tests!), cleaned UI for Best UX, and built the Live Brain X-Ray Inspector!",
+        judge: "Four deliberate iterations driven by real user & off-script stress-test feedback — moving from a 28-test Round 2 prototype to a 58-test, 8-language offline-first finale product."
+      }
+    ];
+
+    /* ------------------------------------------------------------------ */
+    /* SPEECH SYNTHESIS (WARM HUMAN ENGLISH VOICE FOR COACH)              */
+    /* ------------------------------------------------------------------ */
+    function pickCoachVoice() {
+      if (!("speechSynthesis" in window)) return null;
+      const voices = window.speechSynthesis.getVoices() || [];
+      return (
+        voices.find(function (v) { return /en-IN/i.test(v.lang) && /neural|natural|rishi|veena|neerja|google|samantha/i.test(v.name); }) ||
+        voices.find(function (v) { return /en-IN/i.test(v.lang); }) ||
+        voices.find(function (v) { return /samantha|karen|google us|natural/i.test(v.name); }) ||
+        voices.find(function (v) { return /^en/i.test(v.lang); }) ||
+        null
+      );
+    }
+
+    function stopSpeaking() {
+      if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+      $("coachOrb").classList.remove("live");
+      $("stopSpeechBtn").hidden = true;
+    }
+
+    function speak(text, onDone) {
+      stopSpeaking();
+      if (!voiceOn || !("speechSynthesis" in window)) {
+        if (onDone) setTimeout(onDone, 300);
+        return;
+      }
+      const u = new SpeechSynthesisUtterance(text);
+      const v = pickCoachVoice();
+      if (v) { u.voice = v; u.lang = v.lang; } else { u.lang = "en-IN"; }
+      u.rate = 0.98;
+      u.pitch = 1.02;
+      $("coachOrb").classList.add("live");
+      $("stopSpeechBtn").hidden = false;
+      u.onend = function () {
+        $("coachOrb").classList.remove("live");
+        $("stopSpeechBtn").hidden = true;
+        if (onDone) onDone();
+      };
+      u.onerror = function () {
+        $("coachOrb").classList.remove("live");
+        $("stopSpeechBtn").hidden = true;
+        if (onDone) onDone();
+      };
+      window.speechSynthesis.speak(u);
+    }
+
+    /* ------------------------------------------------------------------ */
+    /* LIVE VISUAL SPOTLIGHT INSIDE EMBEDDED REAL PROTOTYPE IFRAME        */
+    /* ------------------------------------------------------------------ */
+    function getAppDoc() {
+      try { return iframe.contentDocument || iframe.contentWindow.document; }
+      catch (e) { return null; }
+    }
+
+    function ensureSpotlightCSS(doc) {
+      if (!doc || doc.getElementById("coachSpotStyle")) return;
+      const st = doc.createElement("style");
+      st.id = "coachSpotStyle";
+      st.textContent =
+        ".coach-spot-target{position:relative!important;z-index:90!important;outline:4px solid #ea580c!important;outline-offset:4px!important;box-shadow:0 0 0 10px rgba(234,88,12,0.22),0 14px 36px rgba(234,88,12,0.34)!important;border-radius:16px!important;transition:all 0.25s ease!important;}" +
+        ".coach-spot-tag{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:999;background:#171412;color:#fff;padding:10px 18px;border-radius:999px;font-family:'Plus Jakarta Sans',sans-serif;font-size:13px;font-weight:800;box-shadow:0 12px 30px rgba(0,0,0,0.35);border:2px solid #fb923c;pointer-events:none;}";
+      doc.head.appendChild(st);
+    }
+
+    function clearSpotlight() {
+      const doc = getAppDoc();
+      if (!doc) return;
+      doc.querySelectorAll(".coach-spot-target").forEach(function (el) { el.classList.remove("coach-spot-target"); });
+      const oldTag = doc.getElementById("coachSpotTag");
+      if (oldTag) oldTag.remove();
+      // Close profile modal if open
+      const prof = doc.getElementById("profileOverlay");
+      if (prof && !prof.hidden) {
+        const c = doc.getElementById("closeProfileBtn");
+        if (c) c.click();
+      }
+    }
+
+    function highlightInLiveApp(step) {
+      const doc = getAppDoc();
+      if (!doc) return;
+      ensureSpotlightCSS(doc);
+      clearSpotlight();
+
+      // Switch mobile tab if requested
+      if (step.tab) {
+        const navBtn = doc.querySelector("[data-nav='" + step.tab + "']");
+        if (navBtn) navBtn.click();
+      }
+      // Switch desktop inspector tab if requested
+      if (step.invTab) {
+        const invBtn = doc.querySelector("[data-inv-tab='" + step.invTab + "']");
+        if (invBtn) invBtn.click();
+      }
+      // Run any live action (like clicking Pure Hindi Clone or Mummy Scam News!)
+      if (typeof step.action === "function") {
+        setTimeout(function () { step.action(doc); }, 180);
+      }
+
+      setTimeout(function () {
+        const el = step.selector ? doc.querySelector(step.selector) : null;
+        if (el) {
+          el.classList.add("coach-spot-target");
+          el.scrollIntoView({ behavior: "smooth", block: "center" });
+        }
+        const tag = doc.createElement("div");
+        tag.id = "coachSpotTag";
+        tag.className = "coach-spot-tag";
+        tag.textContent = "Highlighted Live: " + step.title;
+        doc.body.appendChild(tag);
+      }, 220);
+
+      $("stageActionLabel").textContent = "Highlighting: " + step.title;
+    }
+
+    /* ------------------------------------------------------------------ */
+    /* RENDER TOUR STEPS & CONTROLS                                       */
+    /* ------------------------------------------------------------------ */
+    function renderStepList() {
+      const box = $("stepList");
+      box.innerHTML = TOUR_STEPS.map(function (s, idx) {
+        return (
+          '<button class="step-item' + (idx === currentStep ? ' active' : '') + '" data-step-idx="' + idx + '" type="button">' +
+            '<span class="step-num">' + (idx + 1) + '</span>' +
+            '<div><strong>' + s.title + '</strong><small>' + s.short + '</small></div>' +
+          '</button>'
+        );
+      }).join("");
+      box.querySelectorAll("[data-step-idx]").forEach(function (b) {
+        b.addEventListener("click", function () {
+          autoTourRunning = false;
+          $("autoTourBtn").textContent = "Play Full Tour";
+          goToStep(Number(b.dataset.stepIdx), true);
+        });
+      });
+    }
+
+    function goToStep(idx, shouldSpeak) {
+      if (idx < 0 || idx >= TOUR_STEPS.length) return;
+      currentStep = idx;
+      const s = TOUR_STEPS[idx];
+      $("stepEyebrow").textContent = "Step " + (idx + 1) + " of " + TOUR_STEPS.length + " · Live Highlight";
+      $("stepTitle").textContent = s.title;
+      $("stepEli5").textContent = s.eli5;
+      $("stepSay").textContent = s.say;
+      $("prevStepBtn").disabled = idx === 0;
+      $("nextStepBtn").textContent = idx === TOUR_STEPS.length - 1 ? "Finish Tour ✓" : "Next Feature →";
+      $("coachSpeakerTitle").textContent = "Explaining Step " + (idx + 1) + ": " + s.title;
+      $("coachSpeakerSub").textContent = s.short;
+      renderStepList();
+      highlightInLiveApp(s);
+
+      if (shouldSpeak) {
+        speak(s.title + ". " + s.eli5 + " If a judge asks, simply say: " + s.say, function () {
+          if (autoTourRunning) {
+            if (currentStep < TOUR_STEPS.length - 1) {
+              setTimeout(function () { if (autoTourRunning) goToStep(currentStep + 1, true); }, 750);
+            } else {
+              autoTourRunning = false;
+              $("autoTourBtn").textContent = "Play Full Tour";
+            }
+          }
+        });
+      }
+    }
+
+    /* ------------------------------------------------------------------ */
+    /* ASK RUKO — VOICE + TEXT Q&A ENGINE                                 */
+    /* ------------------------------------------------------------------ */
+    function renderQChips() {
+      const box = $("qChips");
+      box.innerHTML = QA_BANK.map(function (item, idx) {
+        return '<button class="q-chip" data-qa="' + idx + '" type="button">' + item.q + '</button>';
+      }).join("");
+      box.querySelectorAll("[data-qa]").forEach(function (b) {
+        b.addEventListener("click", function () {
+          showQaAnswer(QA_BANK[Number(b.dataset.qa)]);
+        });
+      });
+    }
+
+    function matchQuestion(text) {
+      const q = String(text || "").toLowerCase();
+      let best = null, bestScore = 0;
+      QA_BANK.forEach(function (item) {
+        let sc = 0;
+        item.keys.forEach(function (k) { if (q.indexOf(k) !== -1) sc += k.length + 3; });
+        if (sc > bestScore) { bestScore = sc; best = item; }
+      });
+      return best || {
+        q: text,
+        stepIdx: 0,
+        eli5: "Here is the simplest way to remember Ruko: Truecaller only checks phone numbers, so it fails on fresh SIM cards and WhatsApp Video. Ruko listens to live speech across 8 Indian languages completely offline (72 studio voices, under 2ms brain, 58/58 tests!), interrupts scammers before any OTP is shared, alerts family on WhatsApp, and creates a 1930 Cyber Police report.",
+        judge: "Ruko replaces number-based Caller ID with real-time 8-language offline Voice Call Intelligence, backed by our Safe-Context Negation Shield (0/8 false alarms) and B2B2C Bank SDK economics."
+      };
+    }
+
+    function showQaAnswer(item) {
+      lastQaItem = item;
+      $("qaAnswerBox").hidden = false;
+      $("qaQ").textContent = item.q;
+      $("qaEli5").textContent = item.eli5;
+      $("qaJudge").textContent = item.judge;
+      $("coachSpeakerTitle").textContent = "Ask Ruko answering…";
+      $("coachSpeakerSub").textContent = item.q;
+      if (typeof item.stepIdx === "number" && TOUR_STEPS[item.stepIdx]) {
+        highlightInLiveApp(TOUR_STEPS[item.stepIdx]);
+      }
+      speak(item.eli5 + " And for the panel, you can say: " + item.judge);
+    }
+
+    // Voice recognition for "Ask Ruko" mic button
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    let rec = null;
+    $("askMicBtn").addEventListener("click", function () {
+      stopSpeaking();
+      if (!SR) {
+        $("askInput").focus();
+        $("coachSpeakerTitle").textContent = "Type your question below (mic needs Chrome/Edge)";
+        return;
+      }
+      if (rec) { try { rec.stop(); } catch (e) {} rec = null; return; }
+      rec = new SR();
+      rec.lang = "en-IN";
+      rec.interimResults = false;
+      $("askMicBtn").classList.add("listening");
+      $("askMicLbl").textContent = "Listening…";
+      rec.onresult = function (e) {
+        const spoken = e.results[0][0].transcript;
+        $("askInput").value = spoken;
+        showQaAnswer(matchQuestion(spoken));
+      };
+      rec.onend = function () {
+        $("askMicBtn").classList.remove("listening");
+        $("askMicLbl").textContent = "Ask Ruko";
+        rec = null;
+      };
+      rec.onerror = function () {
+        $("askMicBtn").classList.remove("listening");
+        $("askMicLbl").textContent = "Ask Ruko";
+        rec = null;
+      };
+      rec.start();
+    });
+
+    $("askForm").addEventListener("submit", function (e) {
+      e.preventDefault();
+      const val = $("askInput").value.trim();
+      if (!val) return;
+      showQaAnswer(matchQuestion(val));
+    });
+    $("qaSpeakAgain").addEventListener("click", function () { if (lastQaItem) showQaAnswer(lastQaItem); });
+    $("qaShowLive").addEventListener("click", function () {
+      if (lastQaItem && TOUR_STEPS[lastQaItem.stepIdx]) highlightInLiveApp(TOUR_STEPS[lastQaItem.stepIdx]);
+    });
+
+    /* ------------------------------------------------------------------ */
+    /* NAVIGATION, AUTO-TOUR, BUILDER STORY & 3-MINUTE STAGE TIMER        */
+    /* ------------------------------------------------------------------ */
+    document.querySelectorAll("[data-mode]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        const m = b.dataset.mode;
+        document.querySelectorAll("[data-mode]").forEach(function (x) { x.classList.toggle("on", x.dataset.mode === m); });
+        ["tour", "ask", "journey", "finale"].forEach(function (p) { $("pane-" + p).hidden = p !== m; });
+      });
+    });
+
+    $("prevStepBtn").addEventListener("click", function () { autoTourRunning = false; $("autoTourBtn").textContent = "Play Full Tour"; goToStep(currentStep - 1, true); });
+    $("nextStepBtn").addEventListener("click", function () { autoTourRunning = false; $("autoTourBtn").textContent = "Play Full Tour"; if (currentStep < TOUR_STEPS.length - 1) goToStep(currentStep + 1, true); else clearSpotlight(); });
+    $("replayStepBtn").addEventListener("click", function () { goToStep(currentStep, true); });
+
+    $("autoTourBtn").addEventListener("click", function () {
+      if (autoTourRunning) {
+        autoTourRunning = false;
+        stopSpeaking();
+        $("autoTourBtn").textContent = "Play Full Tour";
+        return;
+      }
+      document.querySelector("[data-mode='tour']").click();
+      autoTourRunning = true;
+      $("autoTourBtn").textContent = "Pause Tour";
+      goToStep(currentStep, true);
+    });
+
+    $("muteBtn").addEventListener("click", function () {
+      voiceOn = !voiceOn;
+      $("muteBtn").textContent = voiceOn ? "Voice: ON" : "Voice: OFF";
+      if (!voiceOn) stopSpeaking();
+    });
+    $("stopSpeechBtn").addEventListener("click", function () { autoTourRunning = false; $("autoTourBtn").textContent = "Play Full Tour"; stopSpeaking(); });
+    $("clearSpotlightBtn").addEventListener("click", clearSpotlight);
+
+    $("speakJourneyBtn").addEventListener("click", function () {
+      speak("Here is how you built Ruko from scratch in four clear phases. Phase one was your Round 2 starter idea: catching Hindi and English digital arrest and OTP scams with 28 starter tests. Phase two was your consumer mobile rebuild: turning Ruko into a calm 4-tab Truecaller replacement with Phone and WhatsApp call logs, private on-device contacts, Auto and Manual WhatsApp family alerts, and 1930 Cyber Police dossiers. Phase three solved voice for all of India: 72 offline studio neural voice clips across 8 languages, Hands-Free Auto-Listen, Parent Mode, and the 30-second Family Voice Practice drill. Phase four was your finale hardening: you ran 18 brutal off-script stress tests, added 5 modern Indian scams plus the Safe-Context Negation Shield with zero false alarms, achieved 58 out of 58 passing tests, and built the Live Brain X-Ray Inspector!");
+    });
+
+    $("speakPitchBtn").addEventListener("click", function () {
+      speak("Here is your winning 3-minute stage flow. First 25 seconds: India lost 22,848 crore rupees to cyber call fraud last year because Truecaller only checks numbers and is 100 percent blind on fresh SIMs and WhatsApp calls. Tap Swara Hindi and Tamil neural voices offline. Next 30 seconds: go to Calls, screen an unknown fresh SIM with zero Truecaller reports, and tap Let Ruko Answer. Next 45 seconds: let the live waveform and red voice alert interrupt out loud, triggering the 5-second Auto WhatsApp countdown and 1930 Cyber Police dossier. Next 35 seconds: click Mummy Scam News Safe on the Live Brain X-Ray to prove Raw 181 drops straight to Zero SAFE in 1.3 milliseconds, then open the Risks and Fallbacks tab. Final 45 seconds: show the 30-second Practice Drill and Moat and Economics tab — free forever for families, under 4 rupees serving cost, funded by banks at 30 to 60 rupees per user per year. Close with: When the scammer's voice is on the phone, Ruko's voice is in the room!");
+    });
+
+    function paintTimer() {
+      const m = Math.floor(timerSec / 60), s = timerSec % 60;
+      $("stageTimer").textContent = "0" + m + ":" + (s < 10 ? "0" : "") + s;
+    }
+    $("startTimerBtn").addEventListener("click", function () {
+      if (timerId) { clearInterval(timerId); timerId = null; $("startTimerBtn").textContent = "Resume 3-Min"; return; }
+      $("startTimerBtn").textContent = "Pause Timer";
+      timerId = setInterval(function () {
+        if (timerSec <= 0) { clearInterval(timerId); timerId = null; speak("Time is up! Great rehearsal!"); $("startTimerBtn").textContent = "Start 3-Min Rehearsal"; return; }
+        timerSec--; paintTimer();
+      }, 1000);
+    });
+    $("resetTimerBtn").addEventListener("click", function () {
+      if (timerId) { clearInterval(timerId); timerId = null; }
+      timerSec = 180; paintTimer(); $("startTimerBtn").textContent = "Start 3-Min Rehearsal";
+    });
+
+    // Init
+    if ("speechSynthesis" in window) { window.speechSynthesis.getVoices(); window.speechSynthesis.onvoiceschanged = pickCoachVoice; }
+    renderStepList();
+    renderQChips();
+    iframe.addEventListener("load", function () {
+      goToStep(0, false);
+    });
+  })();
+  </script>
+</body>
+</html>
