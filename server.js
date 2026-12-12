@@ -10,6 +10,21 @@ const http = require("node:http");
 const fs = require("node:fs");
 const path = require("node:path");
 
+// Auto-load local gitignored .env (zero dependencies) so optional API keys work seamlessly on `node server.js`
+(function loadLocalEnv() {
+  const envPath = path.join(__dirname, ".env");
+  if (!fs.existsSync(envPath)) return;
+  fs.readFileSync(envPath, "utf8").split(/\r?\n/).forEach(function (line) {
+    const trimmed = line.trim();
+    if (!trimmed || trimmed.startsWith("#")) return;
+    const eq = trimmed.indexOf("=");
+    if (eq <= 0) return;
+    const k = trimmed.slice(0, eq).trim();
+    const v = trimmed.slice(eq + 1).trim().replace(/^["']|["']$/g, "");
+    if (k && v && !process.env[k]) process.env[k] = v;
+  });
+})();
+
 const WEB_DIR = path.join(__dirname, "web");
 const MIME = {
   ".html": "text/html; charset=utf-8",
