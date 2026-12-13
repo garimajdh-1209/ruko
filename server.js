@@ -117,9 +117,32 @@ function serveStatic(req, res, urlPath) {
   const target = fs.existsSync(full) && fs.statSync(full).isFile()
     ? full
     : path.join(WEB_DIR, "index.html");
+  const stat = fs.statSync(target);
   const ext = path.extname(target).toLowerCase();
-  const headers = Object.assign({}, SEC_HEADERS, { "Content-Type": MIME[ext] || "application/octet-stream" });
-  res.writeHead(200, headers);
+  const baseHeaders = Object.assign({}, SEC_HEADERS, {
+    "Content-Type": MIME[ext] || "application/octet-stream",
+    "Accept-Ranges": "bytes"
+  });
+
+  // Proper HTTP Range streaming (206 Partial Content) required by Safari & iOS for MP3 audio playback
+  const rangeHeader = req.headers.range;
+  if (rangeHeader && /^bytes=/i.test(rangeHeader)) {
+    const parts = rangeHeader.replace(/bytes=/i, "").split("-");
+    const start = Math.max(0, parseInt(parts[0], 10) || 0);
+    const end = Math.min(stat.size - 1, parts[1] ? parseInt(parts[1], 10) : stat.size - 1);
+    if (start > end || start >= stat.size) {
+      res.writeHead(416, Object.assign({}, baseHeaders, { "Content-Range": "bytes */" + stat.size }));
+      return res.end();
+    }
+    res.writeHead(206, Object.assign({}, baseHeaders, {
+      "Content-Range": "bytes " + start + "-" + end + "/" + stat.size,
+      "Content-Length": String(end - start + 1)
+    }));
+    if (req.method === "HEAD") return res.end();
+    return fs.createReadStream(target, { start: start, end: end }).pipe(res);
+  }
+
+  res.writeHead(200, Object.assign({}, baseHeaders, { "Content-Length": String(stat.size) }));
   if (req.method === "HEAD") return res.end();
   fs.createReadStream(target).pipe(res);
 }

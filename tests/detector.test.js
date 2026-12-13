@@ -225,6 +225,12 @@ test("Node v2 server serves assets with strict Permissions-Policy and live cyber
     const mp3Res = await fetch("http://127.0.0.1:" + port + "/audio/hi/screener.mp3");
     assert.strictEqual(mp3Res.status, 200);
     assert.strictEqual(mp3Res.headers.get("content-type"), "audio/mpeg");
+    assert.strictEqual(mp3Res.headers.get("accept-ranges"), "bytes");
+    assert.ok(Number(mp3Res.headers.get("content-length")) > 2000);
+
+    const rangeRes = await fetch("http://127.0.0.1:" + port + "/audio/hi/screener.mp3", { headers: { Range: "bytes=0-1023" } });
+    assert.strictEqual(rangeRes.status, 206);
+    assert.strictEqual(rangeRes.headers.get("content-length"), "1024");
   } finally {
     await new Promise(function (resolve) { srv.close(resolve); });
   }
@@ -270,7 +276,7 @@ test("zero-leak 8-language completeness audit: every non-English locale translat
   const nonEn = ["hi", "mr", "ta", "te", "bn", "gu", "kn"];
   const mustBeNative = [
     "navHome", "navCalls", "navFamily", "navSafety", "greetingTitle", "listenBtn",
-    "autoListenTitle", "coachTitle", "profileTitle", "seniorTitle",
+    "autoListenTitle", "coachTitle", "profileTitle", "seniorTitle", "moreDrawer", "addRelative", "addContact", "cyberHelpDesc", "cyberSampleBtn", "simLiveBtn",
     "askOpen", "qCred", "qMoney", "screenerPrompt", "alertTitle", "badgeUnknown", "badgeVerified", "badgeScam"
   ];
   nonEn.forEach(function (l) {

@@ -31,11 +31,22 @@
     synth.onvoiceschanged = loadVoices;
   }
 
-  /** Unlock WebAudio + HTML5 Audio on first user gesture so iOS Safari never blocks delayed warnings. */
+  let sharedAudio = null;
+  let clipRunId = 0;
+
+  /** Unlock WebAudio + reusable HTML5 Audio on first user gesture so iOS Safari never blocks delayed warnings. */
   function unlockAudio() {
     if (audioUnlocked) return;
     audioUnlocked = true;
     try {
+      if (!sharedAudio) {
+        sharedAudio = new Audio();
+        sharedAudio.preload = "auto";
+        sharedAudio.playsInline = true;
+        sharedAudio.src = "data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA";
+        const p = sharedAudio.play();
+        if (p && typeof p.then === "function") p.then(function () { sharedAudio.pause(); }).catch(function () {});
+      }
       const AC = root.AudioContext || root.webkitAudioContext;
       if (AC) {
         ringCtx = ringCtx || new AC();
@@ -69,12 +80,12 @@
       const vl = v.lang.replace("_", "-").toLowerCase();
       return vl === norm || vl.slice(0, 2) === base;
     });
-    // Prefer warm human-sounding Neural/Natural/Google/Apple voices over robotic defaults
+    // Prefer warm human-sounding Neural/Natural/Google/Apple voices; never force English TTS on non-English scripts
     return (
       matching.find(function (v) { return /(neural|natural|google|neerja|swara|lekha|rishi|pallavi|aarohi|shruti|tanishaa|dhwani|sapna)/i.test(v.name); }) ||
       matching.find(function (v) { return v.lang.replace("_", "-").toLowerCase() === norm; }) ||
       matching[0] ||
-      voices.find(function (v) { return v.lang.replace("_", "-").toLowerCase() === "en-in"; }) ||
+      (base === "en" ? voices.find(function (v) { return v.lang.replace("_", "-").toLowerCase() === "en-in"; }) : null) ||
       null
     );
   }
@@ -86,32 +97,43 @@
   function supported() { return !!SR && !isElectron(); }
   function canSpeak() { return true; } // Neural MP3s always work even without speechSynthesis
 
-  /** Play pre-generated studio human-like Indian Neural MP3 clip (offline-ready), falling back to TTS. */
+  /** Play pre-generated studio human-like Indian Neural MP3 clip (offline-ready), falling back to TTS only on load failure. */
   function playClip(langCode, clipKey, fallbackText, locale) {
     return new Promise(function (resolve) {
       stopSpeaking();
+      const myRun = ++clipRunId;
       const src = "audio/" + encodeURIComponent(langCode || "hi") + "/" + encodeURIComponent(clipKey) + ".mp3";
-      const audio = new Audio(src);
-      audio.playbackRate = speechRate;
+      const audio = sharedAudio || new Audio();
+      sharedAudio = audio;
       currentAudio = audio;
+      audio.onended = null;
+      audio.onerror = null;
+      audio.src = src;
+      audio.currentTime = 0;
+      audio.playbackRate = speechRate;
       muted = true;
       let settled = false;
       const done = function (usedFallback) {
         if (settled) return;
         settled = true;
-        if (currentAudio === audio) currentAudio = null;
-        if (usedFallback) {
+        if (currentAudio === audio && myRun === clipRunId) currentAudio = null;
+        if (usedFallback && myRun === clipRunId) {
           say(fallbackText, locale).then(resolve);
         } else {
-          setTimeout(function () { muted = false; resolve(); }, 280);
+          if (myRun === clipRunId) setTimeout(function () { if (myRun === clipRunId) muted = false; resolve(); }, 250);
+          else resolve();
         }
       };
       audio.onended = function () { done(false); };
-      audio.onerror = function () { done(true); };
+      audio.onerror = function () { done(myRun === clipRunId); };
       setTimeout(function () { done(false); }, 18000);
       const p = audio.play();
       if (p && typeof p.catch === "function") {
-        p.catch(function () { done(true); });
+        p.catch(function (err) {
+          // AbortError happens when user rapidly starts a newer clip — never fall back to robot TTS
+          if (err && err.name === "AbortError") done(false);
+          else done(myRun === clipRunId);
+        });
       }
     });
   }

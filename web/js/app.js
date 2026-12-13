@@ -257,6 +257,7 @@
     $("typeInput").placeholder = t("typePlaceholder");
     $("typeCheck").textContent = t("typeCheck");
     $("lookupInput").placeholder = t("searchPh");
+    if ($("guardSayInput")) $("guardSayInput").placeholder = t("guardSayPh");
     $("historyTitle").textContent = t("historyTitle");
     $("historyClear").textContent = t("historyClear");
     $("transcriptTitle").textContent = t("transcript");
@@ -399,8 +400,24 @@
       if (verdict.level === "safe") {
         state.safeChecks = (state.safeChecks || 0) + 1;
         if ($("kpiSafe")) $("kpiSafe").textContent = String(state.safeChecks);
+      } else if (verdict.level === "scam") {
+        state.scamChecks = (state.scamChecks || 0) + 1;
+        const blockedHistory = loadHistory().filter(function (x) { return x.level === "scam"; }).length;
+        if ($("kpiBlocked")) $("kpiBlocked").textContent = String(Math.max(blockedHistory, state.scamChecks));
       }
       pushLiveAction(verdict.level === "scam" ? "brand" : "wa", "X-Ray · " + label + " → " + verdict.level.toUpperCase() + " (" + verdict.score + ")", verdict.layer + " · " + (x.cloudLatencyMs || x.latencyMs || 0.2) + "ms");
+    }
+  }
+
+  function updateAiModeBadge(llmLabel) {
+    if (!$("aiModeBadge")) return;
+    const llm = llmLabel || state.llm.provider;
+    if (state.llm.connected && state.stt.connected) {
+      $("aiModeBadge").textContent = (llm || "Cloud AI") + " + " + (state.stt.provider || "Whisper") + " · Live";
+    } else if (state.llm.connected) {
+      $("aiModeBadge").textContent = (llm || "Cloud LLM") + " · Live";
+    } else {
+      $("aiModeBadge").textContent = "On-Device AI · Key Ready";
     }
   }
 
@@ -459,7 +476,7 @@
       body: JSON.stringify({ transcript: transcript })
     }).then(function (r) { return r.ok ? r.json() : null; }).then(function (data) {
       if (data && data.mode === "hybrid-cloud-llm" && data.result) {
-        if ($("aiModeBadge")) $("aiModeBadge").textContent = (data.result.shortLabel || "Cloud LLM") + " · Live";
+        updateAiModeBadge(data.result.shortLabel);
         return data.result;
       }
       return null;
@@ -473,40 +490,43 @@
     if (!text) return;
     switchInvTab("xray");
     const v = D.analyse(text);
-    renderXray(v, label);
-    if ($("liveRukoVal")) {
-      $("liveRukoVal").textContent = v.level === "scam"
-        ? "Caught: " + pickName(v.typeInfo) + " (" + v.score + "/100)"
-        : "Safe Verified (" + (v.xray && v.xray.safeContext.length ? "Negation Shield" : "Clean") + ")";
-    }
-    if (v.level === "scam") {
-      toast("Caught Off-Script Scam (" + v.score + "/100): " + label);
-      Speech.playClip(state.lang, clipKeyForVerdict(v), warningSpeech(v), LANG());
-    } else {
-      toast("Safe Call Verified (0 False Alarm): " + label);
-      Speech.playClip(state.lang, "safe", t("spokenSafe"), LANG());
+
+    const finalizeVerdict = function (finalV, finalLabel, isCloud) {
+      renderXray(finalV, finalLabel);
+      if ($("liveRukoVal")) {
+        $("liveRukoVal").textContent = finalV.level === "scam"
+          ? (isCloud ? "Cloud AI Caught: " : "Caught: ") + pickName(finalV.typeInfo) + " (" + finalV.score + "/100)"
+          : finalV.level === "careful"
+            ? "Caution Flagged (" + finalV.score + "/100)"
+            : "Safe Verified (" + (finalV.xray && finalV.xray.safeContext.length ? "Negation Shield" : "Clean") + ")";
+      }
+      if (finalV.level === "scam") {
+        toast((isCloud ? "Layer 3 Cloud AI Caught (" : "Caught Off-Script Scam (") + finalV.score + "/100): " + finalLabel);
+        speakVerdict(finalV);
+      } else if (finalV.level === "careful") {
+        toast("Caution (" + finalV.score + "/100): " + finalLabel);
+        speakVerdict(finalV);
+      } else {
+        toast("Safe Call Verified (0 False Alarm): " + finalLabel);
+        Speech.playClip(state.lang, "safe", t("spokenSafe"), LANG());
+      }
+    };
+
+    // For custom off-script lines where Layer 1+2 is not yet scam & Safe-Context didn't suppress,
+    // wait ~250ms for Layer 3 Groq/OpenRouter BEFORE announcing Safe so we never emit contradictory toasts or voices!
+    const safeSuppressed = !!(v.xray && v.xray.safeContext && v.xray.safeContext.length > 0);
+    if (!preset && state.llm.connected && v.level !== "scam" && !safeSuppressed) {
+      renderXray(v, null);
+      if ($("xrayLayer")) $("xrayLayer").textContent = "Checking Layer 3 Cloud AI (" + (state.llm.provider || "Cloud") + ")…";
+      queryCloudLLM(text).then(function (cloud) {
+        const merged = cloud ? mergeCloudVerdict(v, cloud) : v;
+        const upgraded = !!(cloud && (merged.level !== v.level || merged.score > v.score));
+        finalizeVerdict(merged, upgraded ? label + " (Layer 3)" : label, upgraded);
+      });
+      return;
     }
 
-    // If Layer 1+2 didn't flag scam & Safe-Context didn't suppress, ask Layer 3 Cloud LLM to rescue novel scripts
-    const safeSuppressed = !!(v.xray && v.xray.safeContext && v.xray.safeContext.length > 0);
-    if (state.llm.connected && v.level !== "scam" && !safeSuppressed) {
-      queryCloudLLM(text).then(function (cloud) {
-        if (!cloud) return;
-        const merged = mergeCloudVerdict(v, cloud);
-        if (merged.level !== v.level || merged.score > v.score) {
-          renderXray(merged, label + " (Layer 3)");
-          if ($("liveRukoVal")) {
-            $("liveRukoVal").textContent = merged.level === "scam"
-              ? "Cloud AI Caught: " + pickName(merged.typeInfo) + " (" + merged.score + "/100)"
-              : "Cloud AI Caution (" + merged.score + "/100)";
-          }
-          if (merged.level === "scam" || merged.level === "careful") {
-            toast("Layer 3 Cloud AI Caught (" + merged.score + "/100): " + cloud.reason);
-            speakVerdict(merged);
-          }
-        }
-      });
-    }
+    finalizeVerdict(v, label, false);
   }
 
   function showActiveView(view) {
@@ -581,7 +601,6 @@
   function startAutoListenAmbient() {
     if (!state.settings.autoListen || state.view !== "home") return;
     if (!Speech.supported()) {
-      banner(t("noSupport"));
       return;
     }
     Speech.startContinuous(LANG(), {
@@ -683,7 +702,9 @@
       return;
     }
     ul.innerHTML = items.map(function (r) {
-      const displayName = r.scamType ? pickName(D.TYPES[r.scamType]) : r.name;
+      const displayName = r.scamType
+        ? pickName(D.TYPES[r.scamType])
+        : (r.name === "Unknown Number" ? t("unknownCaller") : r.name === "WhatsApp Video Call" ? t("waVideoCall") : r.name);
       const noteText = r.noteKey ? t(r.noteKey) : (r.note || "");
       const avClass = r.status === "scam" ? "red" : r.status === "safe" ? "green" : "";
       const chanIcon = r.channel === "whatsapp" ? ic("whatsapp", "xs") : ic("phone", "xs");
@@ -1837,7 +1858,7 @@
         setAskMic(false);
         if (!a.alive) return null;
         if (e.message === "not-allowed" || e.message === "service-not-allowed" || e.message === "audio-capture" || e.message === "unsupported") {
-          banner(e.message === "unsupported" ? t("noSupport") : t("micDenied"));
+          if (e.message !== "unsupported") banner(t("micDenied"));
           break;
         }
         if (e.message === "network") { banner(t("netErr")); break; }
@@ -1893,7 +1914,7 @@
 
   async function startAsk() {
     Speech.unlockAudio();
-    if (!Speech.supported() && !(state.stt.connected && Speech.canRecord())) banner(t("noSupport")); else banner("");
+    banner("");
     cleanupActiveViews();
     const a = state.ask = { alive: true, cancel: null };
     showActiveView("ask");
@@ -2239,6 +2260,17 @@
     dispatchWhatsAppAlert({ mode: state.settings.autoWhatsapp ? "auto" : "manual", openWindow: true, scamType: "digital_arrest", callerNumber: "+91 89204 71832" });
   });
 
+  if ($("previewCyberSampleBtn")) {
+    $("previewCyberSampleBtn").addEventListener("click", function () {
+      const sampleVerdict = D.analyse("Main Mumbai Police cyber crime se Inspector Rathore bol raha hoon. Aap digital arrest mein hain, kisi ko mat batana, abhi paise transfer kijiye.");
+      escalateToCyberBranch(sampleVerdict, {
+        callerNumber: "+91 89204 71832",
+        channel: "Mobile Call (Sample)",
+        transcript: "Main Mumbai Police cyber crime se Inspector Rathore bol raha hoon. Aap digital arrest mein hain, kisi ko mat batana, abhi paise transfer kijiye."
+      }, false);
+    });
+  }
+
   $("cyberCellSelect").addEventListener("change", function (e) {
     const parts = e.target.value.split("|");
     state.settings.cyberCellName = parts[0];
@@ -2318,15 +2350,7 @@
     state.llm = { connected: !!j.llmConnected, provider: j.llmProvider || "", model: j.llmModel || "" };
     state.stt = { connected: !!j.sttConnected, provider: j.sttProvider || "" };
     $("relayStatusPill").textContent = j.emailConnected ? "Live Email Ready" : "Server Relay Ready";
-    if ($("aiModeBadge")) {
-      if (j.llmConnected && j.sttConnected) {
-        $("aiModeBadge").textContent = (j.llmProvider || "Cloud AI") + " + " + (j.sttProvider || "Whisper") + " · Live";
-      } else if (j.llmConnected) {
-        $("aiModeBadge").textContent = (j.llmProvider || "Cloud LLM") + " · Live";
-      } else {
-        $("aiModeBadge").textContent = "On-Device AI · Key Ready";
-      }
-    }
+    updateAiModeBadge(j.llmProvider);
   }).catch(function () {
     $("relayStatusPill").textContent = "Browser Ready";
   });
@@ -2335,7 +2359,6 @@
   applyTheme();
   applyLang();
   renderLiveActions();
-  if (!Speech.supported() && !Speech.canRecord()) banner(t("noSupport"));
 
   window.__ruko = { state: state, runDemo: runDemo, startAsk: startAsk, openIncomingSim: openIncomingSim, openCoachDrill: openCoachDrill, switchTab: switchTab };
 })();

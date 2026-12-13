@@ -20,17 +20,17 @@
   --flare: #d95d2b;
   --pulse: #8e1e32;
 
-  /* Semantic Surface & Text Tokens */
-  --scene-bg: #f3ede2;
-  --phone-bg: #faf6ee;
+  /* Semantic Surface & Text Tokens (High-Contrast Stage Separation) */
+  --scene-bg: #dfd7c8;
+  --phone-bg: #fffdf8;
   --surface: #ffffff;
-  --surface-soft: #f2ebe0;
-  --line: rgba(28, 25, 23, 0.10);
-  --line-strong: rgba(28, 25, 23, 0.19);
+  --surface-soft: #f4efe6;
+  --line: rgba(20, 18, 16, 0.12);
+  --line-strong: rgba(20, 18, 16, 0.24);
 
-  --ink: #1c1917;
-  --ink-2: #44403c;
-  --muted: #726960;
+  --ink: #141210;
+  --ink-2: #2e2a26;
+  --muted: #564f48;
 
   --brand: #034f46;
   --brand-2: #0a6b60;
@@ -76,21 +76,21 @@
   --r-lg: 22px;
   --r-md: 16px;
   --r-sm: 12px;
-  --shadow-card: 0 2px 12px rgba(28, 25, 23, 0.045), 0 1px 2px rgba(28, 25, 23, 0.03);
-  --shadow-phone: 0 28px 80px rgba(28, 25, 23, 0.13), 0 4px 16px rgba(28, 25, 23, 0.05);
+  --shadow-card: 0 3px 14px rgba(20, 18, 16, 0.06), 0 1px 3px rgba(20, 18, 16, 0.04);
+  --shadow-phone: 0 36px 96px rgba(20, 18, 16, 0.28), 0 10px 28px rgba(20, 18, 16, 0.14);
 }
 
 [data-theme="dark"] {
-  --scene-bg: #111312;
-  --phone-bg: #151918;
-  --surface: #1f2523;
-  --surface-soft: #262e2b;
-  --line: rgba(250, 246, 238, 0.10);
-  --line-strong: rgba(250, 246, 238, 0.20);
+  --scene-bg: #070908;
+  --phone-bg: #131816;
+  --surface: #1d2421;
+  --surface-soft: #242d29;
+  --line: rgba(250, 246, 238, 0.12);
+  --line-strong: rgba(250, 246, 238, 0.24);
 
-  --ink: #faf6ee;
-  --ink-2: #d6d0c5;
-  --muted: #9a9489;
+  --ink: #fdfaf3;
+  --ink-2: #dfd9cd;
+  --muted: #aba498;
 
   --brand: #34b89a;
   --brand-2: #52d3b5;
@@ -285,7 +285,7 @@ a { color: var(--brand); text-decoration: none; }
 }
 .canvas[data-investor="off"] .investor-panel { display: none; }
 
-/* ---------- MOBILE APP FRAME ---------- */
+/* ---------- MOBILE APP FRAME (HIGH-CONTRAST PHYSICAL BEZEL SPOTLIGHT) ---------- */
 .phone-shell {
   position: relative;
   width: 430px;
@@ -293,13 +293,16 @@ a { color: var(--brand); text-decoration: none; }
   height: min(848px, calc(100vh - 86px));
   min-height: 640px;
   background: var(--phone-bg);
-  border: 1px solid var(--line-strong);
-  border-radius: 36px;
+  border: 4px solid #23201d;
+  border-radius: 38px;
   box-shadow: var(--shadow-phone);
   display: flex;
   flex-direction: column;
   overflow: hidden;
   flex: none;
+}
+[data-theme="dark"] .phone-shell {
+  border-color: #2f3a35;
 }
 
 /* ---------- MOBILE TOP HEADER ---------- */
@@ -1576,17 +1579,68 @@ mark.g-AUTH_GOV, mark.g-AUTH_BANK, mark.g-AUTH_COURIER, mark.g-BAIT, mark.g-FAMI
 .stress-btn.safe:hover { border-color: var(--green-line); background: var(--green-soft); }
 .stress-btn.safe em { background: var(--green-soft); color: var(--green-ink); }
 
-/* Risks & Fallbacks Cards */
-.risk-stack { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; }
+/* Risks & Fallbacks Cards (Structured Risk -> Fix Architectural Layout) */
+.risk-stack { display: flex; flex-direction: column; gap: 11px; margin-top: 12px; }
 .risk-item {
   background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 15px;
-  padding: 12px 13px;
+  border: 1px solid var(--line-strong);
+  border-radius: 16px;
+  padding: 13px 14px;
+  box-shadow: var(--shadow-card);
 }
-.risk-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
-.risk-head strong { font-size: 12.5px; color: var(--ink); }
-.risk-item p { margin: 0; font-size: 12px; color: var(--ink-2); line-height: 1.48; }
+.risk-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--line);
+}
+.risk-title-wrap { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.risk-num {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--vast);
+  color: var(--lumen);
+  font-size: 11px;
+  font-weight: 800;
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+[data-theme="dark"] .risk-num { background: var(--lumen); color: var(--vast); }
+.risk-head strong { font-size: 13px; color: var(--ink); line-height: 1.25; }
+.risk-rows { display: flex; flex-direction: column; gap: 7px; }
+.risk-row {
+  display: grid;
+  grid-template-columns: 44px 1fr;
+  gap: 8px;
+  align-items: baseline;
+  font-size: 12px;
+  line-height: 1.46;
+  padding: 7px 10px;
+  border-radius: 11px;
+  color: var(--ink-2);
+}
+.risk-row em {
+  font-style: normal;
+  font-size: 10px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+.risk-row.problem {
+  background: var(--red-soft);
+  border-left: 3px solid var(--red);
+}
+.risk-row.problem em { color: var(--red); }
+.risk-row.fix {
+  background: var(--green-soft);
+  border-left: 3px solid var(--brand);
+}
+.risk-row.fix em { color: var(--green-ink); }
 
 /* Competitor Matrix + Unit Economics Tables */
 .comp-tbl { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 8px; }

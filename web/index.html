@@ -274,7 +274,7 @@
           <!-- POLISHED COLLAPSIBLE "MORE" DRAWER -->
           <details class="zen-more">
             <summary class="zen-more-sum">
-              <span>More · Practice · History</span>
+              <span data-i18n="moreDrawer">More · Practice · History</span>
             </summary>
             <div class="zen-more-body">
               <div class="sample-list two-col-chips">
@@ -371,7 +371,7 @@
           <!-- INLINE LIVE CALLER SIMULATOR (SPEAK OR TYPE LINES LIVE AS THE SCAMMER!) -->
           <form id="guardSayForm" class="guard-say-form" autocomplete="off">
             <input id="guardSayInput" type="text" placeholder="Act as caller — speak aloud or type a line…">
-            <button class="guard-say-btn" type="submit">Say</button>
+            <button class="guard-say-btn" type="submit" data-i18n="guardSayBtn">Say</button>
           </form>
 
           <ul id="flags" class="flags"></ul>
@@ -463,7 +463,7 @@
               </div>
 
               <details class="zen-add-toggle">
-                <summary>+ Add Contact</summary>
+                <summary data-i18n="addContact">+ Add Contact</summary>
                 <form id="pbAddForm" class="stack" style="margin-top:8px" autocomplete="off">
                   <div class="two-col">
                     <input id="pbName" class="field-in" type="text" placeholder="Name" required>
@@ -487,7 +487,7 @@
               <div class="stack">
                 <button class="sim-btn primary" data-incoming="live" type="button">
                   <svg class="ic sm"><use href="#ic-mic"/></svg>
-                  <span>Live Dummy Call (You Play the Scammer)</span>
+                  <span data-i18n="simLiveBtn">Live Dummy Call (You Play the Scammer)</span>
                 </button>
                 <button class="sim-btn" data-incoming="digital" type="button">
                   <svg class="ic sm"><use href="#ic-phone-incoming"/></svg>
@@ -533,7 +533,7 @@
             <ul id="contactList" class="family-list"></ul>
 
             <details class="zen-add-toggle" style="margin-top:8px">
-              <summary>+ Add Relative</summary>
+              <summary data-i18n="addRelative">+ Add Relative</summary>
               <form id="contactForm" class="stack" style="margin-top:8px" autocomplete="off">
                 <div class="two-col">
                   <input id="cName" class="field-in" type="text" placeholder="Name" required>
@@ -607,6 +607,7 @@
               <h2 class="card-h" data-i18n="cyberEmailTitle">1930 Cyber Cell</h2>
               <span class="soft-badge blue" id="relayStatusPill">Ready</span>
             </div>
+            <p class="muted-p" style="margin:-4px 0 10px" data-i18n="cyberHelpDesc">When Ruko catches a scam, it builds a ready-to-send evidence report (caller number, words spoken &amp; time). Pick a Cyber Cell or choose Custom Email to test on your own inbox.</p>
             <div class="stack">
               <select id="cyberCellSelect" class="field-in">
                 <option value="National Cyber Crime Cell (1930 / Chakshu)|cybercrime-helpline@gov.in">National Cyber Cell (1930)</option>
@@ -622,8 +623,11 @@
 
           <section class="card">
             <div class="card-head">
-              <h2 class="card-h" data-i18n="cyberReportedTitle">1930 Reports</h2>
-              <span class="soft-badge indigo" id="dossierCountLabel">0</span>
+              <div class="inline-row" style="gap:7px">
+                <h2 class="card-h" data-i18n="cyberReportedTitle">1930 Reports</h2>
+                <span class="soft-badge indigo" id="dossierCountLabel">0</span>
+              </div>
+              <button id="previewCyberSampleBtn" class="text-btn" type="button" data-i18n="cyberSampleBtn">Preview Sample Report</button>
             </div>
             <div id="dossierList" class="dossier-list"></div>
           </section>
@@ -1054,24 +1058,51 @@
       <div class="inv-pane" id="inv-risks" hidden>
         <div class="inv-card hero-inv">
           <div class="inv-eyebrow">Engineering Truth · Stage 2 Jury (25% Weight)</div>
-          <h3>What Can Break in the Real World — &amp; How Ruko Handles Every Failure</h3>
+          <h3>What Can Break in Production — &amp; Ruko's Fallback for Each</h3>
           <div class="risk-stack">
-            <div class="risk-item">
-              <div class="risk-head"><strong>1. Android 10+ &amp; iOS Call-Audio Restrictions</strong><span class="soft-badge green">Solved</span></div>
-              <p>OS blocks raw call recording. Ruko uses <strong>Conditional Call-Forwarding (SIP Voice Bridge)</strong> on busy/no-answer + Ambient Speaker Shield for encrypted WhatsApp Video + Pre-UPI Banking SDK.</p>
-            </div>
-            <div class="risk-item">
-              <div class="risk-head"><strong>2. Weak Wi-Fi, 2G Rural &amp; Loud Noise</strong><span class="soft-badge green">Offline-First</span></div>
-              <p><strong>Zero cloud dependency:</strong> Layer 1+2 scam engine runs locally in <strong>&lt;5 ms</strong>, all <strong>72 studio neural MP3 clips</strong> sit offline, and noisy rooms degrade smoothly to 2 large Yes/No buttons.</p>
-            </div>
-            <div class="risk-item">
-              <div class="risk-head"><strong>3. False Alarms &amp; Privacy Backlash</strong><span class="soft-badge green">0/8 False Alarms</span></div>
-              <p><strong>Safe-Context &amp; Negation Shield</strong> ignores scam-news talk, in-person bank/station invites, and routine family transfers. Contacts stay <strong>100% on-device</strong>; WhatsApp alert has a <strong>5s cancel bar</strong>.</p>
-            </div>
-            <div class="risk-item">
-              <div class="risk-head"><strong>4. Zero-Day / Novel Social-Engineering Scripts</strong><span class="soft-badge blue">3-Layer AI</span></div>
-              <p>Layer 1 catches 14 Indian scam families; Layer 2 scores <strong>Semantic Intent Triads</strong> (Authority + Link + Urgency); optional Layer 3 Cloud LLM (<code>/api/analyze-ai</code>) catches subtle novel scripts.</p>
-            </div>
+            <article class="risk-item">
+              <div class="risk-head">
+                <div class="risk-title-wrap"><span class="risk-num">01</span><strong>iOS &amp; Android Call-Audio Locks</strong></div>
+                <span class="soft-badge green">App-Store Safe</span>
+              </div>
+              <div class="risk-rows">
+                <div class="risk-row problem"><em>Risk</em><span>Android 10+ &amp; iOS block raw call-recording APIs.</span></div>
+                <div class="risk-row fix"><em>Fix</em><span>Unknown calls route via <strong>Conditional Call-Forwarding (SIP Voice Bridge)</strong> + Speaker Shield for WhatsApp + Pre-UPI Bank SDK.</span></div>
+              </div>
+            </article>
+
+            <article class="risk-item">
+              <div class="risk-head">
+                <div class="risk-title-wrap"><span class="risk-num">02</span><strong>2G Rural Drops &amp; Loud Hall Noise</strong></div>
+                <span class="soft-badge green">Offline-First</span>
+              </div>
+              <div class="risk-rows">
+                <div class="risk-row problem"><em>Risk</em><span>Cloud AI lags on rural 2G; noisy rooms confuse mic input.</span></div>
+                <div class="risk-row fix"><em>Fix</em><span>Layer 1+2 rules run locally in <strong>&lt;5 ms</strong>, all <strong>72 neural MP3s</strong> work offline, and Ask Ruko degrades to 2 giant Yes/No tap buttons.</span></div>
+              </div>
+            </article>
+
+            <article class="risk-item">
+              <div class="risk-head">
+                <div class="risk-title-wrap"><span class="risk-num">03</span><strong>False Alarms &amp; Phonebook Privacy</strong></div>
+                <span class="soft-badge green">0/8 False Alarms</span>
+              </div>
+              <div class="risk-rows">
+                <div class="risk-row problem"><em>Risk</em><span>Keyword bots cry wolf on scam news; elders fear data leaks.</span></div>
+                <div class="risk-row fix"><em>Fix</em><span><strong>Safe-Context &amp; Negation Shield</strong> blocks news/branch false alarms; Contacts stay <strong>100% on-device</strong>; WhatsApp alert has a <strong>5s cancel bar</strong>.</span></div>
+              </div>
+            </article>
+
+            <article class="risk-item">
+              <div class="risk-head">
+                <div class="risk-title-wrap"><span class="risk-num">04</span><strong>Zero-Day Scripts &amp; Provider Outages</strong></div>
+                <span class="soft-badge blue">Multi-Model Chain</span>
+              </div>
+              <div class="risk-rows">
+                <div class="risk-row problem"><em>Risk</em><span>Scammers invent fresh zero-keyword scripts or free APIs rate-limit.</span></div>
+                <div class="risk-row fix"><em>Fix</em><span>Auto-fallback chain: <strong>Groq Qwen 3.8 (~200ms)</strong> → <strong>GPT-OSS 120B</strong> → <strong>OpenRouter Free</strong> → <strong>&lt;5ms On-Device Triad</strong>; STT uses <strong>Groq Whisper v3</strong> → Turbo → Browser Whisper.</span></div>
+              </div>
+            </article>
           </div>
         </div>
       </div>
