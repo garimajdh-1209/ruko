@@ -151,14 +151,25 @@
       u.pitch = 1.0;
       muted = true;
       let done = false;
+      let started = false;
+      let startTimer = null;
+      let maxTimer = null;
       const finish = function () {
         if (done) return;
         done = true;
-        setTimeout(function () { muted = false; resolve(); }, 300);
+        if (startTimer) clearTimeout(startTimer);
+        if (maxTimer) clearTimeout(maxTimer);
+        setTimeout(function () { muted = false; resolve(); }, 220);
+      };
+      u.onstart = function () {
+        started = true;
+        if (startTimer) { clearTimeout(startTimer); startTimer = null; }
       };
       u.onend = finish;
       u.onerror = finish;
-      setTimeout(finish, Math.min(20000, 1500 + text.length * 115));
+      // If TTS engine doesn't start speaking within 900ms (e.g., Electron or muted browser), never hang Ask Ruko!
+      startTimer = setTimeout(function () { if (!started) finish(); }, 900);
+      maxTimer = setTimeout(finish, Math.min(16000, 1500 + text.length * 105));
       try { synth.speak(u); } catch (e) { finish(); }
     });
   }
@@ -247,7 +258,7 @@
   function listenOnce(lang, opts) {
     opts = opts || {};
     return new Promise(function (resolve, reject) {
-      if (!SR) return reject(new Error("unsupported"));
+      if (!supported()) return reject(new Error("unsupported"));
       stop();
       const r = newRec(lang, false);
       rec = r;
@@ -350,9 +361,24 @@
     if (ringTimer) { clearInterval(ringTimer); ringTimer = null; }
   }
 
+  let serverPollTimer = null;
+  let activeOnceStopper = null;
+
+  function stopListeningOnce() {
+    if (typeof activeOnceStopper === "function") {
+      const fn = activeOnceStopper;
+      activeOnceStopper = null;
+      fn();
+      return true;
+    }
+    return false;
+  }
+
   function stopServerTranscription() {
     serverRecAlive = false;
+    activeOnceStopper = null;
     if (serverSliceTimer) { clearTimeout(serverSliceTimer); serverSliceTimer = null; }
+    if (serverPollTimer) { clearInterval(serverPollTimer); serverPollTimer = null; }
     if (serverMediaRec) {
       try { if (serverMediaRec.state !== "inactive") serverMediaRec.stop(); } catch (e) { /* noop */ }
       serverMediaRec = null;
@@ -363,9 +389,21 @@
     }
   }
 
+  /** Compute time-domain RMS amplitude (0..1) — accurate across all laptop/phone mics regardless of sample rate. */
+  function readRms(an, timeBuf) {
+    an.getByteTimeDomainData(timeBuf);
+    let sq = 0;
+    for (let i = 0; i < timeBuf.length; i++) {
+      const n = (timeBuf[i] - 128) / 128;
+      sq += n * n;
+    }
+    return Math.sqrt(sq / timeBuf.length);
+  }
+
   /**
    * Universal MediaRecorder + /api/transcribe live voice loop.
-   * Works on iPhone Safari, Firefox, Brave, Chrome, and Edge where Web Speech fails or drops.
+   * Uses real time-domain RMS VAD + pause-aware slicing so phrases flush smoothly (~0.9s after pause, max 3.5s)
+   * without dropping quiet MacBook/phone speech or sending empty silence.
    */
   function startServerTranscription(lang, cb) {
     stop();
@@ -376,8 +414,11 @@
     serverRecAlive = true;
     let finals = "";
     const langShort = String(lang || "en-IN").slice(0, 2);
+    const VOICE_RMS = 0.010;
 
-    navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream) {
+    navigator.mediaDevices.getUserMedia({
+      audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
+    }).then(function (stream) {
       if (!serverRecAlive) {
         stream.getTracks().forEach(function (tr) { try { tr.stop(); } catch (e) { /* noop */ } });
         return;
@@ -385,29 +426,37 @@
       serverRecStream = stream;
       cb && cb.onState && cb.onState(true);
 
-      // Share this single stream with the waveform + speech-energy detector (iOS Safari safe)
-      let peakEnergy = 0;
+      let sliceHeardVoice = false;
+      let lastVoiceAt = 0;
+      let currentRms = 0;
+      let meterReady = false;
+
       try {
         const AC = root.AudioContext || root.webkitAudioContext;
         if (AC) {
           meterCtx = new AC();
+          if (meterCtx.state === "suspended") meterCtx.resume().catch(function () {});
           const src = meterCtx.createMediaStreamSource(stream);
           analyser = meterCtx.createAnalyser();
-          analyser.fftSize = 64;
+          analyser.fftSize = 256;
           src.connect(analyser);
-          const data = new Uint8Array(analyser.frequencyBinCount);
+          const freqData = new Uint8Array(analyser.frequencyBinCount);
+          const timeData = new Uint8Array(analyser.fftSize);
           const tick = function () {
             if (!analyser || !serverRecAlive) return;
-            analyser.getByteFrequencyData(data);
-            const bars = [];
-            let sum = 0;
-            for (let i = 0; i < 16; i++) {
-              const v = data[i] || 0;
-              sum += v;
-              bars.push(Math.max(12, Math.min(100, Math.round(v / 2.2))));
+            meterReady = meterCtx && meterCtx.state === "running";
+            currentRms = readRms(analyser, timeData);
+            if (!muted && currentRms >= VOICE_RMS) {
+              sliceHeardVoice = true;
+              lastVoiceAt = Date.now();
             }
-            const avg = sum / 16;
-            if (avg > peakEnergy) peakEnergy = avg;
+            analyser.getByteFrequencyData(freqData);
+            const bars = [];
+            // Focus on voice spectrum bins (0..31) for lively visual bars
+            for (let i = 0; i < 16; i++) {
+              const v = Math.max(freqData[i] || 0, Math.round(currentRms * 520));
+              bars.push(Math.max(12, Math.min(100, Math.round(v / 2.0))));
+            }
             cb && cb.onLevels && cb.onLevels(bars);
             meterRaf = requestAnimationFrame(tick);
           };
@@ -419,7 +468,10 @@
       const recordSlice = function () {
         if (!serverRecAlive || !serverRecStream) return;
         const chunks = [];
-        peakEnergy = 0;
+        const startedAt = Date.now();
+        sliceHeardVoice = false;
+        lastVoiceAt = 0;
+        let stoppedThis = false;
         let mr;
         try {
           mr = mime ? new root.MediaRecorder(serverRecStream, { mimeType: mime }) : new root.MediaRecorder(serverRecStream);
@@ -431,12 +483,20 @@
         mr.ondataavailable = function (ev) {
           if (ev.data && ev.data.size > 0) chunks.push(ev.data);
         };
+        const finishSlice = function () {
+          if (stoppedThis) return;
+          stoppedThis = true;
+          if (serverPollTimer) { clearInterval(serverPollTimer); serverPollTimer = null; }
+          try { if (mr.state === "recording") mr.stop(); } catch (e) { /* noop */ }
+        };
         mr.onstop = function () {
-          const hadVoice = !muted && (peakEnergy === 0 || peakEnergy > 9);
-          if (serverRecAlive) serverSliceTimer = setTimeout(recordSlice, 100);
-          if (!hadVoice || !chunks.length) return;
+          if (serverPollTimer) { clearInterval(serverPollTimer); serverPollTimer = null; }
+          // Never drop audio if meterCtx didn't start running; otherwise require real RMS speech
+          const shouldSend = !muted && (!meterReady || sliceHeardVoice);
+          if (serverRecAlive) serverSliceTimer = setTimeout(recordSlice, 30);
+          if (!shouldSend || !chunks.length) return;
           const blob = new Blob(chunks, { type: mime || "audio/webm" });
-          if (blob.size < 1600) return;
+          if (blob.size < 1400) return;
           cb && cb.onStatus && cb.onStatus("Hearing voice → Transcribing…");
           fetch("/api/transcribe?lang=" + encodeURIComponent(langShort), {
             method: "POST",
@@ -448,13 +508,25 @@
             if (!j || !j.text) return;
             finals += (finals ? " " : "") + j.text.trim();
             cb && cb.onText && cb.onText(finals, "");
-          }).catch(function () { /* keep listening cleanly */ });
+          }).catch(function () {
+            if (serverRecAlive) cb && cb.onStatus && cb.onStatus("Live Mic Ready · Speak as caller now!");
+          });
         };
         try {
           mr.start();
-          serverSliceTimer = setTimeout(function () {
-            try { if (mr.state === "recording") mr.stop(); } catch (e) { /* noop */ }
-          }, 2600);
+          serverPollTimer = setInterval(function () {
+            if (!serverRecAlive || stoppedThis) { clearInterval(serverPollTimer); serverPollTimer = null; return; }
+            const now = Date.now();
+            const elapsed = now - startedAt;
+            if (sliceHeardVoice) {
+              cb && cb.onStatus && cb.onStatus("Hearing voice…");
+              // Flush cleanly ~850ms after caller pauses, or at 3.6s max for fast talkers
+              if ((elapsed >= 1200 && now - lastVoiceAt >= 850) || elapsed >= 3600) finishSlice();
+            } else if (elapsed >= 2800) {
+              // Quiet window — recycle silently (if meterReady is false, sends slice anyway)
+              finishSlice();
+            }
+          }, 150);
         } catch (e) {
           cb && cb.onError && cb.onError("audio-capture");
         }
@@ -468,14 +540,23 @@
     return true;
   }
 
-  /** Universal single-turn recording fallback for Ask Ruko on browsers without Web Speech. */
+  /**
+   * Universal single-turn recording with RMS voice-activity auto-stop + tap-to-finish for Ask Ruko.
+   * Works everywhere (Chrome, Safari, Firefox, Mobile, VS Code Electron) via Groq Whisper v3.
+   */
   function listenOnceServer(lang, opts) {
     opts = opts || {};
     return new Promise(function (resolve, reject) {
       if (!canRecord()) return reject(new Error("unsupported"));
       stop();
       const langShort = String(lang || "en-IN").slice(0, 2);
-      navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream) {
+      const maxMs = Math.max(3000, Math.min(opts.timeoutMs || 8000, 11000));
+      const VOICE_RMS = 0.010;
+      let settled = false;
+
+      navigator.mediaDevices.getUserMedia({
+        audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
+      }).then(function (stream) {
         const mime = pickRecordMime();
         const chunks = [];
         let mr;
@@ -487,26 +568,88 @@
         }
         serverRecStream = stream;
         serverMediaRec = mr;
-        mr.ondataavailable = function (ev) { if (ev.data && ev.data.size > 0) chunks.push(ev.data); };
-        mr.onstop = function () {
+
+        let heardSpeech = false;
+        let lastSpeechAt = 0;
+        let localMeterCtx = null;
+        let localAn = null;
+        let timeData = null;
+
+        try {
+          const AC = root.AudioContext || root.webkitAudioContext;
+          if (AC) {
+            localMeterCtx = new AC();
+            if (localMeterCtx.state === "suspended") localMeterCtx.resume().catch(function () {});
+            const src = localMeterCtx.createMediaStreamSource(stream);
+            localAn = localMeterCtx.createAnalyser();
+            localAn.fftSize = 256;
+            src.connect(localAn);
+            timeData = new Uint8Array(localAn.fftSize);
+          }
+        } catch (e) { /* optional */ }
+
+        const cleanupLocal = function () {
+          if (serverPollTimer) { clearInterval(serverPollTimer); serverPollTimer = null; }
+          if (serverSliceTimer) { clearTimeout(serverSliceTimer); serverSliceTimer = null; }
+          activeOnceStopper = null;
+          if (localMeterCtx) { try { localMeterCtx.close(); } catch (e) {} localMeterCtx = null; }
           stream.getTracks().forEach(function (tr) { try { tr.stop(); } catch (e) {} });
           if (serverRecStream === stream) serverRecStream = null;
-          if (!chunks.length) return reject(new Error("no-speech"));
+          if (serverMediaRec === mr) serverMediaRec = null;
+        };
+
+        const finishRec = function () {
+          try { if (mr.state === "recording") mr.stop(); } catch (e) {}
+        };
+        activeOnceStopper = finishRec;
+
+        mr.ondataavailable = function (ev) { if (ev.data && ev.data.size > 0) chunks.push(ev.data); };
+        mr.onstop = function () {
+          cleanupLocal();
+          if (settled) return;
+          if (!chunks.length) { settled = true; return reject(new Error("no-speech")); }
           const blob = new Blob(chunks, { type: mime || "audio/webm" });
+          if (blob.size < 1200) { settled = true; return reject(new Error("no-speech")); }
+          opts.onInterim && opts.onInterim("Transcribing your voice…");
           fetch("/api/transcribe?lang=" + encodeURIComponent(langShort), {
             method: "POST",
             headers: { "Content-Type": blob.type || "audio/webm", "X-Ruko-Lang": langShort },
             body: blob
           }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
-            if (j && j.text) resolve({ text: j.text.trim(), confidence: 0.9 });
+            if (settled) return;
+            settled = true;
+            if (j && j.text) resolve({ text: j.text.trim(), confidence: 0.92 });
             else reject(new Error("no-speech"));
-          }).catch(function () { reject(new Error("network")); });
+          }).catch(function () {
+            if (settled) return;
+            settled = true;
+            reject(new Error("network"));
+          });
         };
+
+        const startedAt = Date.now();
+        opts.onInterim && opts.onInterim("Listening… speak now (tap when done)");
         mr.start();
-        serverSliceTimer = setTimeout(function () {
-          try { if (mr.state === "recording") mr.stop(); } catch (e) {}
-        }, Math.min(opts.timeoutMs || 5000, 6000));
+
+        serverPollTimer = setInterval(function () {
+          const now = Date.now();
+          const elapsed = now - startedAt;
+          if (localAn && timeData && localMeterCtx && localMeterCtx.state === "running") {
+            const rms = readRms(localAn, timeData);
+            if (rms >= VOICE_RMS) {
+              if (!heardSpeech) opts.onInterim && opts.onInterim("Hearing you… (tap when done)");
+              heardSpeech = true;
+              lastSpeechAt = now;
+            }
+          }
+          // Auto-stop cleanly ~1.45s after user finishes speaking, or at maxMs
+          if ((heardSpeech && elapsed >= 1400 && now - lastSpeechAt >= 1450) || elapsed >= maxMs) {
+            finishRec();
+          }
+        }, 120);
       }).catch(function (err) {
+        if (settled) return;
+        settled = true;
         const name = err && err.name;
         reject(new Error(name === "NotAllowedError" || name === "PermissionDeniedError" ? "not-allowed" : "audio-capture"));
       });
@@ -540,6 +683,7 @@
     startServerTranscription: startServerTranscription,
     listenOnce: listenOnce,
     listenOnceServer: listenOnceServer,
+    stopListeningOnce: stopListeningOnce,
     startMeter: startMeter,
     stopMeter: stopMeter,
     startRingtone: startRingtone,

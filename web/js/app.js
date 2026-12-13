@@ -598,51 +598,55 @@
   /* ------------------------------------------------------------------ */
   /* Hands-Free Always-On Auto-Listen Voice Router                      */
   /* ------------------------------------------------------------------ */
+  let healthReady = Promise.resolve();
+
   function startAutoListenAmbient() {
     if (!state.settings.autoListen || state.view !== "home") return;
-    if (!Speech.supported()) {
-      return;
-    }
-    Speech.startContinuous(LANG(), {
-      onText: function (finals, interim) {
-        if (!state.settings.autoListen || state.view !== "home") return;
-        const snippet = (finals.slice(-140) + " " + interim).trim();
-        if (!snippet) return;
+    const onSnippet = function (finals, interim) {
+      if (!state.settings.autoListen || state.view !== "home") return;
+      const snippet = (finals.slice(-140) + " " + interim).trim();
+      if (!snippet) return;
 
-        // 1. Hands-free "Ruko, <command>" voice navigation
-        if (/(ruko|रुको|रूको|रुक\s?जाओ|ருக்கோ|రుకో|রুকো|રુકો|ರುಕೋ)/i.test(snippet) && Date.now() - state.autoCmdAt > 3000) {
-          const cmd = D.parseCommand(snippet);
-          if (cmd) {
-            state.autoCmdAt = Date.now();
-            if (cmd === "ask") { startAsk(); return; }
-            if (cmd === "listen") { startGuard(); return; }
-            if (cmd === "screen") { openIncomingSim("digital"); return; }
-            if (cmd === "coach") { openCoachDrill(); return; }
-            if (cmd === "family") { switchTab("family"); return; }
-            if (cmd === "cyber") { switchTab("safety"); return; }
-            if (cmd === "helpline") { callHelpline(); return; }
-          }
+      // 1. Hands-free "Ruko, <command>" voice navigation
+      if (/(ruko|रुको|रूको|रुक\s?जाओ|ருக்கோ|రుకో|রুকো|રુકો|ರುಕೋ)/i.test(snippet) && Date.now() - state.autoCmdAt > 3000) {
+        const cmd = D.parseCommand(snippet);
+        if (cmd) {
+          state.autoCmdAt = Date.now();
+          if (cmd === "ask") { startAsk(); return; }
+          if (cmd === "listen") { startGuard(); return; }
+          if (cmd === "screen") { openIncomingSim("live"); return; }
+          if (cmd === "coach") { openCoachDrill(); return; }
+          if (cmd === "family") { switchTab("family"); return; }
+          if (cmd === "cyber") { switchTab("safety"); return; }
+          if (cmd === "helpline") { callHelpline(); return; }
         }
+      }
 
-        // 2. Automatic ambient scam trigger (hands-free protection with zero taps!)
-        const v = D.analyse(snippet);
-        if (v.level === "scam" || v.score >= 45) {
-          startGuard({
-            callerNumber: "Auto-Detected Speaker Call",
-            callerLabel: "Hands-Free Auto-Listen Shield",
-            channel: "Speaker Audio",
-            truecallerStatus: "Blind during call"
-          }, snippet);
-        }
-      },
-      onError: function (code) {
-        if (code === "not-allowed" || code === "service-not-allowed") {
-          state.settings.autoListen = false;
-          saveSettings();
-          banner(t("micDenied"));
-        }
-      },
-      onState: function () { /* auto-restarts internally */ }
+      // 2. Automatic ambient scam trigger (hands-free protection with zero taps!)
+      const v = D.analyse(snippet);
+      if (v.level === "scam" || v.score >= 45) {
+        startGuard({
+          callerNumber: "Auto-Detected Speaker Call",
+          callerLabel: "Hands-Free Auto-Listen Shield",
+          channel: "Speaker Audio",
+          truecallerStatus: "Blind during call"
+        }, snippet);
+      }
+    };
+    const onErr = function (code) {
+      if (code === "not-allowed" || code === "service-not-allowed") {
+        state.settings.autoListen = false;
+        saveSettings();
+        banner(t("micDenied"));
+      }
+    };
+    healthReady.then(function () {
+      if (!state.settings.autoListen || state.view !== "home") return;
+      if (state.stt.connected && Speech.canRecord()) {
+        Speech.startServerTranscription(LANG(), { onText: onSnippet, onError: onErr, onState: function () {} });
+      } else if (Speech.supported()) {
+        Speech.startContinuous(LANG(), { onText: onSnippet, onError: onErr, onState: function () {} });
+      }
     });
   }
 
@@ -1525,7 +1529,7 @@
       g.spoken = 2; g.cmdPos = g.finals.length; state.lastCallMeta = g.meta;
       buzz([300, 120, 300, 120, 300]); beep(4);
       g.recId = recordEvent(verdict, full, g.recId, g.meta.callerNumber);
-      openAlert(verdict, { listening: !g.demo && Speech.supported(), transcript: full });
+      openAlert(verdict, { listening: !g.demo && (Speech.supported() || (state.stt.connected && Speech.canRecord())), transcript: full });
       speakVerdict(verdict);
     }
   }
@@ -1573,12 +1577,54 @@
         const base = g.typedFinals ? g.typedFinals + " " : "";
         onGuardText((base + finals).trim(), interim);
       },
-      onError: function () {
+      onError: function (code) {
         if (state.guard !== g) return;
-        setGuardMicMode("Mic unavailable · Type caller's lines below");
+        if (code === "not-allowed" || code === "audio-capture") {
+          banner(t("micDenied"));
+          setGuardMicMode("Mic blocked · Allow mic access or type caller's lines below");
+        } else if (Speech.supported()) {
+          startBrowserSpeechInGuard(g);
+          return;
+        } else {
+          setGuardMicMode("Mic unavailable · Type caller's lines below");
+        }
         if ($("guardSayInput")) $("guardSayInput").focus();
       },
       onState: function () {}
+    });
+  }
+
+  function startBrowserSpeechInGuard(g) {
+    setGuardMicMode("Starting Live Mic…");
+    Speech.startContinuous(LANG(), {
+      onState: function (active) {
+        if (state.guard !== g) return;
+        if (active) setGuardMicMode("Live Mic Active · Speak as caller now!");
+      },
+      onHearing: function (hearing) {
+        if (state.guard !== g) return;
+        if (hearing) {
+          setGuardMicMode("Hearing voice…");
+          pulseWaveOnce();
+        }
+      },
+      onText: function (finals, interim) {
+        if (state.guard !== g) return;
+        pulseWaveOnce();
+        const base = g.typedFinals ? g.typedFinals + " " : "";
+        onGuardText((base + finals).trim(), interim);
+      },
+      onError: function (code) {
+        if (state.guard !== g) return;
+        Speech.stop();
+        if (code === "not-allowed" || code === "audio-capture") {
+          banner(t("micDenied"));
+          setGuardMicMode("Mic blocked · Allow mic or type lines below");
+          if ($("guardSayInput")) $("guardSayInput").focus();
+        } else {
+          startLocalWhisperInGuard(g);
+        }
+      }
     });
   }
 
@@ -1624,66 +1670,32 @@
       onGuardText(seedText, "");
     }
 
-    // VS Code integrated preview (Electron) blocks browser microphone APIs; tell the user clearly
-    if (Speech.isElectron && Speech.isElectron()) {
-      banner("VS Code preview blocks microphone — open http://localhost:8080 in Chrome or Safari for live voice, or type caller lines below.");
-      setGuardMicMode("VS Code preview · Type caller lines below (or open in Chrome/Safari)");
+    setGuardMicMode("Connecting live microphone…");
+    healthReady.then(function () {
+      if (state.guard !== g) return;
+
+      // Tier 1: Cloud Whisper (/api/transcribe via Groq Whisper v3) — works in Chrome, Safari, Firefox, Mobile & Electron!
+      if (state.stt.connected && Speech.canRecord()) {
+        startServerMicInGuard(g);
+        return;
+      }
+
+      // Tier 2: Chrome / Edge native Web Speech (no competing getUserMedia stream)
+      if (Speech.supported()) {
+        startBrowserSpeechInGuard(g);
+        return;
+      }
+
+      // Tier 3: Safari / Firefox / Electron offline — 100% Free On-Device Browser Whisper AI
+      if (window.RukoWhisperLocal && Speech.canRecord()) {
+        startLocalWhisperInGuard(g);
+        return;
+      }
+
+      // Tier 4: Always-working inline caller simulator
+      setGuardMicMode("Type caller's lines below (works in every browser)");
       if ($("guardSayInput")) $("guardSayInput").focus();
-      return;
-    }
-
-    // Tier 1: Cloud Whisper (/api/transcribe via Groq/OpenAI/Hackathon STT) — best accuracy everywhere
-    if (state.stt.connected && Speech.canRecord()) {
-      startServerMicInGuard(g);
-      return;
-    }
-
-    // Tier 2: Real Chrome / Edge native Web Speech (no competing getUserMedia stream!)
-    if (Speech.supported()) {
-      setGuardMicMode("Starting Chrome Live Mic…");
-      Speech.startContinuous(LANG(), {
-        onState: function (active) {
-          if (state.guard !== g) return;
-          if (active) setGuardMicMode("Live Mic Active · Speak as caller now!");
-        },
-        onHearing: function (hearing) {
-          if (state.guard !== g) return;
-          if (hearing) {
-            setGuardMicMode("Hearing voice…");
-            pulseWaveOnce();
-          }
-        },
-        onText: function (finals, interim) {
-          if (state.guard !== g) return;
-          pulseWaveOnce();
-          const base = g.typedFinals ? g.typedFinals + " " : "";
-          onGuardText((base + finals).trim(), interim);
-        },
-        onError: function (code) {
-          if (state.guard !== g) return;
-          Speech.stop();
-          if (code === "not-allowed" || code === "audio-capture") {
-            banner(t("micDenied"));
-            setGuardMicMode("Mic blocked · Allow mic in Chrome or type lines below");
-            if ($("guardSayInput")) $("guardSayInput").focus();
-          } else {
-            // Auto-fallback to Tier 3 On-Device Browser Whisper (zero API keys!)
-            startLocalWhisperInGuard(g);
-          }
-        }
-      });
-      return;
-    }
-
-    // Tier 3: Safari / Firefox / Brave — 100% Free On-Device Browser Whisper AI (zero keys!)
-    if (window.RukoWhisperLocal && Speech.canRecord()) {
-      startLocalWhisperInGuard(g);
-      return;
-    }
-
-    // Tier 4: Always-working inline caller simulator
-    setGuardMicMode("Type caller's lines below (works in every browser)");
-    if ($("guardSayInput")) $("guardSayInput").focus();
+    });
   }
 
   function runDemo(key) {
@@ -1818,7 +1830,15 @@
     $("askMic").hidden = !on;
     if (on) $("askMicText").textContent = text || t("askListen");
   }
-  function ruSay(a, text) { bubble("ruko", text); return Speech.say(text, LANG()); }
+  function ruSay(a, text) {
+    bubble("ruko", text);
+    if ($("askStatusText")) $("askStatusText").textContent = "Ruko is speaking…";
+    return Speech.say(text, LANG()).then(function () {
+      if (state.ask === a && $("askStatusText") && $("askStatusText").textContent === "Ruko is speaking…") {
+        $("askStatusText").textContent = t("listening");
+      }
+    });
+  }
 
   function typedFallback(a) {
     return new Promise(function (resolve) {
@@ -1838,22 +1858,33 @@
   }
 
   function listenOnceAuto(opts) {
-    if (Speech.supported()) return Speech.listenOnce(LANG(), opts);
-    if (state.stt.connected && Speech.canRecord()) return Speech.listenOnceServer(LANG(), opts);
-    return Promise.reject(new Error("unsupported"));
+    return healthReady.then(function () {
+      // Prefer Groq Whisper v3 (consistent Indian accent & Hinglish accuracy in every browser including Electron & Safari)
+      if (state.stt.connected && Speech.canRecord()) return Speech.listenOnceServer(LANG(), opts);
+      if (Speech.supported()) return Speech.listenOnce(LANG(), opts);
+      return Promise.reject(new Error("unsupported"));
+    });
+  }
+
+  if ($("askMic")) {
+    $("askMic").style.cursor = "pointer";
+    $("askMic").title = "Tap to finish speaking";
+    $("askMic").addEventListener("click", function () {
+      if (Speech.stopListeningOnce) Speech.stopListeningOnce();
+    });
   }
 
   async function hearDescription(a) {
     for (let i = 0; i < 2 && a.alive; i++) {
       setAskMic(true, t("askListen"));
       try {
-        const r = await listenOnceAuto({ onInterim: function (txt) { setAskMic(true, txt); }, timeoutMs: 12000 });
+        const r = await listenOnceAuto({ onInterim: function (txt) { setAskMic(true, txt); }, timeoutMs: 9000 });
         setAskMic(false);
         if (!a.alive) return null;
         const words = r.text.split(/\s+/).filter(Boolean).length;
         const unsure = r.confidence > 0 && r.confidence < 0.35;
-        if (words >= 3 && !unsure) return r.text;
-        if (words >= 3 && i === 1) return r.text;
+        if ((words >= 2 || r.text.length >= 8) && !unsure) return r.text;
+        if (words >= 1 && i === 1) return r.text;
       } catch (e) {
         setAskMic(false);
         if (!a.alive) return null;
@@ -2345,7 +2376,7 @@
 
   document.addEventListener("pointerdown", function () { Speech.unlockAudio(); }, { once: true });
 
-  fetch("/health").then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+  healthReady = fetch("/health").then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
     if (!j) return;
     state.llm = { connected: !!j.llmConnected, provider: j.llmProvider || "", model: j.llmModel || "" };
     state.stt = { connected: !!j.sttConnected, provider: j.sttProvider || "" };

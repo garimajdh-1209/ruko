@@ -508,6 +508,19 @@ test("Universal /api/transcribe resolves Groq/OpenAI/Hackathon STT and handles m
   }
 });
 
+test("Whisper verbose_json hallucination filter drops silence/noise and keeps real speech", function () {
+  const { extractCleanTranscript } = require("../server.js");
+  assert.strictEqual(extractCleanTranscript({ text: "so", segments: [{ text: "so", no_speech_prob: 0.85, avg_logprob: -0.9 }] }), "");
+  assert.strictEqual(extractCleanTranscript({ text: "Thank you.", segments: [{ text: "Thank you.", no_speech_prob: 0.4, avg_logprob: -0.3 }] }), "");
+  assert.strictEqual(extractCleanTranscript({
+    text: "so Main Mumbai police se bol raha hoon",
+    segments: [
+      { text: "so", no_speech_prob: 0.91, avg_logprob: -1.4 },
+      { text: "Main Mumbai police se bol raha hoon", no_speech_prob: 0.08, avg_logprob: -0.22 }
+    ]
+  }), "Main Mumbai police se bol raha hoon");
+});
+
 test("Layer 3 LLM chain prefers flagship open-source Groq Qwen 3.8 -> GPT-OSS 120B -> OpenRouter Free", function () {
   const { resolveLLMChain } = require("../server.js");
   const chain = resolveLLMChain({ GROQ_API_KEY: "gsk-test", OPENROUTER_API_KEY: "sk-or-test" });
