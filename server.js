@@ -432,7 +432,7 @@ function resolveSTTConfig(env) {
   return chain.length ? chain[0] : null;
 }
 
-const WHISPER_NOISE_RE = /^(?:thank you\.?|thanks for watching\.?!*|you\.?|bye\.?|subtitles by.*|amara\.org.*|\.+|\s*)$/i;
+const WHISPER_NOISE_RE = /^(?:thank you\.?|thanks\.?!*|thanks for watching\.?!*|you\.?|so\.?|um+\.?|uh+\.?|hmm+\.?|bye\.?|okay\.?|yeah\.?|silence\.?|music\.?|\[.*?\]|\(.*?\)|subtitles by.*|amara\.org.*|phone conversation in english.*|\.+|\s*)$/i;
 
 function readRawBody(req, maxBytes) {
   maxBytes = maxBytes || 4 * 1024 * 1024;
@@ -461,6 +461,24 @@ function extForMime(mime) {
   return { ext: "webm", mime: "audio/webm" };
 }
 
+function extractCleanTranscript(payload) {
+  if (!payload) return "";
+  if (Array.isArray(payload.segments) && payload.segments.length) {
+    const kept = payload.segments.filter(function (seg) {
+      if (!seg || !String(seg.text || "").trim()) return false;
+      const noSpeech = Number(seg.no_speech_prob);
+      const logprob = Number(seg.avg_logprob);
+      if (Number.isFinite(noSpeech) && noSpeech > 0.68) return false;
+      if (Number.isFinite(logprob) && logprob < -1.15 && (!Number.isFinite(noSpeech) || noSpeech > 0.35)) return false;
+      return true;
+    }).map(function (seg) { return String(seg.text || "").trim(); }).join(" ").replace(/\s+/g, " ").trim();
+    if (!kept) return "";
+    return WHISPER_NOISE_RE.test(kept) ? "" : kept;
+  }
+  const raw = String(payload.text || "").replace(/\s+/g, " ").trim();
+  return WHISPER_NOISE_RE.test(raw) ? "" : raw;
+}
+
 async function callSingleSTT(cfg, audioBuf, contentType, langCode, timeoutMs) {
   const t0 = Date.now();
   const controller = typeof AbortController === "function" ? new AbortController() : null;
@@ -472,7 +490,8 @@ async function callSingleSTT(cfg, audioBuf, contentType, langCode, timeoutMs) {
     form.append("file", new Blob([audioBuf], { type: meta.mime }), "call." + meta.ext);
     form.append("model", cfg.model);
     form.append("temperature", "0");
-    form.append("prompt", "Indian phone call speech in English, Hindi, Hinglish or regional Indian language (OTP, KYC, police, digital arrest, UPI, bank, courier).");
+    form.append("response_format", "verbose_json");
+    form.append("prompt", "Phone conversation in English, Hindi, or Indian languages.");
     const normLang = String(langCode || "").toLowerCase().slice(0, 2);
     if (/^(mr|ta|te|bn|gu|kn)$/.test(normLang)) form.append("language", normLang);
 
@@ -484,8 +503,7 @@ async function callSingleSTT(cfg, audioBuf, contentType, langCode, timeoutMs) {
     });
     if (!r.ok) return null;
     const j = await r.json();
-    const raw = String((j && j.text) || "").replace(/\s+/g, " ").trim();
-    const text = WHISPER_NOISE_RE.test(raw) ? "" : raw;
+    const text = extractCleanTranscript(j);
     return { text: text, provider: cfg.shortLabel, model: cfg.model, latencyMs: Date.now() - t0 };
   } catch (e) {
     return null;
@@ -626,5 +644,6 @@ module.exports = {
   parseCloudVerdict: parseCloudVerdict,
   runCloudLLM: runCloudLLM,
   resolveSTTConfig: resolveSTTConfig,
-  runCloudSTT: runCloudSTT
+  runCloudSTT: runCloudSTT,
+  extractCleanTranscript: extractCleanTranscript
 };
