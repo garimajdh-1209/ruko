@@ -3,944 +3,685 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Ruko · रुको — UX Wireframes &amp; System Architecture Blueprint</title>
+  <title>Ruko · रुको — Visual User Flow Wireframe</title>
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,500;0,600;1,500&family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:wght@500;600&family=Figtree:wght@500;600;700;800&display=swap" rel="stylesheet">
   <style>
     :root {
-      --bg: #dfd7c8;
-      --paper: #fffdf8;
-      --surface: #ffffff;
-      --soft: #f4efe6;
-      --line: rgba(20, 18, 16, 0.12);
-      --line-strong: rgba(20, 18, 16, 0.24);
-      --ink: #141210;
-      --ink2: #2e2a26;
-      --muted: #564f48;
+      --canvas: #ebe4d7;
+      --dot: rgba(20, 18, 16, 0.11);
+      --board: #fffdf8;
+      --card: #ffffff;
+      --soft: #f5f0e6;
+      --ink: #181614;
+      --muted: #655d55;
+      --line: rgba(24, 22, 20, 0.14);
+      --line-bold: #23201d;
       --fathom: #034f46;
-      --fathom-s: #e6f4ee;
-      --mint: #d7f3da;
+      --mint: #d6f3d9;
       --mint-ink: #114e24;
-      --terra: #d95d2b;
-      --terra-s: #fceee6;
-      --terra-ink: #a83c17;
       --amber: #b45309;
-      --amber-s: #fdf4dc;
+      --amber-s: #fef3c7;
       --red: #8e1e32;
-      --red-s: #fbe8e8;
+      --red-s: #fde8e8;
+      --terra: #d95d2b;
       --indigo: #2f3b69;
       --indigo-s: #edf0f9;
       --serif: "EB Garamond", Georgia, serif;
       --sans: "Figtree", system-ui, sans-serif;
     }
     * { box-sizing: border-box; }
-    html { scroll-behavior: smooth; }
     body {
       margin: 0;
-      background: var(--bg);
-      color: var(--ink);
       font-family: var(--sans);
-      line-height: 1.5;
+      color: var(--ink);
+      background-color: var(--canvas);
+      background-image: radial-gradient(var(--dot) 1.25px, transparent 1.25px);
+      background-size: 20px 20px;
       -webkit-font-smoothing: antialiased;
     }
 
-    /* Sticky Top Navigation */
-    .topbar {
+    /* Ultra-clean single bar */
+    .bar {
       position: sticky;
       top: 0;
-      z-index: 40;
-      background: rgba(255, 253, 248, 0.96);
-      backdrop-filter: blur(12px);
-      border-bottom: 1px solid var(--line-strong);
-      padding: 8px 20px;
+      z-index: 30;
+      background: rgba(255, 253, 248, 0.94);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--line);
+      padding: 10px 24px;
       display: flex;
-      flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 8px 14px;
+      gap: 12px;
     }
-    .tb-brand { display: flex; align-items: center; gap: 9px; }
-    .tb-brand strong { font-family: var(--serif); font-size: 19px; font-weight: 600; }
-    .tb-brand span { font-size: 11.5px; color: var(--muted); font-weight: 600; margin-left: 6px; }
-    .tb-nav { display: flex; flex-wrap: wrap; gap: 5px; order: 3; width: 100%; }
-    .tb-nav a {
-      text-decoration: none;
-      color: var(--ink2);
-      background: var(--soft);
-      border: 1px solid var(--line);
-      padding: 4px 10px;
-      border-radius: 999px;
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand strong { font-family: var(--serif); font-size: 22px; font-weight: 600; }
+    .brand span {
       font-size: 11.5px;
       font-weight: 700;
-      transition: all 0.14s ease;
+      color: var(--muted);
+      background: var(--soft);
+      padding: 3px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
     }
-    .tb-nav a:hover { background: var(--ink); color: var(--paper); border-color: var(--ink); }
-    .tb-cta {
+    .bar-btn {
       text-decoration: none;
       background: var(--fathom);
-      color: var(--paper);
-      padding: 6px 13px;
+      color: #fffdf8;
+      padding: 7px 15px;
       border-radius: 999px;
-      font-size: 12px;
+      font-size: 12.5px;
       font-weight: 700;
-      order: 2;
     }
 
-    /* Page Container */
-    .wrap {
-      max-width: 1260px;
+    .stage {
+      max-width: 1120px;
       margin: 0 auto;
-      padding: 24px 20px 56px;
+      padding: 16px 14px 36px;
       display: flex;
       flex-direction: column;
-      gap: 28px;
-    }
-
-    /* Hero Banner */
-    .hero {
-      background: var(--paper);
-      border: 2px solid var(--ink);
-      border-radius: 26px;
-      padding: 26px 28px;
-      box-shadow: 0 20px 50px rgba(20, 18, 16, 0.14);
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
       gap: 18px;
     }
-    .eyebrow {
-      font-size: 11px;
-      font-weight: 800;
-      text-transform: uppercase;
-      letter-spacing: 0.9px;
-      color: var(--fathom);
-      margin-bottom: 6px;
-    }
-    .hero h1 {
-      font-family: var(--serif);
-      font-size: 36px;
-      font-weight: 500;
-      line-height: 1.12;
-      margin: 0 0 8px;
-      letter-spacing: -0.4px;
-    }
-    .hero p { margin: 0; font-size: 14.5px; color: var(--ink2); max-width: 680px; }
-    .hero-pills { display: flex; flex-wrap: wrap; gap: 8px; }
-    .hpill {
-      padding: 7px 13px;
-      border-radius: 999px;
-      font-size: 12px;
-      font-weight: 700;
-      background: var(--soft);
-      border: 1px solid var(--line-strong);
-    }
-    .hpill.green { background: var(--mint); color: var(--mint-ink); border-color: rgba(17, 78, 36, 0.25); }
-    .hpill.terra { background: var(--terra-s); color: var(--terra-ink); border-color: rgba(217, 93, 43, 0.28); }
 
-    /* Section Card */
-    .sec {
-      background: var(--paper);
-      border: 1.5px solid var(--line-strong);
-      border-radius: 26px;
-      padding: 24px 26px;
-      box-shadow: 0 12px 34px rgba(20, 18, 16, 0.08);
-      scroll-margin-top: 96px;
+    /* Board frame */
+    .board {
+      background: var(--board);
+      border: 2px solid var(--line-bold);
+      border-radius: 22px;
+      padding: 18px 20px 22px;
+      box-shadow: 0 18px 44px rgba(20, 18, 16, 0.12);
     }
-    .sec-head {
+    .b-head {
       display: flex;
-      flex-wrap: wrap;
-      align-items: baseline;
+      align-items: center;
       justify-content: space-between;
-      gap: 10px;
-      margin-bottom: 18px;
-      padding-bottom: 12px;
-      border-bottom: 1px solid var(--line);
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 16px;
     }
-    .sec-head h2 {
+    .b-head h1, .b-head h2 {
       font-family: var(--serif);
-      font-size: 28px;
-      font-weight: 500;
+      font-size: 25px;
+      font-weight: 600;
       margin: 0;
       letter-spacing: -0.3px;
     }
-    .sec-head p { margin: 0; font-size: 13.5px; color: var(--muted); }
+    .b-head h2 { font-size: 22px; }
+    .b-tag {
+      font-size: 10.5px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: var(--fathom);
+      background: var(--mint);
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
 
-    /* ==============================================================
-       DIAGRAM 1: 6-STEP VISUAL PHONE WIREFRAME JOURNEY
-       ============================================================== */
-    .wf-strip {
+    /* ======================================================
+       ROW 1: LINEAR ENTRY FLOW (3 PHONES + DECISION DIAMOND)
+       ====================================================== */
+    .entry-row {
       display: grid;
-      grid-template-columns: repeat(6, minmax(175px, 1fr));
-      gap: 12px;
-      overflow-x: auto;
-      padding-bottom: 6px;
+      grid-template-columns: 1fr 26px 1fr 26px 1fr 26px 118px;
+      align-items: center;
+      gap: 0;
     }
-    @media (max-width: 1120px) {
-      .wf-strip { grid-template-columns: repeat(3, minmax(200px, 1fr)); }
+    @media (max-width: 620px) {
+      .entry-row { grid-template-columns: 1fr; gap: 12px; }
+      .arr-h { transform: rotate(90deg); margin: 0 auto; }
     }
-    @media (max-width: 680px) {
-      .wf-strip { grid-template-columns: 1fr; }
-    }
-    .wf-step { display: flex; flex-direction: column; gap: 9px; }
-    .wf-num {
+
+    .arr-h {
       display: flex;
       align-items: center;
-      gap: 7px;
-      font-size: 12px;
+      justify-content: center;
+      color: var(--terra);
+    }
+
+    /* Minimal Phone Wireframe */
+    .step-col { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; }
+    .step-lbl {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11px;
       font-weight: 800;
       color: var(--ink);
+      white-space: nowrap;
     }
-    .wf-num i {
+    .step-lbl i {
       font-style: normal;
-      width: 22px;
-      height: 22px;
+      width: 19px;
+      height: 19px;
       border-radius: 50%;
       background: var(--ink);
-      color: var(--paper);
+      color: var(--board);
       display: grid;
       place-items: center;
-      font-size: 11px;
+      font-size: 10px;
       flex: none;
     }
-    .wf-phone {
-      background: var(--surface);
-      border: 3px solid #23201d;
-      border-radius: 22px;
-      padding: 10px;
-      min-height: 274px;
+    .phone {
+      width: 100%;
+      max-width: 190px;
+      min-height: 186px;
+      background: var(--card);
+      border: 2.5px solid var(--line-bold);
+      border-radius: 20px;
+      padding: 8px 9px 10px;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      gap: 7px;
-      box-shadow: 0 10px 24px rgba(20, 18, 16, 0.12);
-      position: relative;
+      gap: 6px;
+      box-shadow: 0 8px 20px rgba(24, 22, 20, 0.10);
     }
-    .wf-phone.dark { background: #141c1a; color: #faf6ee; }
-    .wf-phone.red { background: linear-gradient(180deg, #991b32, #610f20); color: #faf6ee; }
-    .wf-notch { width: 44px; height: 4px; border-radius: 99px; background: rgba(20, 18, 16, 0.18); margin: 0 auto 2px; }
-    .wf-phone.dark .wf-notch, .wf-phone.red .wf-notch { background: rgba(250, 246, 238, 0.28); }
-    .wf-pill {
-      display: inline-block;
-      padding: 3px 8px;
-      border-radius: 999px;
-      font-size: 9.5px;
+    .phone.dark { background: #141c1a; color: #faf6ee; }
+    .phone.red { background: linear-gradient(180deg, #991b32, #630f20); color: #faf6ee; border-color: #4d0a17; }
+    .phone.safe { background: linear-gradient(180deg, #f2fbf4, #ffffff); border-color: var(--fathom); }
+    .notch { width: 34px; height: 3.5px; border-radius: 99px; background: rgba(24,22,20,0.18); margin: 0 auto; }
+    .phone.dark .notch, .phone.red .notch { background: rgba(250,246,238,0.28); }
+
+    .chip {
+      align-self: center;
+      font-size: 8.5px;
       font-weight: 800;
-      text-align: center;
+      padding: 2.5px 7px;
+      border-radius: 999px;
+      letter-spacing: 0.25px;
+      white-space: nowrap;
     }
-    .wf-pill.g { background: var(--mint); color: var(--mint-ink); }
-    .wf-pill.a { background: var(--amber-s); color: var(--amber); }
-    .wf-pill.r { background: var(--red-s); color: var(--red); }
-    .wf-pill.d { background: rgba(255,255,255,0.16); color: #faf6ee; }
-    .wf-orb {
-      width: 68px;
-      height: 68px;
-      margin: 4px auto;
+    .chip.g { background: var(--mint); color: var(--mint-ink); }
+    .chip.d { background: rgba(255,255,255,0.14); color: #faf6ee; }
+    .chip.a { background: var(--amber-s); color: var(--amber); }
+    .chip.r { background: rgba(0,0,0,0.28); color: #fff; }
+
+    .orb {
+      width: 54px;
+      height: 54px;
+      margin: 2px auto;
       border-radius: 50%;
       background: radial-gradient(circle at 30% 25%, #0d7a6e, #034f46);
-      border: 4px solid rgba(217, 93, 43, 0.28);
-      color: #faf6ee;
+      border: 3.5px solid rgba(217, 93, 43, 0.28);
+      color: #fffdf8;
       display: grid;
       place-items: center;
-      font-size: 11px;
+      font-size: 10px;
       font-weight: 800;
     }
-    .wf-box {
+    .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+    .mini {
       background: var(--soft);
       border: 1px solid var(--line);
-      border-radius: 10px;
-      padding: 7px 8px;
-      font-size: 10.5px;
-      line-height: 1.32;
+      border-radius: 8px;
+      padding: 4px 5px;
+      font-size: 9px;
+      font-weight: 700;
+      text-align: center;
     }
-    .wf-phone.dark .wf-box { background: rgba(255,255,255,0.08); border-color: rgba(255,255,255,0.16); color: #faf6ee; }
-    .wf-phone.red .wf-box { background: rgba(0,0,0,0.25); border-color: rgba(255,255,255,0.2); color: #faf6ee; }
-    .wf-btn {
-      padding: 6px 8px;
+    .phone.dark .mini { background: rgba(255,255,255,0.08); border-color: rgba(255,255,255,0.14); color: #faf6ee; }
+    .phone.red .mini { background: rgba(0,0,0,0.24); border-color: rgba(255,255,255,0.22); color: #faf6ee; }
+
+    .btn-m {
+      padding: 5px 6px;
       border-radius: 999px;
-      font-size: 10px;
+      font-size: 9px;
       font-weight: 800;
       text-align: center;
     }
-    .wf-btn.f { background: var(--fathom); color: #faf6ee; }
-    .wf-btn.w { background: #faf6ee; color: #141210; }
-    .wf-btn.m { background: var(--mint); color: var(--mint-ink); }
-    .wf-btn.r { background: var(--red); color: #faf6ee; }
-    .wf-hud {
+    .btn-m.f { background: var(--fathom); color: #fffdf8; }
+    .btn-m.m { background: var(--mint); color: var(--mint-ink); }
+    .btn-m.w { background: #fffdf8; color: var(--ink); }
+
+    .wave {
       background: #1c1917;
       border-radius: 999px;
-      padding: 5px 8px;
+      padding: 4px 8px;
       display: flex;
       align-items: center;
       gap: 3px;
-      height: 22px;
+      height: 20px;
     }
-    .wf-hud b { flex: 1; display: block; border-radius: 99px; background: #f28444; }
-    .wf-cap { font-size: 11.5px; color: var(--ink2); line-height: 1.4; margin: 0; }
+    .wave b { flex: 1; display: block; border-radius: 99px; background: #f28444; }
 
-    /* ==============================================================
-       DIAGRAM 2: 4-STAGE SCAM DETECTION PIPELINE
-       ============================================================== */
-    .pipe {
-      display: grid;
-      grid-template-columns: repeat(5, 1fr);
-      gap: 16px;
-      align-items: stretch;
-    }
-    @media (max-width: 860px) { .pipe { grid-template-columns: 1fr; gap: 12px; } }
-    .p-node {
-      background: var(--surface);
-      border: 1.5px solid var(--line-strong);
-      border-radius: 18px;
-      padding: 13px;
+    .hl-r { background: var(--red); color: #fff; padding: 0 3px; border-radius: 3px; }
+    .hl-a { background: var(--amber); color: #fff; padding: 0 3px; border-radius: 3px; }
+
+    /* Decision Diamond */
+    .diamond-wrap {
       display: flex;
       flex-direction: column;
-      gap: 7px;
-      position: relative;
+      align-items: center;
+      gap: 6px;
+      padding-top: 18px;
     }
-    @media (min-width: 861px) {
-      .p-node:not(:last-child)::after {
-        content: "→";
-        position: absolute;
-        right: -15px;
-        top: 50%;
-        transform: translateY(-50%);
-        font-size: 16px;
-        font-weight: 800;
-        color: var(--terra);
-        z-index: 2;
-      }
-    }
-    .p-node.safe-gate { background: linear-gradient(160deg, var(--mint), var(--surface) 60%); border-color: rgba(17, 78, 36, 0.35); }
-    .p-node.brain { background: linear-gradient(160deg, var(--terra-s), var(--surface) 60%); border-color: rgba(217, 93, 43, 0.35); }
-    .p-node.cloud { background: linear-gradient(160deg, var(--indigo-s), var(--surface) 60%); border-color: rgba(47, 59, 105, 0.35); }
-    .p-node.out { background: linear-gradient(160deg, var(--red-s), var(--surface) 60%); border-color: rgba(142, 30, 50, 0.35); }
-    .p-tag {
-      display: inline-block;
-      align-self: flex-start;
-      font-size: 10px;
-      font-weight: 800;
-      text-transform: uppercase;
-      letter-spacing: 0.6px;
-      padding: 3px 8px;
-      border-radius: 999px;
+    .diamond {
+      width: 84px;
+      height: 84px;
       background: var(--ink);
-      color: var(--paper);
-    }
-    .p-node h3 { margin: 0; font-size: 15px; font-weight: 800; line-height: 1.25; }
-    .p-node ul { margin: 0; padding-left: 16px; font-size: 12px; color: var(--ink2); display: flex; flex-direction: column; gap: 4px; }
-    .p-time {
-      margin-top: auto;
-      font-size: 11px;
-      font-weight: 800;
-      color: var(--fathom);
-      padding-top: 8px;
-      border-top: 1px dashed var(--line-strong);
-    }
-
-    /* ==============================================================
-       DIAGRAM 3: EXACT PARAMETERS + WORKED SCORING MATH
-       ============================================================== */
-    .two-pane {
-      display: grid;
-      grid-template-columns: 1.15fr 1fr;
-      gap: 18px;
-    }
-    @media (max-width: 920px) { .two-pane { grid-template-columns: 1fr; } }
-
-    .param-tbl { width: 100%; border-collapse: collapse; font-size: 12.5px; }
-    .param-tbl th {
-      text-align: left;
-      font-size: 10.5px;
-      text-transform: uppercase;
-      letter-spacing: 0.5px;
-      color: var(--muted);
-      padding: 8px 6px;
-      border-bottom: 1.5px solid var(--line-strong);
-    }
-    .param-tbl td {
-      padding: 8px 6px;
-      border-top: 1px solid var(--line);
-      vertical-align: top;
-      color: var(--ink2);
-    }
-    .param-tbl td:first-child { font-weight: 700; color: var(--ink); }
-    .wt {
-      display: inline-block;
-      padding: 2px 8px;
-      border-radius: 999px;
-      font-size: 11px;
-      font-weight: 800;
-      white-space: nowrap;
-    }
-    .wt.r { background: var(--red-s); color: var(--red); }
-    .wt.a { background: var(--amber-s); color: var(--amber); }
-    .wt.g { background: var(--fathom-s); color: var(--fathom); }
-
-    .math-card {
-      background: var(--surface);
-      border: 1.5px solid var(--line-strong);
-      border-radius: 18px;
-      padding: 16px;
-      display: flex;
-      flex-direction: column;
-      gap: 11px;
-    }
-    .math-card h3 { margin: 0; font-size: 15px; font-weight: 800; }
-    .math-step {
-      padding: 10px 12px;
-      border-radius: 12px;
-      font-size: 12.5px;
-      border-left: 4px solid var(--fathom);
-      background: var(--soft);
-    }
-    .math-step.amber { border-left-color: var(--amber); background: var(--amber-s); }
-    .math-step.red { border-left-color: var(--red); background: var(--red-s); }
-    .math-step.mint { border-left-color: var(--mint-ink); background: var(--mint); }
-    .math-step strong { display: block; margin-bottom: 3px; color: var(--ink); }
-
-    /* Threshold Scale Bar */
-    .scale-bar {
-      display: grid;
-      grid-template-columns: 30fr 35fr 35fr;
+      color: var(--board);
+      transform: rotate(45deg);
       border-radius: 14px;
-      overflow: hidden;
-      border: 1.5px solid var(--line-strong);
-      font-size: 12px;
-      font-weight: 800;
-      text-align: center;
-      margin-top: 14px;
-    }
-    .sb-safe { background: var(--mint); color: var(--mint-ink); padding: 10px 6px; }
-    .sb-warn { background: var(--amber-s); color: var(--amber); padding: 10px 6px; }
-    .sb-scam { background: var(--red); color: #faf6ee; padding: 10px 6px; }
-
-    /* ==============================================================
-       DIAGRAM 4: ACCURACY & METRICS DASHBOARD
-       ============================================================== */
-    .kpi-grid {
-      display: grid;
-      grid-template-columns: repeat(6, 1fr);
-      gap: 10px;
-      margin-bottom: 16px;
-    }
-    @media (max-width: 960px) { .kpi-grid { grid-template-columns: repeat(3, 1fr); } }
-    @media (max-width: 560px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
-    .kpi {
-      background: var(--surface);
-      border: 1.5px solid var(--line-strong);
-      border-radius: 16px;
-      padding: 14px 10px;
-      text-align: center;
-    }
-    .kpi strong {
-      display: block;
-      font-size: 24px;
-      font-weight: 800;
-      color: var(--fathom);
-      line-height: 1.1;
-    }
-    .kpi.terra strong { color: var(--terra-ink); }
-    .kpi span { display: block; font-size: 11.5px; font-weight: 700; color: var(--ink); margin-top: 5px; }
-    .kpi small { display: block; font-size: 10.5px; color: var(--muted); margin-top: 2px; }
-
-    .honest-note {
-      background: var(--amber-s);
-      border: 1.5px solid rgba(180, 83, 9, 0.30);
-      border-radius: 16px;
-      padding: 13px 16px;
-      font-size: 13px;
-      color: var(--ink2);
-    }
-
-    /* ==============================================================
-       DIAGRAM 5: WHATSAPP FAMILY + CYBER CELL ROUTING
-       ============================================================== */
-    .route-card {
-      background: var(--surface);
-      border: 1.5px solid var(--line-strong);
-      border-radius: 20px;
-      padding: 18px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-    .route-card.wa { border-top: 5px solid var(--fathom); }
-    .route-card.cyber { border-top: 5px solid var(--indigo); }
-    .route-step {
-      display: grid;
-      grid-template-columns: 28px 1fr;
-      gap: 10px;
-      align-items: start;
-      padding: 10px 12px;
-      border-radius: 12px;
-      background: var(--soft);
-      font-size: 12.5px;
-    }
-    .route-step b {
-      width: 24px;
-      height: 24px;
-      border-radius: 50%;
-      background: var(--ink);
-      color: var(--paper);
       display: grid;
       place-items: center;
-      font-size: 11px;
+      box-shadow: 0 10px 22px rgba(24,22,20,0.22);
+      border: 2.5px solid var(--terra);
     }
-    .route-step > div > strong:first-child { display: block; color: var(--ink); margin-bottom: 3px; font-size: 13px; }
-    .route-step strong { color: var(--ink); }
-    .split-badge {
-      display: inline-block;
+    .diamond-in {
+      transform: rotate(-45deg);
+      text-align: center;
+      line-height: 1.15;
+    }
+    .diamond-in strong { display: block; font-size: 12.5px; font-weight: 800; }
+    .diamond-in span { font-size: 8.5px; opacity: 0.8; font-weight: 600; }
+
+    /* ======================================================
+       CONNECTOR SVG BETWEEN ROW 1 & ROW 2 (Y-BRANCH)
+       ====================================================== */
+    .y-connector {
+      width: 100%;
+      height: 44px;
+      margin-top: -4px;
+      display: block;
+    }
+    @media (max-width: 620px) { .y-connector { display: none; } }
+
+    /* ======================================================
+       ROW 2: SAFE BRANCH (LEFT) vs SCAM + ACTION SPLIT (RIGHT)
+       ====================================================== */
+    .branch-row {
+      display: grid;
+      grid-template-columns: 0.72fr 1.65fr;
+      gap: 14px;
+      align-items: stretch;
+    }
+    @media (max-width: 620px) { .branch-row { grid-template-columns: 1fr; } }
+
+    .branch-box {
+      border-radius: 18px;
+      padding: 12px 13px;
+      border: 2px dashed var(--line);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+    .branch-box.safe-zone {
+      background: rgba(214, 243, 217, 0.28);
+      border-color: rgba(3, 79, 70, 0.35);
+    }
+    .branch-box.scam-zone {
+      background: rgba(253, 232, 232, 0.42);
+      border-color: rgba(142, 30, 50, 0.35);
+    }
+    .branch-pill {
       font-size: 10px;
       font-weight: 800;
+      padding: 3px 10px;
+      border-radius: 999px;
       text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .branch-pill.g { background: var(--fathom); color: #fffdf8; }
+    .branch-pill.r { background: var(--red); color: #fffdf8; }
+
+    /* Scam sub-flow: Red Phone -> Twin Outputs (WhatsApp + 1930) */
+    .scam-flow {
+      width: 100%;
+      display: grid;
+      grid-template-columns: 162px 32px 1fr;
+      align-items: center;
+      gap: 0;
+    }
+    @media (max-width: 620px) {
+      .scam-flow { grid-template-columns: 1fr; gap: 10px; justify-items: center; }
+    }
+
+    .twin-out {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      width: 100%;
+    }
+    .out-card {
+      background: var(--card);
+      border: 1.8px solid var(--line-bold);
+      border-radius: 14px;
+      padding: 10px 11px;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      box-shadow: 0 6px 16px rgba(24,22,20,0.08);
+    }
+    .out-card.wa { border-left: 5px solid var(--fathom); }
+    .out-card.c1930 { border-left: 5px solid var(--indigo); }
+    .out-ic {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      display: grid;
+      place-items: center;
+      font-size: 17px;
+      flex: none;
+    }
+    .out-card.wa .out-ic { background: var(--mint); }
+    .out-card.c1930 .out-ic { background: var(--indigo-s); }
+    .out-card strong { display: block; font-size: 12.5px; font-weight: 800; }
+    .out-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+    .otag {
+      font-size: 9.5px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--soft);
+      border: 1px solid var(--line);
+      color: var(--ink);
+    }
+
+    /* ======================================================
+       BOARD 2: UNDER-THE-HOOD (ULTRA-CLEAN 4-STEP VISUAL STRIP)
+       ====================================================== */
+    .engine-strip {
+      display: grid;
+      grid-template-columns: 1fr 22px 1fr 22px 1fr 22px 1fr;
+      align-items: center;
+    }
+    @media (max-width: 620px) {
+      .engine-strip { grid-template-columns: 1fr; gap: 10px; }
+    }
+    .e-box {
+      background: var(--card);
+      border: 1.5px solid var(--line-bold);
+      border-radius: 16px;
+      padding: 12px 10px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+    .e-box.g { background: linear-gradient(180deg, var(--mint), #fff 65%); }
+    .e-box.t { background: linear-gradient(180deg, #fceee6, #fff 65%); }
+    .e-box.r { background: linear-gradient(180deg, var(--red-s), #fff 65%); }
+    .e-ic { font-size: 20px; line-height: 1; }
+    .e-box strong { font-size: 13px; font-weight: 800; }
+    .e-box span { font-size: 10.5px; font-weight: 600; color: var(--muted); }
+    .e-speed {
+      font-size: 9.5px;
+      font-weight: 800;
+      color: var(--fathom);
+      background: var(--soft);
       padding: 2px 8px;
       border-radius: 999px;
-      margin-right: 4px;
+      border: 1px solid var(--line);
+      margin-top: 2px;
     }
-    .split-badge.now { background: var(--mint); color: var(--mint-ink); }
-    .split-badge.prod { background: var(--indigo-s); color: var(--indigo); }
 
-    /* ==============================================================
-       DIAGRAM 6: TODAY VS PRODUCTION SIP BRIDGE
-       ============================================================== */
-    .arch-box {
-      background: var(--surface);
-      border: 1.5px solid var(--line-strong);
-      border-radius: 18px;
-      padding: 16px;
-    }
-    .arch-box h3 { margin: 0 0 10px; font-size: 16px; }
-    .flow-chain {
+    /* Bottom proof bar */
+    .proof-bar {
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1px dashed var(--line);
       display: flex;
       flex-wrap: wrap;
-      align-items: center;
+      justify-content: center;
       gap: 8px;
-      margin: 10px 0;
     }
-    .fc-node {
+    .ppill {
+      font-size: 11.5px;
+      font-weight: 800;
+      padding: 5px 12px;
+      border-radius: 999px;
       background: var(--soft);
-      border: 1px solid var(--line-strong);
-      border-radius: 12px;
-      padding: 9px 12px;
-      font-size: 12px;
-      font-weight: 700;
+      border: 1px solid var(--line);
     }
-    .fc-node.hi { background: var(--fathom); color: var(--paper); border-color: var(--fathom); }
-    .fc-arr { font-weight: 800; color: var(--terra); font-size: 15px; }
-
-    @media print {
-      .topbar { display: none; }
-      body { background: #fff; }
-      .sec { break-inside: avoid; box-shadow: none; }
-    }
+    .ppill.g { background: var(--mint); color: var(--mint-ink); border-color: rgba(17,78,36,0.2); }
   </style>
 </head>
 <body>
 
-  <header class="topbar">
-    <div class="tb-brand">
-      <img src="icon.svg" alt="Ruko" width="30" height="30">
-      <div>
-        <strong>Ruko · रुको Blueprint</strong>
-        <span>UX Wireframes · Scam Math · WhatsApp &amp; 1930 Routing</span>
-      </div>
+  <header class="bar">
+    <div class="brand">
+      <img src="icon.svg" alt="Ruko" width="28" height="28">
+      <strong>Ruko · रुको</strong>
+      <span>Visual User Flow Wireframe</span>
     </div>
-    <nav class="tb-nav">
-      <a href="#ux-wireframes">1. UX Wireframes</a>
-      <a href="#scam-brain">2. How It Detects</a>
-      <a href="#parameters">3. Exact Parameters</a>
-      <a href="#metrics">4. Accuracy &amp; Metrics</a>
-      <a href="#whatsapp-cyber">5. WhatsApp &amp; Cyber Cell</a>
-      <a href="#production">6. Today vs Native OS</a>
-    </nav>
-    <a class="tb-cta" href="index.html">Open Live App →</a>
+    <a class="bar-btn" href="index.html">Open Live App →</a>
   </header>
 
-  <main class="wrap">
+  <main class="stage">
 
-    <!-- HERO SUMMARY -->
-    <section class="hero">
-      <div>
-        <div class="eyebrow">Judge &amp; Founder Visual Walkthrough · Build for Bharat 2026</div>
-        <h1>How Ruko Protects a Live Call — Step by Step</h1>
-        <p>From the moment an unknown fresh SIM rings to the moment Ruko interrupts the scammer out loud, wakes up the family on WhatsApp, and seals a 1930 Cyber Crime Police dossier — in under <strong>3 seconds</strong>.</p>
-      </div>
-      <div class="hero-pills">
-        <span class="hpill green">62 / 62 Automated Tests</span>
-        <span class="hpill green">0 / 15 False Alarms</span>
-        <span class="hpill terra">8 Indian Languages · 72 Offline Voices</span>
-        <span class="hpill">Groq Whisper v3 + Qwen 3.8 Live</span>
-      </div>
-    </section>
-
-    <!-- ============================================================
-         SECTION 1: 6-STEP UX WIREFRAME JOURNEY
-         ============================================================ -->
-    <section class="sec" id="ux-wireframes">
-      <div class="sec-head">
-        <h2>1. End-to-End User Experience Wireframes (6 Screens)</h2>
-        <p>What a parent/elder sees &amp; hears from first ring to complete family protection</p>
+    <!-- ==========================================================
+         BOARD 1: CLEAN VISUAL USER FLOW WIREFRAME (Y-BRANCH FLOW)
+         ========================================================== -->
+    <section class="board">
+      <div class="b-head">
+        <h1>User Flow Wireframe — Call to Protection in &lt; 3s</h1>
+        <span class="b-tag">Visual Flow · Minimal Text</span>
       </div>
 
-      <div class="wf-strip">
-        <!-- Step 1 -->
-        <div class="wf-step">
-          <div class="wf-num"><i>1</i><span>Calm Home</span></div>
-          <div class="wf-phone">
-            <div class="wf-notch"></div>
-            <div style="text-align:center"><span class="wf-pill g">● Protected</span></div>
-            <div class="wf-orb">Listen</div>
-            <div class="wf-box" style="text-align:center"><strong>Auto-Listen</strong> · Toggle ON/OFF</div>
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:5px">
-              <div class="wf-box"><strong>Screen Call</strong></div>
-              <div class="wf-box"><strong>Ask Ruko</strong></div>
+      <!-- TOP ENTRY ROW: 1 -> 2 -> 3 -> DECISION -->
+      <div class="entry-row">
+
+        <!-- Screen 1 -->
+        <div class="step-col">
+          <div class="step-lbl"><i>1</i><span>Home</span></div>
+          <div class="phone">
+            <div class="notch"></div>
+            <span class="chip g">● Protected</span>
+            <div class="orb">Listen</div>
+            <div class="row2">
+              <div class="mini">Screen</div>
+              <div class="mini">Ask Ruko</div>
             </div>
-            <div class="wf-box" style="text-align:center;font-size:9px">Home · Calls · Family · Safety</div>
+            <div class="mini" style="font-size:8.5px;opacity:0.7">Home · Calls · Family · Safety</div>
           </div>
-          <p class="wf-cap">Elder-first calm screen: 1 big orb, zero clutter, Parent Mode increases text &amp; slows voice to 0.88×.</p>
         </div>
 
-        <!-- Step 2 -->
-        <div class="wf-step">
-          <div class="wf-num"><i>2</i><span>Unknown Call Rings</span></div>
-          <div class="wf-phone dark">
-            <div class="wf-notch"></div>
+        <div class="arr-h">
+          <svg width="34" height="20" viewBox="0 0 34 20" fill="none"><path d="M2 10H30M30 10L23 4M30 10L23 16" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+
+        <!-- Screen 2 -->
+        <div class="step-col">
+          <div class="step-lbl"><i>2</i><span>Unknown Call</span></div>
+          <div class="phone dark">
+            <div class="notch"></div>
+            <span class="chip d">INCOMING</span>
             <div style="text-align:center">
-              <span class="wf-pill d">INCOMING CALL</span>
-              <div style="font-family:var(--serif);font-size:16px;margin-top:6px">+91 89204 71832</div>
-              <div style="font-size:9.5px;opacity:0.75">Fresh SIM · Not in Contacts</div>
-            </div>
-            <div class="wf-box" style="border-color:rgba(255,140,120,0.4)">
-              <strong style="color:#ffd6b5">Truecaller sees:</strong><br>Unknown · 0 spam reports
+              <div style="font-family:var(--serif);font-size:17px">+91 89204 71832</div>
+              <div style="font-size:9.5px;opacity:0.72">Fresh SIM · 0 Reports</div>
             </div>
             <div style="display:flex;flex-direction:column;gap:5px">
-              <div class="wf-btn f">Let Ruko Screen First</div>
-              <div class="wf-btn m">Answer + Live Shield</div>
+              <div class="btn-m f">Let Ruko Screen</div>
+              <div class="btn-m m">Answer + Shield</div>
             </div>
           </div>
-          <p class="wf-cap">Caller ID is blind on fresh SIMs &amp; WhatsApp Video. User lets Ruko answer first OR answers with live shield.</p>
         </div>
 
-        <!-- Step 3 -->
-        <div class="wf-step">
-          <div class="wf-num"><i>3</i><span>AI Voice Screener</span></div>
-          <div class="wf-phone dark">
-            <div class="wf-notch"></div>
-            <div style="text-align:center"><span class="wf-pill d">RUKO SPEAKING TO CALLER</span></div>
-            <div class="wf-box" style="border-color:rgba(215,243,218,0.4)">
-              <em>“Namaste, Ruko is answering. Please say your name and why you are calling.”</em>
-            </div>
-            <div class="wf-hud"><b style="height:40%"></b><b style="height:85%"></b><b style="height:60%"></b><b style="height:95%"></b><b style="height:50%"></b><b style="height:75%"></b></div>
-            <div class="wf-box" style="text-align:center;color:#d7f3da"><strong>72 Offline Neural MP3s</strong><br>Warm human Indian voice</div>
-          </div>
-          <p class="wf-cap">Ruko interviews unknown callers in calm Hindi/English/regional voice before the elder even says hello.</p>
+        <div class="arr-h">
+          <svg width="34" height="20" viewBox="0 0 34 20" fill="none"><path d="M2 10H30M30 10L23 4M30 10L23 16" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
         </div>
 
-        <!-- Step 4 -->
-        <div class="wf-step">
-          <div class="wf-num"><i>4</i><span>Live Call Guard</span></div>
-          <div class="wf-phone">
-            <div class="wf-notch"></div>
-            <div class="wf-box" style="background:var(--amber-s);border-color:var(--amber)">
-              <div style="display:flex;justify-content:space-between"><strong>Be careful!</strong><strong>60</strong></div>
-              <span style="font-size:9.5px">“Digital arrest” threat</span>
+        <!-- Screen 3 -->
+        <div class="step-col">
+          <div class="step-lbl"><i>3</i><span>Live Listening</span></div>
+          <div class="phone">
+            <div class="notch"></div>
+            <span class="chip a">Score Climbing · 60</span>
+            <div class="wave"><b style="height:40%"></b><b style="height:90%"></b><b style="height:60%"></b><b style="height:95%"></b><b style="height:50%"></b></div>
+            <div class="mini" style="text-align:left;line-height:1.4">
+              “<span class="hl-a">Police</span> … <span class="hl-r">arrest</span> … <span class="hl-r">OTP</span>”
             </div>
-            <div class="wf-hud"><b style="height:45%"></b><b style="height:90%"></b><b style="height:70%"></b><b style="height:85%"></b><b style="height:50%"></b></div>
-            <div class="wf-box">
-              “I am <span style="background:#b45309;color:#fff;padding:0 3px;border-radius:3px">Mumbai Police</span>. An <span style="background:#8e1e32;color:#fff;padding:0 3px;border-radius:3px">arrest warrant</span> is on your Aadhaar…”
-            </div>
-            <div style="display:flex;gap:4px;flex-wrap:wrap"><span class="wf-pill r">+14 Police</span><span class="wf-pill r">+26 Warrant</span></div>
+            <div class="mini" style="background:var(--amber-s);color:var(--amber)">Live Speech → AI</div>
           </div>
-          <p class="wf-cap">Real-time speech turns into text. Score climbs <strong>0 → 14 → 60</strong>. At ≥30, Ruko beeps &amp; speaks early caution.</p>
         </div>
 
-        <!-- Step 5 -->
-        <div class="wf-step">
-          <div class="wf-num"><i>5</i><span>Red Scam Interrupt</span></div>
-          <div class="wf-phone red">
-            <div class="wf-notch"></div>
-            <div style="text-align:center">
-              <span class="wf-pill d">+91 89204 71832</span>
-              <div style="font-family:var(--serif);font-size:18px;font-weight:600;margin:4px 0">Stop! This is a Scam</div>
-              <span class="wf-pill d">Score 100 / 100</span>
-            </div>
-            <div class="wf-box"><strong>5s Auto-WhatsApp → Rahul</strong><br><span style="font-size:9px">Cancel bar running…</span></div>
-            <div style="display:flex;flex-direction:column;gap:5px">
-              <div class="wf-btn w">Call 1930 Helpline</div>
-              <div class="wf-btn m">Alert Family on WhatsApp</div>
-            </div>
-          </div>
-          <p class="wf-cap">At score ≥65, full-screen Crimson Alert + neural voice breaks the scammer's fear spell out loud in &lt;3 seconds.</p>
+        <div class="arr-h">
+          <svg width="34" height="20" viewBox="0 0 34 20" fill="none"><path d="M2 10H30M30 10L23 4M30 10L23 16" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
         </div>
 
-        <!-- Step 6 -->
-        <div class="wf-step">
-          <div class="wf-num"><i>6</i><span>Family + 1930 Loop</span></div>
-          <div class="wf-phone">
-            <div class="wf-notch"></div>
-            <div class="wf-box" style="background:var(--mint);border-color:rgba(17,78,36,0.3)">
-              <strong>✓ WhatsApp Alert Sent</strong><br>To: Rahul (Son)<br>Scam type + Caller # + Ref ID
+        <!-- Decision Diamond -->
+        <div class="diamond-wrap">
+          <div class="diamond">
+            <div class="diamond-in">
+              <strong>SCAM?</strong>
+              <span>Score 0–100</span>
             </div>
-            <div class="wf-box" style="background:var(--indigo-s);border-color:rgba(47,59,105,0.3)">
-              <strong>✓ 1930 Dossier Sealed</strong><br>ID: RUKO-1930-20261213<br>Transcript + Flags + Email
-            </div>
-            <div class="wf-btn f">Send Email / Call 1930</div>
           </div>
-          <p class="wf-cap">Adult child is woken up on WhatsApp to call grandpa back, and legal evidence is sealed for Cyber Police (1930).</p>
         </div>
+
+      </div>
+
+      <!-- CLEAN Y-BRANCH SVG CONNECTOR -->
+      <svg class="y-connector" viewBox="0 0 1120 54" preserveAspectRatio="none" fill="none">
+        <path d="M1032 0 V24 H170 V50" stroke="#034f46" stroke-width="2.6" stroke-dasharray="6 5"/>
+        <path d="M164 43 L170 51 L176 43" stroke="#034f46" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M1032 0 V24 H730 V50" stroke="#8e1e32" stroke-width="3"/>
+        <path d="M724 43 L730 51 L736 43" stroke="#8e1e32" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+
+      <!-- BOTTOM SPLIT ROW: SAFE (LEFT) vs SCAM -> WHATSAPP + 1930 (RIGHT) -->
+      <div class="branch-row">
+
+        <!-- LEFT: SAFE PATH -->
+        <div class="branch-box safe-zone">
+          <span class="branch-pill g">Score 0–29 · Safe Call</span>
+          <div class="phone safe" style="min-height:196px">
+            <div class="notch"></div>
+            <span class="chip g">✓ SAFE</span>
+            <div style="text-align:center;padding:8px 0">
+              <div style="font-size:28px">🟢</div>
+              <strong style="font-size:13px">Stays Silent</strong>
+            </div>
+            <div class="mini" style="background:var(--mint);color:var(--mint-ink)">0 False Alarms</div>
+          </div>
+        </div>
+
+        <!-- RIGHT: SCAM PATH -> TWIN ACTIONS -->
+        <div class="branch-box scam-zone">
+          <span class="branch-pill r">Score 65+ · Scam Detected</span>
+
+          <div class="scam-flow">
+            <!-- Step 4: Red Alert Phone -->
+            <div class="phone red" style="min-height:208px">
+              <div class="notch"></div>
+              <span class="chip r">SCORE 100</span>
+              <div style="text-align:center">
+                <div style="font-family:var(--serif);font-size:21px;font-weight:600">STOP! SCAM</div>
+                <div style="font-size:10px;opacity:0.86">Loud Voice Interrupt</div>
+              </div>
+              <div class="mini">5s Auto-WhatsApp · Cancel</div>
+              <div class="btn-m w">Call 1930 · Cut Call</div>
+            </div>
+
+            <!-- Fork Arrows -->
+            <div style="display:flex;justify-content:center">
+              <svg width="44" height="120" viewBox="0 0 44 120" fill="none">
+                <path d="M2 60 H18 V26 H40" stroke="#034f46" stroke-width="2.6"/>
+                <path d="M34 21 L41 26 L34 31" stroke="#034f46" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M18 60 V94 H40" stroke="#2f3b69" stroke-width="2.6"/>
+                <path d="M34 89 L41 94 L34 99" stroke="#2f3b69" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </div>
+
+            <!-- Step 5A & 5B: Twin Closed-Loop Protection -->
+            <div class="twin-out">
+              <div class="out-card wa">
+                <div class="out-ic">💬</div>
+                <div>
+                  <strong>5A · WhatsApp Family Alert</strong>
+                  <div class="out-tags">
+                    <span class="otag">Primary Relative</span>
+                    <span class="otag">5s Auto / 1-Tap</span>
+                    <span class="otag">Calls Elder Back</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="out-card c1930">
+                <div class="out-ic">🛡️</div>
+                <div>
+                  <strong>5B · Cyber Police (1930)</strong>
+                  <div class="out-tags">
+                    <span class="otag">Case ID + Transcript</span>
+                    <span class="otag">National 1930 / City Cell</span>
+                    <span class="otag">Email + Dial 1930</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
       </div>
     </section>
 
-    <!-- ============================================================
-         SECTION 2: HOW IT IDENTIFIES A SCAM CALL (4-STAGE PIPELINE)
-         ============================================================ -->
-    <section class="sec" id="scam-brain">
-      <div class="sec-head">
-        <h2>2. If You Answer the Call — How Does Ruko Identify a Scam?</h2>
-        <p>5-stage hybrid pipeline: offline-first speed + zero-false-alarm shield + open-source Cloud AI backup</p>
+    <!-- ==========================================================
+         BOARD 2: HOW RUKO DECIDES (4 CLEAN ICON BOXES ONLY)
+         ========================================================== -->
+    <section class="board">
+      <div class="b-head">
+        <h2>How the Brain Works (4 Steps)</h2>
+        <span class="b-tag">Zero Heavy Jargon</span>
       </div>
 
-      <div class="pipe">
-        <div class="p-node">
-          <span class="p-tag">Stage 1 · Voice Ears</span>
-          <h3>Live Audio → Text</h3>
-          <ul>
-            <li><strong>Primary:</strong> Groq <code>whisper-large-v3</code> (8 Indian languages + Hinglish)</li>
-            <li><strong>Fallback 1:</strong> Groq <code>whisper-large-v3-turbo</code></li>
-            <li><strong>Fallback 2:</strong> Chrome Web Speech / On-Device Whisper WASM</li>
-            <li>Normalises punctuation &amp; detects Indian script</li>
-          </ul>
-          <div class="p-time">Latency: ~435 ms (2.6s live slices)</div>
+      <div class="engine-strip">
+        <div class="e-box">
+          <div class="e-ic">🎤</div>
+          <strong>1. Listen</strong>
+          <span>Groq Whisper v3 · 8 Languages</span>
+          <span class="e-speed">~435 ms</span>
         </div>
 
-        <div class="p-node safe-gate">
-          <span class="p-tag" style="background:var(--fathom)">Stage 2 · Negation Shield</span>
-          <h3>Safe-Context Firewall</h3>
-          <ul>
-            <li>Checks <strong>4 safe patterns FIRST</strong> so normal calls never trigger false alarms:</li>
-            <li>1. Talking about scam news (<em>"OTP mat dena"</em>)</li>
-            <li>2. In-person bank/station visit invite</li>
-            <li>3. Friend returning YOU money</li>
-            <li>4. Routine rent / hostel / school fees</li>
-          </ul>
-          <div class="p-time">If Safe → Force Score 0 SAFE (&lt;1 ms)</div>
+        <div class="arr-h">
+          <svg width="24" height="16" viewBox="0 0 24 16" fill="none"><path d="M2 8H21M21 8L15 3M21 8L15 13" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
         </div>
 
-        <div class="p-node brain">
-          <span class="p-tag" style="background:var(--terra)">Stage 3 · On-Device Brain</span>
-          <h3>Layer 1 Rules + Layer 2 Triad</h3>
-          <ul>
-            <li><strong>Layer 1:</strong> 21 weighted Indian scam signals across 14 families + <strong>9 combo multipliers</strong></li>
-            <li><strong>Layer 2:</strong> Semantic Intent Triad scores 3 pressure cues (Authority + Link/Approve + Time/Secrecy)</li>
-            <li>Runs <strong>100% offline</strong> with zero cloud needed</li>
-          </ul>
-          <div class="p-time">Latency: &lt; 5 ms on-device</div>
+        <div class="e-box g">
+          <div class="e-ic">🛡️</div>
+          <strong>2. Safe Shield</strong>
+          <span>Ignores news &amp; normal talk</span>
+          <span class="e-speed">0 False Alarms</span>
         </div>
 
-        <div class="p-node cloud">
-          <span class="p-tag" style="background:var(--indigo)">Stage 4 · Cloud AI Rescue</span>
-          <h3>Layer 3 Open-Source LLM</h3>
-          <ul>
-            <li>Fires <strong>only</strong> when Layer 1+2 score &lt;65 &amp; not Safe-Context suppressed</li>
-            <li><strong>#1:</strong> Groq <code>qwen/qwen3.8-27b</code> (~203ms)</li>
-            <li><strong>#2:</strong> Groq <code>openai/gpt-oss-120b</code></li>
-            <li><strong>#3:</strong> <code>openrouter/free</code> backup</li>
-            <li>Catches brand-new zero-keyword scams (e.g., gift cards)</li>
-          </ul>
-          <div class="p-time">Latency: ~200–350 ms ($0 open-source)</div>
+        <div class="arr-h">
+          <svg width="24" height="16" viewBox="0 0 24 16" fill="none"><path d="M2 8H21M21 8L15 3M21 8L15 13" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
         </div>
 
-        <div class="p-node out">
-          <span class="p-tag" style="background:var(--red)">Stage 5 · Action</span>
-          <h3>Traffic-Light Decision</h3>
-          <ul>
-            <li><strong>0–29:</strong> Green · Safe (silent)</li>
-            <li><strong>30–64:</strong> Amber · Careful (2 beeps + short neural caution)</li>
-            <li><strong>65–100 (or Hard flag):</strong> Red · Scam Alert + 8-lang voice stop + 5s WhatsApp + 1930 Dossier</li>
-          </ul>
-          <div class="p-time">Total End-to-End: &lt; 3 seconds</div>
+        <div class="e-box t">
+          <div class="e-ic">⚡</div>
+          <strong>3. Score (0–100)</strong>
+          <span>On-Device Rules + Qwen 3.8 AI</span>
+          <span class="e-speed">&lt;5ms + ~203ms</span>
+        </div>
+
+        <div class="arr-h">
+          <svg width="24" height="16" viewBox="0 0 24 16" fill="none"><path d="M2 8H21M21 8L15 3M21 8L15 13" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+
+        <div class="e-box r">
+          <div class="e-ic">🚨</div>
+          <strong>4. Act Out Loud</strong>
+          <span>Stop Voice + WhatsApp + 1930</span>
+          <span class="e-speed">&lt; 3 sec Total</span>
         </div>
       </div>
 
-      <div class="scale-bar">
-        <div class="sb-safe">0 – 29 · SAFE (Silent, Green)</div>
-        <div class="sb-warn">30 – 64 · BE CAREFUL (Beep + Spoken Caution)</div>
-        <div class="sb-scam">65 – 100 (or HARD Flag) · SCAM ALERT + VOICE INTERRUPT + WHATSAPP + 1930</div>
-      </div>
-    </section>
-
-    <!-- ============================================================
-         SECTION 3: EXACT PARAMETERS, WEIGHTS & WORKED EXAMPLES
-         ============================================================ -->
-    <section class="sec" id="parameters">
-      <div class="sec-head">
-        <h2>3. On What Exact Basis &amp; Parameters Is the Score Calculated?</h2>
-        <p>Every weight below comes directly from <code>web/js/detector.js</code> — transparent, auditable, zero black-box guessing</p>
-      </div>
-
-      <div class="two-pane">
-        <div>
-          <table class="param-tbl">
-            <thead>
-              <tr><th>Parameter / Signal Family</th><th>Group</th><th>Weight</th><th>Why This Weight?</th></tr>
-            </thead>
-            <tbody>
-              <tr><td>“Digital Arrest” / Video Sextortion / SEBI Stock Trap</td><td>HARD</td><td><span class="wt r">+68 to +85</span></td><td>Instant scam — zero legitimate Indian authority uses these phrases</td></tr>
-              <tr><td>OTP / PIN / CVV Ask · UPI Collect QR · Fake Challan APK · AnyDesk</td><td>CRED / REMOTE</td><td><span class="wt r">+60 to +70</span></td><td>Banks/govts never ask for OTPs, QR scans to receive refunds, or APKs</td></tr>
-              <tr><td>Money Transfer Ask · Fake Job Fee · Relative Accident · Secrecy</td><td>MONEY / SECRET</td><td><span class="wt a">+28 to +34</span></td><td>High danger when paired with authority, threat, or urgency</td></tr>
-              <tr><td>Arrest / Warrant Threat · Drugs in Parcel · Account/SIM Block · Lottery</td><td>THREAT / BAIT</td><td><span class="wt a">+20 to +26</span></td><td>Fear or greed triggers — moves call into Careful (≥30) fast</td></tr>
-              <tr><td>Police / Courier / Bank Mention · Urgency (“Abhi / Turant”)</td><td>CONTEXT</td><td><span class="wt g">+10 to +14</span></td><td><strong>Low weight alone</strong> so a normal call saying “bank” or “police” stays SAFE</td></tr>
-              <tr><td><strong>9 Combination Multipliers</strong><br><small>Authority+Money (+25), Family+Money (+25), Gov+Threat (+20), Secrecy+Pressure (+20), Threat+Money (+15), OTP+Auth (+15), Remote+Auth (+15), Bait+Money (+20), Urgency+Money (+10)</small></td><td>COMBO</td><td><span class="wt a">+8 to +25 each</span></td><td>Scammers combine fear + money + secrecy; normal callers don't</td></tr>
-              <tr><td><strong>Layer 2 Semantic Intent Triad</strong><br><small>(Authority/Loss-Fear + Link/Approval + Time/Secrecy)</small></td><td>SEMANTIC</td><td><span class="wt a">+26 or +42</span></td><td>Catches subtle novel scams with zero classic buzzwords</td></tr>
-              <tr><td><strong>Safe-Context &amp; Negation Shield</strong></td><td>OVERRIDE</td><td><span class="wt g">Forced → 0</span></td><td>Blocks false alarms on scam-news talk, branch visits, routine bills</td></tr>
-            </tbody>
-          </table>
-        </div>
-
-        <div class="math-card">
-          <h3>Worked Live Examples (Real Engine Math)</h3>
-
-          <div class="math-step">
-            <strong>Example A · Fake Police Call — Line 1 (Green: 14 / 100)</strong>
-            Caller: <em>“I am Inspector from Mumbai Police Cyber Crime.”</em><br>
-            Match: <code>+14 Police</code> → Score = <strong>14 (SAFE)</strong>. Ruko stays quiet; doesn't cry wolf yet.
-          </div>
-
-          <div class="math-step amber">
-            <strong>Line 2 — Escalates to Amber (60 / 100)</strong>
-            Caller adds: <em>“An arrest warrant is issued on your Aadhaar.”</em><br>
-            Match: <code>+14 Police</code> + <code>+26 Arrest</code> + <code>+20 Gov+Threat combo</code> = <strong>60 (BE CAREFUL!)</strong> → Beeps + early spoken caution.
-          </div>
-
-          <div class="math-step red">
-            <strong>Line 3 — Red Scam Interrupt (100 / 100)</strong>
-            Caller adds: <em>“You are under digital arrest, don't tell anyone, transfer money.”</em><br>
-            Raw 197 + Combos 90 → capped at <strong>100 (SCAM!)</strong> → Voice stops scammer + 5s WhatsApp + 1930 Dossier!
-          </div>
-
-          <div class="math-step mint">
-            <strong>Example B · Tricky Safe Call — Zero False Alarm (0 / 100)</strong>
-            Son says: <em>“Mummy news mein digital arrest scam ho rahe hain, OTP mat dena.”</em><br>
-            Raw score was <code>181</code> → <strong>Safe-Context Negation Shield</strong> detects advisory phrase (<em>news mein + OTP mat dena</em>) → <strong>Forced to 0 SAFE!</strong>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ============================================================
-         SECTION 4: ACCURACY & METRICS
-         ============================================================ -->
-    <section class="sec" id="metrics">
-      <div class="sec-head">
-        <h2>4. Accuracy &amp; Evaluation Metrics (How We Measure Quality)</h2>
-        <p>Verified automated suite benchmarks today + production telemetry KPIs at scale</p>
-      </div>
-
-      <div class="kpi-grid">
-        <div class="kpi"><strong>100%</strong><span>Scam Recall</span><small>22 / 22 test scams caught</small></div>
-        <div class="kpi"><strong>0%</strong><span>False Alarm Rate</span><small>0 / 15 safe calls flagged</small></div>
-        <div class="kpi terra"><strong>&lt; 5 ms</strong><span>On-Device Engine</span><small>Layers 1 + 2 offline</small></div>
-        <div class="kpi terra"><strong>~203 ms</strong><span>Layer 3 Cloud AI</span><small>Groq Qwen 3.8 27B live</small></div>
-        <div class="kpi"><strong>~435 ms</strong><span>Whisper v3 STT</span><small>EN + HI + regional live</small></div>
-        <div class="kpi"><strong>62 / 62</strong><span>Automated Tests</span><small>8 langs + 72 MP3 + APIs</small></div>
-      </div>
-
-      <div class="two-pane">
-        <table class="param-tbl">
-          <thead>
-            <tr><th>Metric Tracked</th><th>What It Measures</th><th>Today (Suite)</th><th>Production Target</th></tr>
-          </thead>
-          <tbody>
-            <tr><td><strong>Scam Recall (True Positive Rate)</strong></td><td>% of real scam calls caught before victim pays</td><td><strong>100%</strong> (22/22)</td><td><strong>&ge; 95%</strong> across 8 languages</td></tr>
-            <tr><td><strong>False Positive Rate (Cry Wolf)</strong></td><td>% of normal family/bank calls wrongly flagged</td><td><strong>0%</strong> (0/15)</td><td><strong>&lt; 1%</strong> (elder trust is everything)</td></tr>
-            <tr><td><strong>Time-to-First-Warning</strong></td><td>Seconds from scammer's danger cue to spoken stop</td><td><strong>&lt; 3 sec</strong></td><td><strong>&lt; 2.5 sec</strong> on 4G / SIP</td></tr>
-            <tr><td><strong>Word Error Rate (WER)</strong></td><td>Speech-to-text accuracy on Indian accents/Hinglish</td><td>Groq Whisper v3</td><td>&lt; 8% EN/HI · &lt; 12% Indic</td></tr>
-            <tr><td><strong>WhatsApp Cancel Rate</strong></td><td>% of 5s countdowns cancelled (live false-alarm proxy)</td><td>Tracked per alert</td><td><strong>&lt; 5%</strong> auto-cancels</td></tr>
-          </tbody>
-        </table>
-
-        <div class="honest-note">
-          <strong>What to tell judges honestly (VCs love intellectual honesty!):</strong><br><br>
-          • <em>“Our <strong>100% recall (22/22)</strong> and <strong>0% false alarms (0/15)</strong> are verified on our 62-test Indian scam + tricky-safe benchmark suite (including 18 off-script Hinglish, pure Hindi, and regional test cases).”</em><br><br>
-          • <em>“In real-world field rollout, we measure <strong>live precision via the 5-second WhatsApp Cancel button</strong> and <strong>user 'I'm Safe' feedback</strong> — so every false alarm trains the Safe-Context Shield without ever uploading private contacts.”</em>
-        </div>
-      </div>
-    </section>
-
-    <!-- ============================================================
-         SECTION 5: WHATSAPP FAMILY SHIELD & CYBER CELL ROUTING
-         ============================================================ -->
-    <section class="sec" id="whatsapp-cyber">
-      <div class="sec-head">
-        <h2>5. How Alerts Reach Family (WhatsApp) &amp; Cyber Police (1930)</h2>
-        <p>Exact step-by-step dispatch flow — AND how Ruko selects which Cyber Cell receives the report</p>
-      </div>
-
-      <div class="two-pane">
-        <!-- WhatsApp Card -->
-        <div class="route-card wa">
-          <div style="display:flex;justify-content:space-between;align-items:center">
-            <h3 style="margin:0;font-size:17px">A. WhatsApp Family Alert Flow</h3>
-            <span class="hpill green" style="padding:4px 10px">Auto ON / Manual OFF</span>
-          </div>
-
-          <div class="route-step"><b>1</b><div><strong>Trusted Family Circle (On-Device)</strong>Adult child saves 1–3 relatives in the <em>Family</em> tab (or imports from Contacts). Marked as <strong>Primary Guardian</strong> (e.g., Rahul · Son). Zero cloud phonebook upload.</div></div>
-          <div class="route-step"><b>2</b><div><strong>Scam Crosses Threshold (Score &ge; 65)</strong>Full-screen Crimson Alert pops up. If <strong>Auto-Alert is ON</strong>, a <strong>5-second green countdown bar</strong> runs — elder can tap <em>No / Cancel</em> (or say <em>“Ruko, cancel”</em>) to stop it.</div></div>
-          <div class="route-step"><b>3</b><div><strong>Structured Alert Generated in User's Language</strong>Includes: Scam type (e.g., Digital Arrest), suspect phone number, call channel, timestamp, and <code>RUKO-1930-...</code> reference ID.</div></div>
-          <div class="route-step"><b>4</b><div><strong>Dispatch Mechanism</strong><span class="split-badge now">Live Today</span> Logs to <code>/api/whatsapp-alert</code>, copies text, and opens pre-filled <strong>WhatsApp App / WhatsApp Web</strong> to Primary Guardian (or fires webhook if <code>WHATSAPP_WEBHOOK_URL</code> set).<br><span class="split-badge prod">Production</span> Silent push via <strong>Meta WhatsApp Business Cloud API</strong> right at <code>0s</code> so the child gets pinged even if grandpa freezes!</div></div>
-        </div>
-
-        <!-- Cyber Cell Card -->
-        <div class="route-card cyber">
-          <div style="display:flex;justify-content:space-between;align-items:center">
-            <h3 style="margin:0;font-size:17px">B. Cyber Police (1930) &amp; Nearby Cell Selection</h3>
-            <span class="hpill" style="padding:4px 10px;background:var(--indigo-s);color:var(--indigo)">Chakshu / 1930 Ready</span>
-          </div>
-
-          <div class="route-step"><b>1</b><div><strong>Automatic Evidence Dossier Sealing</strong>Every stopped scam generates a timestamped <code>RUKO-1930-YYYYMMDD-XXXX</code> dossier: suspect number, channel, risk score, flagged clues, and verbatim transcript excerpt.</div></div>
-          <div class="route-step"><b>2</b><div><strong>How Cyber Cell Is Selected (Nearby vs National!)</strong><span class="split-badge now">Live Today</span> Privacy-first (<code>geolocation=()</code> blocked): user picks their unit in <em>Safety</em> — defaults to <strong>National Cyber Cell (1930 / Chakshu)</strong>, with quick options for <strong>Delhi IFSO, Mumbai, Bengaluru CEN, Hyderabad</strong>, or <strong>Custom Email</strong> (for live demo tests!).<br><span class="split-badge prod">Production Nearby Routing</span> Auto-selects the nearest State Cyber Police Unit using <strong>Profile City / PIN Code</strong> (zero invasive GPS!) + routes directly through India's unified <strong>1930 / Chakshu (Sanchar Saathi) B2G API</strong>, which automatically forwards each case to the victim's local state cyber police station.</div></div>
-          <div class="route-step"><b>3</b><div><strong>3 Ways Evidence Is Sent</strong>1. <strong>1-Tap Real Email:</strong> opens mail app (<code>mailto:</code>) or silent SMTP via <code>RESEND_API_KEY</code>.<br>2. <strong>1-Tap Call 1930:</strong> dials India's National Cyber Crime Helpline.<br>3. <strong>Copy / Export JSON:</strong> attach directly on <code>cybercrime.gov.in</code> or Chakshu portal.</div></div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ============================================================
-         SECTION 6: TODAY (WEB PROTOTYPE) VS NATIVE PRODUCTION OS
-         ============================================================ -->
-    <section class="sec" id="production">
-      <div class="sec-head">
-        <h2>6. How It Runs Today vs. Native Production Mobile Architecture</h2>
-        <p>Honest answer to Microsoft / VC technical judges on Android 10+ &amp; iOS call-audio locks</p>
-      </div>
-
-      <div class="two-pane">
-        <div class="arch-box">
-          <h3><span class="split-badge now">Live Today</span> Web Prototype (https://ruko-1saw.onrender.com/)</h3>
-          <div class="flow-chain">
-            <span class="fc-node">Phone on Speaker / Dummy Call</span><span class="fc-arr">→</span>
-            <span class="fc-node">Browser Mic + Groq Whisper v3</span><span class="fc-arr">→</span>
-            <span class="fc-node hi">On-Device + Qwen 3.8 Brain</span><span class="fc-arr">→</span>
-            <span class="fc-node">72 Offline MP3s + WhatsApp + 1930</span>
-          </div>
-          <p style="font-size:12.5px;color:var(--ink2);margin:8px 0 0">Proves the complete live voice detection, 8-language interruption, zero-false-alarm shield, family alert, and 1930 dossier flow on any phone or laptop with zero app install.</p>
-        </div>
-
-        <div class="arch-box">
-          <h3><span class="split-badge prod">Production</span> Native Android &amp; iOS (100% App-Store Compliant)</h3>
-          <div class="flow-chain">
-            <span class="fc-node">Unknown Caller</span><span class="fc-arr">→</span>
-            <span class="fc-node">Conditional Call-Forwarding</span><span class="fc-arr">→</span>
-            <span class="fc-node hi">Ruko SIP Voice Bridge</span><span class="fc-arr">→</span>
-            <span class="fc-node">Clean Call Passed / Scam Blocked</span>
-          </div>
-          <p style="font-size:12.5px;color:var(--ink2);margin:8px 0 0">Never uses blocked OS call-recording APIs. Unknown numbers forward cleanly to Ruko's low-latency SIP bridge (same telecom pattern as Airtel/Truecaller Voicemail); encrypted WhatsApp Video uses Ambient Speaker Shield; banks embed our <strong>Pre-UPI Fraud SDK</strong>.</p>
-        </div>
+      <div class="proof-bar">
+        <span class="ppill g">22 / 22 Test Scams Caught</span>
+        <span class="ppill g">0 / 15 False Alarms</span>
+        <span class="ppill">72 Offline Indian Voices</span>
+        <span class="ppill">Privacy-First (No GPS · No Contact Upload)</span>
+        <span class="ppill">1930 National + City Cell Selector</span>
       </div>
     </section>
 
   </main>
+
 </body>
 </html>
