@@ -502,11 +502,11 @@ test("Universal /api/transcribe resolves Groq/OpenAI/Hackathon STT and handles m
   }
 });
 
-test("Layer 3 LLM chain prefers flagship open-source Groq Llama 70B -> 8B -> OpenRouter Free", function () {
+test("Layer 3 LLM chain prefers flagship open-source Groq Qwen 3.8 -> GPT-OSS 120B -> OpenRouter Free", function () {
   const { resolveLLMChain } = require("../server.js");
   const chain = resolveLLMChain({ GROQ_API_KEY: "gsk-test", OPENROUTER_API_KEY: "sk-or-test" });
   assert.strictEqual(chain.length, 3);
-  assert.strictEqual(chain[0].model, "llama-3.3-70b-versatile");
-  assert.strictEqual(chain[1].model, "llama-3.1-8b-instant");
+  assert.strictEqual(chain[0].model, "qwen/qwen3.8-27b");
+  assert.strictEqual(chain[1].model, "openai/gpt-oss-120b");
   assert.strictEqual(chain[2].shortLabel, "OpenRouter Free");
 });

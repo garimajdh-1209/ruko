@@ -151,26 +151,28 @@ function resolveLLMChain(env) {
       headers: {}
     });
   }
-  // 2. Groq Open-Source Llama Flagship (70B primary -> 8B 14.4K/day high-quota backup)
+  // 2. Groq Open-Source Flagship Chain (Qwen 3.8 27B ~160ms multilingual -> OpenAI GPT-OSS 120B backup)
   if (env.GROQ_API_KEY) {
-    const primary = env.GROQ_MODEL || "llama-3.3-70b-versatile";
+    const primary = env.GROQ_MODEL || "qwen/qwen3.8-27b";
     chain.push({
       kind: "openai-compatible",
       url: "https://api.groq.com/openai/v1/chat/completions",
       apiKey: env.GROQ_API_KEY,
       model: primary,
-      provider: "Groq Llama 70B (Layer 3 Open-Source)",
-      shortLabel: "Groq Llama 70B",
+      provider: "Groq Qwen 3.8 (Layer 3 Open-Source)",
+      shortLabel: "Groq Qwen 3.8",
+      omitResponseFormat: true,
       headers: {}
     });
-    if (primary !== "llama-3.1-8b-instant") {
+    if (primary !== "openai/gpt-oss-120b") {
       chain.push({
         kind: "openai-compatible",
         url: "https://api.groq.com/openai/v1/chat/completions",
         apiKey: env.GROQ_API_KEY,
-        model: "llama-3.1-8b-instant",
-        provider: "Groq Llama 8B (Layer 3 Backup)",
-        shortLabel: "Groq Llama 8B",
+        model: "openai/gpt-oss-120b",
+        provider: "Groq GPT-OSS 120B (Layer 3 Backup)",
+        shortLabel: "Groq GPT-OSS 120B",
+        omitResponseFormat: true,
         headers: {}
       });
     }
