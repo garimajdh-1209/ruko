@@ -19,11 +19,47 @@
   let meterRaf = null;
   let ringTimer = null;
   let ringCtx = null;
+  let audioUnlocked = false;
+  let serverRecAlive = false;
+  let serverRecStream = null;
+  let serverMediaRec = null;
+  let serverSliceTimer = null;
 
   function loadVoices() { voices = synth ? synth.getVoices() : []; }
   if (synth) {
     loadVoices();
     synth.onvoiceschanged = loadVoices;
+  }
+
+  /** Unlock WebAudio + HTML5 Audio on first user gesture so iOS Safari never blocks delayed warnings. */
+  function unlockAudio() {
+    if (audioUnlocked) return;
+    audioUnlocked = true;
+    try {
+      const AC = root.AudioContext || root.webkitAudioContext;
+      if (AC) {
+        ringCtx = ringCtx || new AC();
+        if (ringCtx.state === "suspended") ringCtx.resume().catch(function () {});
+        const buf = ringCtx.createBuffer(1, 1, 22050);
+        const src = ringCtx.createBufferSource();
+        src.buffer = buf;
+        src.connect(ringCtx.destination);
+        src.start(0);
+      }
+    } catch (e) { /* optional */ }
+  }
+
+  function pickRecordMime() {
+    if (!root.MediaRecorder || typeof root.MediaRecorder.isTypeSupported !== "function") return "";
+    const prefs = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg;codecs=opus"];
+    for (let i = 0; i < prefs.length; i++) {
+      if (root.MediaRecorder.isTypeSupported(prefs[i])) return prefs[i];
+    }
+    return "";
+  }
+
+  function canRecord() {
+    return !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && root.MediaRecorder);
   }
 
   function pickVoice(lang) {
@@ -43,7 +79,11 @@
     );
   }
 
-  function supported() { return !!SR; }
+  function isElectron() {
+    return /Electron/i.test(navigator.userAgent || "");
+  }
+
+  function supported() { return !!SR && !isElectron(); }
   function canSpeak() { return true; } // Neural MP3s always work even without speechSynthesis
 
   /** Play pre-generated studio human-like Indian Neural MP3 clip (offline-ready), falling back to TTS. */
@@ -121,14 +161,33 @@
 
   function startContinuous(lang, cb) {
     stop();
-    if (!SR) return false;
+    if (!supported()) return false;
+    muted = false;
     keepAlive = true;
     let finals = "";
+    let netErrors = 0;
 
     const boot = function () {
       if (!keepAlive) return;
       rec = newRec(lang, true);
-      rec.onstart = function () { cb.onState && cb.onState(true); };
+      let started = false;
+      const startWatchdog = setTimeout(function () {
+        if (!started && keepAlive) {
+          keepAlive = false;
+          try { rec.abort(); } catch (e) {}
+          cb.onError && cb.onError("no-speech-service");
+        }
+      }, 2800);
+
+      rec.onstart = function () {
+        started = true;
+        netErrors = 0;
+        clearTimeout(startWatchdog);
+        cb.onState && cb.onState(true);
+      };
+      rec.onsoundstart = function () { cb.onHearing && cb.onHearing(true); };
+      rec.onspeechstart = function () { cb.onHearing && cb.onHearing(true); };
+      rec.onspeechend = function () { cb.onHearing && cb.onHearing(false); };
       rec.onresult = function (e) {
         if (muted) return;
         let interim = "";
@@ -140,18 +199,24 @@
         cb.onText && cb.onText(finals, interim.trim());
       };
       rec.onerror = function (e) {
+        clearTimeout(startWatchdog);
         if (e.error === "not-allowed" || e.error === "service-not-allowed" || e.error === "audio-capture") {
           keepAlive = false;
           cb.onError && cb.onError(e.error);
         } else if (e.error === "network") {
-          cb.onError && cb.onError("network");
+          netErrors++;
+          if (netErrors >= 2) {
+            keepAlive = false;
+            cb.onError && cb.onError("network");
+          }
         }
       };
       rec.onend = function () {
+        clearTimeout(startWatchdog);
         cb.onState && cb.onState(false);
         if (keepAlive) setTimeout(boot, 250);
       };
-      try { rec.start(); } catch (err) { setTimeout(boot, 400); }
+      try { rec.start(); } catch (err) { clearTimeout(startWatchdog); setTimeout(boot, 400); }
     };
     boot();
     return true;
@@ -263,8 +328,172 @@
     if (ringTimer) { clearInterval(ringTimer); ringTimer = null; }
   }
 
+  function stopServerTranscription() {
+    serverRecAlive = false;
+    if (serverSliceTimer) { clearTimeout(serverSliceTimer); serverSliceTimer = null; }
+    if (serverMediaRec) {
+      try { if (serverMediaRec.state !== "inactive") serverMediaRec.stop(); } catch (e) { /* noop */ }
+      serverMediaRec = null;
+    }
+    if (serverRecStream) {
+      serverRecStream.getTracks().forEach(function (tr) { try { tr.stop(); } catch (e) { /* noop */ } });
+      serverRecStream = null;
+    }
+  }
+
+  /**
+   * Universal MediaRecorder + /api/transcribe live voice loop.
+   * Works on iPhone Safari, Firefox, Brave, Chrome, and Edge where Web Speech fails or drops.
+   */
+  function startServerTranscription(lang, cb) {
+    stop();
+    if (!canRecord()) {
+      cb && cb.onError && cb.onError("unsupported");
+      return false;
+    }
+    serverRecAlive = true;
+    let finals = "";
+    const langShort = String(lang || "en-IN").slice(0, 2);
+
+    navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream) {
+      if (!serverRecAlive) {
+        stream.getTracks().forEach(function (tr) { try { tr.stop(); } catch (e) { /* noop */ } });
+        return;
+      }
+      serverRecStream = stream;
+      cb && cb.onState && cb.onState(true);
+
+      // Share this single stream with the waveform + speech-energy detector (iOS Safari safe)
+      let peakEnergy = 0;
+      try {
+        const AC = root.AudioContext || root.webkitAudioContext;
+        if (AC) {
+          meterCtx = new AC();
+          const src = meterCtx.createMediaStreamSource(stream);
+          analyser = meterCtx.createAnalyser();
+          analyser.fftSize = 64;
+          src.connect(analyser);
+          const data = new Uint8Array(analyser.frequencyBinCount);
+          const tick = function () {
+            if (!analyser || !serverRecAlive) return;
+            analyser.getByteFrequencyData(data);
+            const bars = [];
+            let sum = 0;
+            for (let i = 0; i < 16; i++) {
+              const v = data[i] || 0;
+              sum += v;
+              bars.push(Math.max(12, Math.min(100, Math.round(v / 2.2))));
+            }
+            const avg = sum / 16;
+            if (avg > peakEnergy) peakEnergy = avg;
+            cb && cb.onLevels && cb.onLevels(bars);
+            meterRaf = requestAnimationFrame(tick);
+          };
+          tick();
+        }
+      } catch (e) { /* optional */ }
+
+      const mime = pickRecordMime();
+      const recordSlice = function () {
+        if (!serverRecAlive || !serverRecStream) return;
+        const chunks = [];
+        peakEnergy = 0;
+        let mr;
+        try {
+          mr = mime ? new root.MediaRecorder(serverRecStream, { mimeType: mime }) : new root.MediaRecorder(serverRecStream);
+        } catch (err) {
+          cb && cb.onError && cb.onError("unsupported");
+          return;
+        }
+        serverMediaRec = mr;
+        mr.ondataavailable = function (ev) {
+          if (ev.data && ev.data.size > 0) chunks.push(ev.data);
+        };
+        mr.onstop = function () {
+          const hadVoice = !muted && (peakEnergy === 0 || peakEnergy > 9);
+          if (serverRecAlive) serverSliceTimer = setTimeout(recordSlice, 100);
+          if (!hadVoice || !chunks.length) return;
+          const blob = new Blob(chunks, { type: mime || "audio/webm" });
+          if (blob.size < 1600) return;
+          cb && cb.onStatus && cb.onStatus("Hearing voice → Transcribing…");
+          fetch("/api/transcribe?lang=" + encodeURIComponent(langShort), {
+            method: "POST",
+            headers: { "Content-Type": blob.type || "audio/webm", "X-Ruko-Lang": langShort },
+            body: blob
+          }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+            if (!serverRecAlive) return;
+            cb && cb.onStatus && cb.onStatus("Live Mic Ready · Speak as caller now!");
+            if (!j || !j.text) return;
+            finals += (finals ? " " : "") + j.text.trim();
+            cb && cb.onText && cb.onText(finals, "");
+          }).catch(function () { /* keep listening cleanly */ });
+        };
+        try {
+          mr.start();
+          serverSliceTimer = setTimeout(function () {
+            try { if (mr.state === "recording") mr.stop(); } catch (e) { /* noop */ }
+          }, 2600);
+        } catch (e) {
+          cb && cb.onError && cb.onError("audio-capture");
+        }
+      };
+      recordSlice();
+    }).catch(function (err) {
+      serverRecAlive = false;
+      const name = err && err.name;
+      cb && cb.onError && cb.onError(name === "NotAllowedError" || name === "PermissionDeniedError" ? "not-allowed" : "audio-capture");
+    });
+    return true;
+  }
+
+  /** Universal single-turn recording fallback for Ask Ruko on browsers without Web Speech. */
+  function listenOnceServer(lang, opts) {
+    opts = opts || {};
+    return new Promise(function (resolve, reject) {
+      if (!canRecord()) return reject(new Error("unsupported"));
+      stop();
+      const langShort = String(lang || "en-IN").slice(0, 2);
+      navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream) {
+        const mime = pickRecordMime();
+        const chunks = [];
+        let mr;
+        try {
+          mr = mime ? new root.MediaRecorder(stream, { mimeType: mime }) : new root.MediaRecorder(stream);
+        } catch (err) {
+          stream.getTracks().forEach(function (tr) { try { tr.stop(); } catch (e) {} });
+          return reject(new Error("unsupported"));
+        }
+        serverRecStream = stream;
+        serverMediaRec = mr;
+        mr.ondataavailable = function (ev) { if (ev.data && ev.data.size > 0) chunks.push(ev.data); };
+        mr.onstop = function () {
+          stream.getTracks().forEach(function (tr) { try { tr.stop(); } catch (e) {} });
+          if (serverRecStream === stream) serverRecStream = null;
+          if (!chunks.length) return reject(new Error("no-speech"));
+          const blob = new Blob(chunks, { type: mime || "audio/webm" });
+          fetch("/api/transcribe?lang=" + encodeURIComponent(langShort), {
+            method: "POST",
+            headers: { "Content-Type": blob.type || "audio/webm", "X-Ruko-Lang": langShort },
+            body: blob
+          }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+            if (j && j.text) resolve({ text: j.text.trim(), confidence: 0.9 });
+            else reject(new Error("no-speech"));
+          }).catch(function () { reject(new Error("network")); });
+        };
+        mr.start();
+        serverSliceTimer = setTimeout(function () {
+          try { if (mr.state === "recording") mr.stop(); } catch (e) {}
+        }, Math.min(opts.timeoutMs || 5000, 6000));
+      }).catch(function (err) {
+        const name = err && err.name;
+        reject(new Error(name === "NotAllowedError" || name === "PermissionDeniedError" ? "not-allowed" : "audio-capture"));
+      });
+    });
+  }
+
   function stop() {
     keepAlive = false;
+    stopServerTranscription();
     stopMeter();
     if (rec) {
       rec.onend = null;
@@ -277,13 +506,18 @@
 
   root.RukoSpeech = {
     supported: supported,
+    isElectron: isElectron,
+    canRecord: canRecord,
     canSpeak: canSpeak,
+    unlockAudio: unlockAudio,
     setRate: setRate,
     playClip: playClip,
     say: say,
     stopSpeaking: stopSpeaking,
     startContinuous: startContinuous,
+    startServerTranscription: startServerTranscription,
     listenOnce: listenOnce,
+    listenOnceServer: listenOnceServer,
     startMeter: startMeter,
     stopMeter: stopMeter,
     startRingtone: startRingtone,

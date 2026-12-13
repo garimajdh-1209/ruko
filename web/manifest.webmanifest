@@ -4,8 +4,8 @@
   "description": "India's voice-first scam-call shield & AI call screener. Replaces caller ID with live call intelligence.",
   "start_url": ".",
   "display": "standalone",
-  "background_color": "#f6f7fb",
-  "theme_color": "#ea580c",
+  "background_color": "#faf6ee",
+  "theme_color": "#034f46",
   "icons": [
     { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
   ]

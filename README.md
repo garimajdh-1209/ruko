@@ -8,7 +8,8 @@ Built for **Scaler × Wispr Flow: Build for Bharat 2026 · Round 3 Finale** (The
 |---|---|
 | **Live prototype** | https://garimajdh-1209.github.io/ruko/ (open in **Chrome / Edge**, allow microphone) |
 | **Run it yourself** | `docker compose up` → open http://localhost:8080 (or `PORT=8080 node server.js`) |
-| **Keys needed** | **None.** Works 100% offline-ready with zero `.env` keys. Optional `.env` keys unlock live Cloud LLM (`GEMINI_API_KEY` / `GROQ_API_KEY` / `OPENAI_API_KEY`) and live email/WhatsApp dispatch (`RESEND_API_KEY` / webhooks). |
+| **Keys needed** | **None.** Works 100% offline-ready with zero `.env` keys. Optional `.env` keys unlock live Layer 3 Cloud LLM (`OPENROUTER_API_KEY` free router, `LLM_BASE_URL`+`LLM_API_KEY` for any hackathon API, or `GEMINI_API_KEY`/`GROQ_API_KEY`/`OPENAI_API_KEY`), universal Whisper mic (`/api/transcribe` via `GROQ_API_KEY`/`OPENAI_API_KEY`/`STT_BASE_URL`), and live email/WhatsApp dispatch (`RESEND_API_KEY`/webhooks). |
+| **1-click HTTPS host** | Includes `render.yaml` + `Dockerfile` so judges can test all live server APIs on any iPhone or Android browser. |
 
 ---
 

@@ -81,8 +81,15 @@
     savedSettings.contacts = DEFAULT_SETTINGS.contacts.slice();
   }
 
+  function detectDefaultLang() {
+    const saved = localStorage.getItem("ruko.lang");
+    if (saved && I18N[saved]) return saved;
+    const nav = String((navigator.languages && navigator.languages[0]) || navigator.language || "en").toLowerCase().slice(0, 2);
+    return I18N[nav] ? nav : "en";
+  }
+
   const state = {
-    lang: localStorage.getItem("ruko.lang") || "hi",
+    lang: detectDefaultLang(),
     theme: localStorage.getItem("ruko.theme") || "light",
     tab: "home",
     callSub: "recents",
@@ -108,6 +115,8 @@
     waLog: readJSON("ruko.v4.waLog", []),
     dossiers: readJSON("ruko.v4.dossiers", []),
     radar: Object.assign({}, DEFAULT_RADAR, readJSON("ruko.v4.radar", {})),
+    llm: { connected: false, provider: "", model: "" },
+    stt: { connected: false, provider: "" },
     actions: []
   };
 
@@ -193,8 +202,12 @@
   /* ------------------------------------------------------------------ */
   function applyTheme() {
     document.documentElement.dataset.theme = state.theme;
-    const useEl = $("themeSvg").querySelector("use");
-    if (useEl) useEl.setAttribute("href", state.theme === "dark" ? "#ic-sun" : "#ic-moon");
+    const iconHref = state.theme === "dark" ? "#ic-sun" : "#ic-moon";
+    ["themeSvg", "themeSvgDesktop"].forEach(function (id) {
+      const svg = $(id);
+      const useEl = svg && svg.querySelector("use");
+      if (useEl) useEl.setAttribute("href", iconHref);
+    });
   }
 
   function toggleTheme() {
@@ -367,6 +380,12 @@
     } else if (!hasSafe) {
       sigBox.innerHTML = '<span class="xray-empty">Zero scam signals matched — normal conversation.</span>';
     }
+    if (x.cloudProvider) {
+      const span = document.createElement("span");
+      span.className = "xray-sig combo";
+      span.textContent = "Layer 3 · " + x.cloudProvider + (x.cloudLatencyMs ? " (" + x.cloudLatencyMs + "ms)" : "");
+      sigBox.appendChild(span);
+    }
 
     const safeBanner = $("xraySafeBanner");
     if (hasSafe) {
@@ -381,8 +400,70 @@
         state.safeChecks = (state.safeChecks || 0) + 1;
         if ($("kpiSafe")) $("kpiSafe").textContent = String(state.safeChecks);
       }
-      pushLiveAction(verdict.level === "scam" ? "brand" : "wa", "X-Ray · " + label + " → " + verdict.level.toUpperCase() + " (" + verdict.score + ")", verdict.layer + " · " + (x.latencyMs || 0.2) + "ms");
+      pushLiveAction(verdict.level === "scam" ? "brand" : "wa", "X-Ray · " + label + " → " + verdict.level.toUpperCase() + " (" + verdict.score + ")", verdict.layer + " · " + (x.cloudLatencyMs || x.latencyMs || 0.2) + "ms");
     }
+  }
+
+  function mergeCloudVerdict(base, cloud) {
+    if (!base || !cloud) return base;
+    // Never let cloud override a verified Safe-Context & Negation Shield suppression
+    if (base.xray && base.xray.safeContext && base.xray.safeContext.length > 0) return base;
+
+    const baseRank = D.LEVELS[base.level] || 0;
+    const cloudRank = D.LEVELS[cloud.level] || 0;
+    const upgraded = cloudRank > baseRank || (cloudRank === baseRank && cloud.score > base.score);
+
+    const nextScore = upgraded ? Math.max(base.score, cloud.score) : base.score;
+    const nextLevel = upgraded ? cloud.level : base.level;
+    const nextType = (upgraded && cloud.type && D.TYPES[cloud.type] && cloud.type !== "generic")
+      ? cloud.type
+      : base.type;
+
+    const nextMatched = (base.matched || []).slice();
+    if (upgraded && cloud.level !== "safe") {
+      nextMatched.push({
+        id: "cloud_llm",
+        group: "THREAT",
+        w: cloud.score,
+        types: [nextType],
+        hi: "AI जाँच: " + cloud.reason,
+        en: "Layer 3 AI: " + cloud.reason
+      });
+    }
+
+    return Object.assign({}, base, {
+      score: nextScore,
+      level: nextLevel,
+      type: nextType,
+      typeInfo: D.TYPES[nextType] || D.TYPES.generic,
+      matched: nextMatched,
+      layer: upgraded
+        ? "Layer 3 Cloud LLM · " + (cloud.shortLabel || cloud.provider)
+        : (base.layer + " + " + (cloud.shortLabel || "Cloud AI")),
+      xray: Object.assign({}, base.xray || {}, {
+        cloudProvider: cloud.shortLabel || cloud.provider,
+        cloudModel: cloud.model || "",
+        cloudLatencyMs: cloud.latencyMs || 0,
+        cloudReason: cloud.reason || ""
+      })
+    });
+  }
+
+  function queryCloudLLM(transcript) {
+    if (!state.llm.connected || !transcript || String(transcript).trim().length < 20) {
+      return Promise.resolve(null);
+    }
+    return fetch("/api/analyze-ai", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ transcript: transcript })
+    }).then(function (r) { return r.ok ? r.json() : null; }).then(function (data) {
+      if (data && data.mode === "hybrid-cloud-llm" && data.result) {
+        if ($("aiModeBadge")) $("aiModeBadge").textContent = (data.result.shortLabel || "Cloud LLM") + " · Live";
+        return data.result;
+      }
+      return null;
+    }).catch(function () { return null; });
   }
 
   function runMentorStress(keyOrText, customLabel) {
@@ -404,6 +485,27 @@
     } else {
       toast("Safe Call Verified (0 False Alarm): " + label);
       Speech.playClip(state.lang, "safe", t("spokenSafe"), LANG());
+    }
+
+    // If Layer 1+2 didn't flag scam & Safe-Context didn't suppress, ask Layer 3 Cloud LLM to rescue novel scripts
+    const safeSuppressed = !!(v.xray && v.xray.safeContext && v.xray.safeContext.length > 0);
+    if (state.llm.connected && v.level !== "scam" && !safeSuppressed) {
+      queryCloudLLM(text).then(function (cloud) {
+        if (!cloud) return;
+        const merged = mergeCloudVerdict(v, cloud);
+        if (merged.level !== v.level || merged.score > v.score) {
+          renderXray(merged, label + " (Layer 3)");
+          if ($("liveRukoVal")) {
+            $("liveRukoVal").textContent = merged.level === "scam"
+              ? "Cloud AI Caught: " + pickName(merged.typeInfo) + " (" + merged.score + "/100)"
+              : "Cloud AI Caution (" + merged.score + "/100)";
+          }
+          if (merged.level === "scam" || merged.level === "careful") {
+            toast("Layer 3 Cloud AI Caught (" + merged.score + "/100): " + cloud.reason);
+            speakVerdict(merged);
+          }
+        }
+      });
     }
   }
 
@@ -595,7 +697,7 @@
         : r.status === "scam"
           ? '<button class="call-act-btn" data-rc-cyber="1" type="button">' + esc(t("btnReport")) + '</button>'
           : '<a class="call-act-btn green" href="tel:' + esc(D.normalisePhone(r.phone)) + '">' + esc(t("btnCall")) + '</a>';
-      const initials = r.status === "unknown" ? "?" : displayName.slice(0, 1).toUpperCase();
+      const initials = r.status === "unknown" ? "?" : (displayName.replace(/^["'“”‘’\s]+/, "").slice(0, 1).toUpperCase() || "!");
       return (
         '<li class="call-row ' + (r.status === "scam" ? "scam" : "") + '">' +
           '<div class="avatar-circle ' + avClass + '">' + esc(initials) + '</div>' +
@@ -1344,22 +1446,37 @@
     return {
       demo: !!demo,
       meta: meta || { callerNumber: "Speaker Call", callerLabel: "Phone / WhatsApp", channel: "Speaker", truecallerStatus: "Blind during call" },
-      finals: "", interim: "", best: null, spoken: 0, recId: null, timer: null, cmdPos: 0, cmdAt: 0, cloudChecked: false, cloudProvider: ""
+      finals: "", interim: "", best: null, spoken: 0, recId: null, timer: null, cmdPos: 0, cmdAt: 0,
+      cloudTimer: null, cloudLastLen: 0, cloudInFlight: false, cloudProvider: ""
     };
   }
 
-  function verifyWithCloudLLM(g, full) {
-    if (!g || g.cloudChecked || !full || full.length < 30) return;
-    g.cloudChecked = true;
-    fetch("/api/analyze-ai", {
-      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ transcript: full })
-    }).then(function (r) { return r.ok ? r.json() : null; }).then(function (data) {
-      if (data && data.mode === "hybrid-cloud-llm" && data.result && state.guard === g) {
-        g.cloudProvider = data.result.provider || "Live Cloud LLM Verified";
-        if ($("aiModeBadge")) $("aiModeBadge").textContent = "Hybrid Cloud LLM Live";
-        renderGuard();
-      }
-    }).catch(function () { /* on-device Layer 1 + Layer 2 active */ });
+  function scheduleCloudGuardCheck(g, full) {
+    if (!g || !state.llm.connected || !full || full.length < 28) return;
+    if (g.best && g.best.level === "scam") return;
+    if (g.best && g.best.xray && g.best.xray.safeContext && g.best.xray.safeContext.length > 0) return;
+    if (g.cloudInFlight || full.length - g.cloudLastLen < 22) return;
+
+    if (g.cloudTimer) clearTimeout(g.cloudTimer);
+    g.cloudTimer = setTimeout(function () {
+      if (state.guard !== g || g.cloudInFlight) return;
+      g.cloudInFlight = true;
+      g.cloudLastLen = full.length;
+      queryCloudLLM(full).then(function (cloud) {
+        g.cloudInFlight = false;
+        if (!cloud || state.guard !== g) return;
+        g.cloudProvider = cloud.provider || "Layer 3 Cloud LLM";
+        const merged = mergeCloudVerdict(g.best || D.analyse(full), cloud);
+        if (!g.best || merged.score > g.best.score || (D.LEVELS[merged.level] || 0) > (D.LEVELS[g.best.level] || 0)) {
+          g.best = merged;
+          renderGuard();
+          renderXray(merged, "Live Call (Layer 3)");
+          escalate(g.best, full);
+        } else {
+          renderGuard();
+        }
+      });
+    }, 850);
   }
 
   function onGuardText(finals, interim) {
@@ -1372,19 +1489,20 @@
     if (!g.best || v.score >= g.best.score) g.best = v;
     renderGuard();
     escalate(g.best, full);
+    scheduleCloudGuardCheck(g, full);
   }
 
   function escalate(verdict, full) {
     const g = state.guard;
     if (!g) return;
     if (verdict.level === "careful" && g.spoken < 1) {
-      g.spoken = 1; verifyWithCloudLLM(g, full); buzz([150, 80, 150]); beep(2);
+      g.spoken = 1; buzz([150, 80, 150]); beep(2);
       speakVerdict(verdict);
       g.recId = recordEvent(verdict, full, g.recId, g.meta.callerNumber);
       pushLiveAction("brand", "Early Caution Spoken", pickName(verdict.typeInfo));
     } else if (verdict.level === "scam" && g.spoken < 2) {
       g.spoken = 2; g.cmdPos = g.finals.length; state.lastCallMeta = g.meta;
-      verifyWithCloudLLM(g, full); buzz([300, 120, 300, 120, 300]); beep(4);
+      buzz([300, 120, 300, 120, 300]); beep(4);
       g.recId = recordEvent(verdict, full, g.recId, g.meta.callerNumber);
       openAlert(verdict, { listening: !g.demo && Speech.supported(), transcript: full });
       speakVerdict(verdict);
@@ -1406,30 +1524,149 @@
     else if (cmd === "stop") { closeAlert(); stopGuard(); }
   }
 
+  function setGuardMicMode(text) {
+    if ($("guardMicMode")) $("guardMicMode").textContent = text;
+  }
+
+  function pulseWaveOnce() {
+    const arr = [];
+    for (let i = 0; i < 16; i++) arr.push(28 + Math.floor(Math.random() * 68));
+    paintWave(arr);
+    setTimeout(function () {
+      if (state.guard && !state.waveTimer) {
+        paintWave([16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16]);
+      }
+    }, 360);
+  }
+
+  function startServerMicInGuard(g) {
+    const label = state.stt.provider || "Cloud Whisper";
+    setGuardMicMode("Live Mic (" + label + ") · Speak as caller now!");
+    Speech.startServerTranscription(LANG(), {
+      onLevels: paintWave,
+      onStatus: function (msg) {
+        if (state.guard === g) setGuardMicMode(label + " · " + msg);
+      },
+      onText: function (finals, interim) {
+        if (state.guard !== g) return;
+        const base = g.typedFinals ? g.typedFinals + " " : "";
+        onGuardText((base + finals).trim(), interim);
+      },
+      onError: function () {
+        if (state.guard !== g) return;
+        setGuardMicMode("Mic unavailable · Type caller's lines below");
+        if ($("guardSayInput")) $("guardSayInput").focus();
+      },
+      onState: function () {}
+    });
+  }
+
+  function startLocalWhisperInGuard(g) {
+    if (!window.RukoWhisperLocal || !Speech.canRecord()) {
+      setGuardMicMode("Type caller's lines below to test live");
+      if ($("guardSayInput")) $("guardSayInput").focus();
+      return;
+    }
+    window.RukoWhisperLocal.start(state.lang, {
+      onStatus: function (msg) {
+        if (state.guard === g) setGuardMicMode(msg);
+      },
+      onLevels: function (bars) {
+        if (state.guard === g) paintWave(bars);
+      },
+      onText: function (finals, interim) {
+        if (state.guard !== g) return;
+        const base = g.typedFinals ? g.typedFinals + " " : "";
+        onGuardText((base + finals).trim(), interim);
+      },
+      onError: function () {
+        if (state.guard !== g) return;
+        setGuardMicMode("Mic unavailable · Type caller's lines below");
+        if ($("guardSayInput")) $("guardSayInput").focus();
+      }
+    });
+  }
+
   function startGuard(meta, seedText) {
-    if (!Speech.supported() && !seedText) { banner(t("noSupport")); return; }
+    Speech.unlockAudio();
     banner("");
     cleanupActiveViews();
-    state.guard = newGuard(false, meta);
+    const g = state.guard = newGuard(false, meta);
+    g.typedFinals = "";
     showActiveView("guard");
     $("demoBadge").hidden = true;
+    if ($("guardSayForm")) $("guardSayForm").hidden = false;
     renderGuard();
     beep(0);
-    if (seedText) onGuardText(seedText, "");
-    if (Speech.supported()) {
-      Speech.startMeter(paintWave);
-      Speech.startContinuous(LANG(), {
-        onText: onGuardText,
-        onError: function (code) {
-          if (code === "network") banner(t("netErr"));
-          else { banner(t("micDenied")); stopGuard(); }
-        },
-        onState: function () { /* auto-restarts */ }
-      });
+    if (seedText) {
+      g.typedFinals = seedText;
+      onGuardText(seedText, "");
     }
+
+    // VS Code integrated preview (Electron) blocks browser microphone APIs; tell the user clearly
+    if (Speech.isElectron && Speech.isElectron()) {
+      banner("VS Code preview blocks microphone — open http://localhost:8080 in Chrome or Safari for live voice, or type caller lines below.");
+      setGuardMicMode("VS Code preview · Type caller lines below (or open in Chrome/Safari)");
+      if ($("guardSayInput")) $("guardSayInput").focus();
+      return;
+    }
+
+    // Tier 1: Cloud Whisper (/api/transcribe via Groq/OpenAI/Hackathon STT) — best accuracy everywhere
+    if (state.stt.connected && Speech.canRecord()) {
+      startServerMicInGuard(g);
+      return;
+    }
+
+    // Tier 2: Real Chrome / Edge native Web Speech (no competing getUserMedia stream!)
+    if (Speech.supported()) {
+      setGuardMicMode("Starting Chrome Live Mic…");
+      Speech.startContinuous(LANG(), {
+        onState: function (active) {
+          if (state.guard !== g) return;
+          if (active) setGuardMicMode("Live Mic Active · Speak as caller now!");
+        },
+        onHearing: function (hearing) {
+          if (state.guard !== g) return;
+          if (hearing) {
+            setGuardMicMode("Hearing voice…");
+            pulseWaveOnce();
+          }
+        },
+        onText: function (finals, interim) {
+          if (state.guard !== g) return;
+          pulseWaveOnce();
+          const base = g.typedFinals ? g.typedFinals + " " : "";
+          onGuardText((base + finals).trim(), interim);
+        },
+        onError: function (code) {
+          if (state.guard !== g) return;
+          Speech.stop();
+          if (code === "not-allowed" || code === "audio-capture") {
+            banner(t("micDenied"));
+            setGuardMicMode("Mic blocked · Allow mic in Chrome or type lines below");
+            if ($("guardSayInput")) $("guardSayInput").focus();
+          } else {
+            // Auto-fallback to Tier 3 On-Device Browser Whisper (zero API keys!)
+            startLocalWhisperInGuard(g);
+          }
+        }
+      });
+      return;
+    }
+
+    // Tier 3: Safari / Firefox / Brave — 100% Free On-Device Browser Whisper AI (zero keys!)
+    if (window.RukoWhisperLocal && Speech.canRecord()) {
+      startLocalWhisperInGuard(g);
+      return;
+    }
+
+    // Tier 4: Always-working inline caller simulator
+    setGuardMicMode("Type caller's lines below (works in every browser)");
+    if ($("guardSayInput")) $("guardSayInput").focus();
   }
 
   function runDemo(key) {
+    Speech.unlockAudio();
     cleanupActiveViews();
     banner("");
     const script = DEMOS[key];
@@ -1442,6 +1679,8 @@
     });
     showActiveView("guard");
     $("demoBadge").hidden = false;
+    if ($("guardSayForm")) $("guardSayForm").hidden = true;
+    setGuardMicMode("Sample Call Playback");
     renderGuard();
     startSynthWave();
     let i = 0;
@@ -1460,6 +1699,7 @@
 
   function cleanupActiveViews() {
     if (state.guard && state.guard.timer) clearInterval(state.guard.timer);
+    if (state.guard && state.guard.cloudTimer) clearTimeout(state.guard.cloudTimer);
     state.guard = null;
     if (state.ask) { state.ask.alive = false; if (state.ask.cancel) state.ask.cancel(null); }
     state.ask = null;
@@ -1467,6 +1707,7 @@
     stopSynthWave();
     Speech.stopRingtone();
     Speech.stop();
+    if (window.RukoWhisperLocal) window.RukoWhisperLocal.stop();
     Speech.stopSpeaking();
     $("incomingOverlay").hidden = true;
     closeAlert();
@@ -1475,14 +1716,30 @@
   /* ------------------------------------------------------------------ */
   /* Incoming Call Simulator (Auto-Screens when Auto-Listen is ON!)     */
   /* ------------------------------------------------------------------ */
+  const LIVE_DUMMY_META = {
+    callerNumber: "+91 89204 71832",
+    callerLabel: "Live Dummy Call · You play the caller",
+    channel: "Mobile Call (Live)",
+    truecallerStatus: "Unknown · 0 spam reports"
+  };
+
   function openIncomingSim(demoKey) {
+    Speech.unlockAudio();
     cleanupActiveViews();
-    const d = DEMOS[demoKey] || DEMOS.digital;
-    state.incomingKey = demoKey;
+    const isLive = demoKey === "live";
+    const d = isLive ? LIVE_DUMMY_META : (DEMOS[demoKey] || DEMOS.digital);
+    state.incomingKey = demoKey || "live";
     $("incChannel").textContent = d.channel;
     $("incNumber").textContent = d.callerNumber;
     $("incLabel").textContent = d.callerLabel;
     $("incTcStatus").textContent = d.truecallerStatus;
+    if ($("incScreenTitle")) {
+      $("incScreenTitle").textContent = isLive ? "Let Ruko Screen (You Speak as Caller)" : "Let Ruko Answer & Check";
+    }
+    if ($("incScreenSub")) {
+      $("incScreenSub").textContent = isLive ? "Ruko greets first, then listens live to your voice or text" : "Ruko asks who is calling before you talk";
+    }
+    if ($("incPlayDemoBtn")) $("incPlayDemoBtn").hidden = !isLive;
     $("incScreenLive").hidden = true;
     $("incActions").hidden = false;
     $("incomingOverlay").hidden = false;
@@ -1502,19 +1759,21 @@
   }
 
   async function runAiScreener() {
+    Speech.unlockAudio();
     if (state.incAutoTimer) { clearTimeout(state.incAutoTimer); state.incAutoTimer = null; }
-    const key = state.incomingKey || "digital";
+    const key = state.incomingKey || "live";
     Speech.stopRingtone();
     $("incActions").hidden = true;
     $("incScreenLive").hidden = false;
     $("incAiSay").textContent = "\u201C" + t("screenerPrompt") + "\u201D";
     $("incAiHear").textContent = t("voiceName");
     await Speech.playClip(state.lang, "screener", t("screenerPrompt"), LANG());
-    $("incAiHear").textContent = t("listening");
+    $("incAiHear").textContent = key === "live" ? "Your turn — speak as the caller now…" : t("listening");
     setTimeout(function () {
       $("incomingOverlay").hidden = true;
-      runDemo(key);
-    }, 450);
+      if (key === "live") startGuard(LIVE_DUMMY_META);
+      else runDemo(key);
+    }, 350);
   }
 
   /* ------------------------------------------------------------------ */
@@ -1557,11 +1816,17 @@
     });
   }
 
+  function listenOnceAuto(opts) {
+    if (Speech.supported()) return Speech.listenOnce(LANG(), opts);
+    if (state.stt.connected && Speech.canRecord()) return Speech.listenOnceServer(LANG(), opts);
+    return Promise.reject(new Error("unsupported"));
+  }
+
   async function hearDescription(a) {
     for (let i = 0; i < 2 && a.alive; i++) {
       setAskMic(true, t("askListen"));
       try {
-        const r = await Speech.listenOnce(LANG(), { onInterim: function (txt) { setAskMic(true, txt); }, timeoutMs: 12000 });
+        const r = await listenOnceAuto({ onInterim: function (txt) { setAskMic(true, txt); }, timeoutMs: 12000 });
         setAskMic(false);
         if (!a.alive) return null;
         const words = r.text.split(/\s+/).filter(Boolean).length;
@@ -1599,7 +1864,7 @@
         for (let i = 0; i < 2 && !done; i++) {
           setAskMic(true, t("askListen"));
           try {
-            const r = await Speech.listenOnce(LANG(), { onInterim: function (txt) { if (!done) setAskMic(true, txt); }, timeoutMs: 7000 });
+            const r = await listenOnceAuto({ onInterim: function (txt) { if (!done) setAskMic(true, txt); }, timeoutMs: 7000 });
             if (done) return;
             const v = D.parseYesNo(r.text);
             if (v) { bubble("you", r.text); finish(v); return; }
@@ -1627,7 +1892,8 @@
   }
 
   async function startAsk() {
-    if (!Speech.supported()) banner(t("noSupport")); else banner("");
+    Speech.unlockAudio();
+    if (!Speech.supported() && !(state.stt.connected && Speech.canRecord())) banner(t("noSupport")); else banner("");
     cleanupActiveViews();
     const a = state.ask = { alive: true, cancel: null };
     showActiveView("ask");
@@ -1665,6 +1931,17 @@
     }
     if (!a.alive) return;
 
+    // Layer 3 Cloud LLM rescue for subtle off-script calls described in Ask Ruko
+    const askSafeSuppressed = !!(verdict.xray && verdict.xray.safeContext && verdict.xray.safeContext.length > 0);
+    if (state.llm.connected && verdict.level !== "scam" && !askSafeSuppressed) {
+      const cloud = await queryCloudLLM(text);
+      if (!a.alive) return;
+      if (cloud) {
+        verdict = mergeCloudVerdict(verdict, cloud);
+        renderXray(verdict, "Ask Ruko (Layer 3)");
+      }
+    }
+
     setAskStatus(verdict.level, levelText(verdict.level), verdict);
     const flags = verdict.matched.map(function (s) { return pickName(s); });
     if (flags.length) bubble("note", flags.join(" · "));
@@ -1689,17 +1966,31 @@
 
   function typedCheck(text, callerNum) {
     const v = D.analyse(text);
-    renderXray(v, "Typed Check");
-    const box = $("typeResult");
-    box.hidden = false;
-    box.className = "type-result " + v.level;
-    box.textContent = levelText(v.level) + (v.level !== "safe" ? " · " + pickName(v.typeInfo) : "");
-    if (v.level === "scam") {
-      state.lastCallMeta = { callerNumber: callerNum || "Typed Check", channel: "Text" };
-      beep(3);
-      recordEvent(v, text, null, callerNum || "Typed Check");
-      openAlert(v, { listening: false, transcript: text });
-      speakVerdict(v);
+    const applyTyped = function (verdict, tag) {
+      renderXray(verdict, tag);
+      const box = $("typeResult");
+      box.hidden = false;
+      box.className = "type-result " + verdict.level;
+      box.textContent = levelText(verdict.level) + (verdict.level !== "safe" ? " · " + pickName(verdict.typeInfo) : "");
+      if (verdict.level === "scam") {
+        state.lastCallMeta = { callerNumber: callerNum || "Typed Check", channel: "Text" };
+        beep(3);
+        recordEvent(verdict, text, null, callerNum || "Typed Check");
+        openAlert(verdict, { listening: false, transcript: text });
+        speakVerdict(verdict);
+      }
+    };
+    applyTyped(v, "Typed Check");
+
+    const safeSuppressed = !!(v.xray && v.xray.safeContext && v.xray.safeContext.length > 0);
+    if (state.llm.connected && v.level !== "scam" && !safeSuppressed) {
+      queryCloudLLM(text).then(function (cloud) {
+        if (!cloud) return;
+        const merged = mergeCloudVerdict(v, cloud);
+        if (merged.level !== v.level || merged.score > v.score) {
+          applyTyped(merged, "Typed Check (Layer 3)");
+        }
+      });
     }
   }
 
@@ -1714,7 +2005,11 @@
     });
   }
   $("themeToggle").addEventListener("click", toggleTheme);
+  if ($("themeToggleDesktop")) $("themeToggleDesktop").addEventListener("click", toggleTheme);
   $("brandHome").addEventListener("click", function () { switchTab("home"); });
+  $("brandHome").addEventListener("keydown", function (e) {
+    if (e.key === "Enter" || e.key === " ") { e.preventDefault(); switchTab("home"); }
+  });
 
   document.querySelectorAll("[data-nav]").forEach(function (b) {
     b.addEventListener("click", function () { switchTab(b.dataset.nav); });
@@ -1808,10 +2103,72 @@
   $("coachRiskyBtn").addEventListener("click", function () { finishCoachChoice(false); });
 
   $("listenBtn").addEventListener("click", function () { startGuard(); });
-  $("openScreenCta").addEventListener("click", function () { openIncomingSim("digital"); });
+  $("openScreenCta").addEventListener("click", function () { openIncomingSim("live"); });
   $("askBtn").addEventListener("click", startAsk);
   $("stopBtn").addEventListener("click", stopGuard);
+  if ($("guardBackBtn")) $("guardBackBtn").addEventListener("click", stopGuard);
+  if ($("guardSayForm")) {
+    $("guardSayForm").addEventListener("submit", function (e) {
+      e.preventDefault();
+      Speech.unlockAudio();
+      const g = state.guard;
+      const inp = $("guardSayInput");
+      if (!g || !inp) return;
+      const line = inp.value.trim();
+      if (!line) return;
+      inp.value = "";
+      g.typedFinals = (g.typedFinals ? g.typedFinals + " " : "") + line;
+      const combined = (g.finals ? g.finals + " " : "") + line;
+      pulseWaveOnce();
+      onGuardText(combined.trim(), "");
+    });
+  }
   $("askStop").addEventListener("click", stopAsk);
+  if ($("askBackBtn")) $("askBackBtn").addEventListener("click", stopAsk);
+
+  // Tap dimmed backdrop to dismiss bottom sheets cleanly
+  [["setupOverlay", closeSetup], ["profileOverlay", function () { $("profileOverlay").hidden = true; }], ["coachOverlay", closeCoachDrill], ["pickerOverlay", function () { $("pickerOverlay").hidden = true; }], ["qrOverlay", function () { $("qrOverlay").hidden = true; }]].forEach(function (pair) {
+    const el = $(pair[0]);
+    if (el) el.addEventListener("click", function (e) { if (e.target === el) pair[1](); });
+  });
+
+  // Phone QR Code Share Sheet for Live Mentor & Jury Phone Testing
+  function updateQrPreview(urlStr) {
+    const clean = String(urlStr || "").trim() || window.location.origin + window.location.pathname;
+    if ($("qrUrlInput")) $("qrUrlInput").value = clean;
+    if ($("qrUrlLabel")) $("qrUrlLabel").textContent = clean;
+    if ($("qrImg")) {
+      $("qrImg").src = "https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=6&data=" + encodeURIComponent(clean);
+    }
+  }
+  if ($("qrShareDesktop")) {
+    $("qrShareDesktop").addEventListener("click", function () {
+      const savedPublic = localStorage.getItem("ruko.publicUrl") || "";
+      const defaultUrl = /^https?:\/\/(localhost|127\.0\.0\.1)/i.test(window.location.origin)
+        ? (savedPublic || "https://garimajdh-1209.github.io/ruko/")
+        : (window.location.origin + window.location.pathname);
+      updateQrPreview(defaultUrl);
+      if ($("qrOverlay")) $("qrOverlay").hidden = false;
+    });
+  }
+  if ($("closeQrBtn")) $("closeQrBtn").addEventListener("click", function () { $("qrOverlay").hidden = true; });
+  if ($("qrUrlInput")) {
+    $("qrUrlInput").addEventListener("input", function (e) {
+      const v = e.target.value.trim();
+      if (/^https?:\/\//i.test(v)) {
+        localStorage.setItem("ruko.publicUrl", v);
+        updateQrPreview(v);
+      }
+    });
+  }
+  if ($("qrCopyBtn")) {
+    $("qrCopyBtn").addEventListener("click", function () {
+      const u = $("qrUrlInput") ? $("qrUrlInput").value.trim() : window.location.href;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(u).then(function () { toast("Live URL copied ✓"); });
+      }
+    });
+  }
   $("closeAlert").addEventListener("click", closeAlert);
   $("replay").addEventListener("click", replayAlert);
   $("tellFamily").addEventListener("click", function () { dispatchWhatsAppAlert({ mode: "manual", openWindow: true }); });
@@ -1895,10 +2252,22 @@
   });
 
   $("lookupInput").addEventListener("input", function (e) {
-    renderRecents(e.target.value);
-    renderPhonebook(e.target.value);
-    if (!e.target.value.trim()) $("lookupResult").hidden = true;
+    const val = e.target.value;
+    renderRecents(val);
+    renderPhonebook(val);
+    if ($("lookupClearBtn")) $("lookupClearBtn").hidden = !val.length;
+    if (!val.trim()) $("lookupResult").hidden = true;
   });
+  if ($("lookupClearBtn")) {
+    $("lookupClearBtn").addEventListener("click", function () {
+      $("lookupInput").value = "";
+      $("lookupClearBtn").hidden = true;
+      $("lookupResult").hidden = true;
+      renderRecents("");
+      renderPhonebook("");
+      $("lookupInput").focus();
+    });
+  }
   $("lookupForm").addEventListener("submit", function (e) {
     e.preventDefault(); runNumberOrContactLookup($("lookupInput").value);
   });
@@ -1907,7 +2276,18 @@
     b.addEventListener("click", function () { openIncomingSim(b.dataset.incoming); });
   });
   $("incScreenBtn").addEventListener("click", runAiScreener);
-  $("incAnswerShieldBtn").addEventListener("click", function () { const k = state.incomingKey || "digital"; closeIncomingSim(); runDemo(k); });
+  $("incAnswerShieldBtn").addEventListener("click", function () {
+    const key = state.incomingKey || "live";
+    const meta = key === "live" ? LIVE_DUMMY_META : (DEMOS[key] || LIVE_DUMMY_META);
+    closeIncomingSim();
+    startGuard(meta);
+  });
+  if ($("incPlayDemoBtn")) {
+    $("incPlayDemoBtn").addEventListener("click", function () {
+      closeIncomingSim();
+      runDemo("digital");
+    });
+  }
   $("incDeclineBtn").addEventListener("click", closeIncomingSim);
 
   document.querySelectorAll("[data-demo]").forEach(function (b) {
@@ -1931,10 +2311,22 @@
     }
   });
 
+  document.addEventListener("pointerdown", function () { Speech.unlockAudio(); }, { once: true });
+
   fetch("/health").then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
     if (!j) return;
+    state.llm = { connected: !!j.llmConnected, provider: j.llmProvider || "", model: j.llmModel || "" };
+    state.stt = { connected: !!j.sttConnected, provider: j.sttProvider || "" };
     $("relayStatusPill").textContent = j.emailConnected ? "Live Email Ready" : "Server Relay Ready";
-    if ($("aiModeBadge")) $("aiModeBadge").textContent = j.llmConnected ? "Hybrid Cloud LLM Live" : "Hybrid On-Device AI";
+    if ($("aiModeBadge")) {
+      if (j.llmConnected && j.sttConnected) {
+        $("aiModeBadge").textContent = (j.llmProvider || "Cloud AI") + " + " + (j.sttProvider || "Whisper") + " · Live";
+      } else if (j.llmConnected) {
+        $("aiModeBadge").textContent = (j.llmProvider || "Cloud LLM") + " · Live";
+      } else {
+        $("aiModeBadge").textContent = "On-Device AI · Key Ready";
+      }
+    }
   }).catch(function () {
     $("relayStatusPill").textContent = "Browser Ready";
   });
@@ -1943,7 +2335,7 @@
   applyTheme();
   applyLang();
   renderLiveActions();
-  if (!Speech.supported()) banner(t("noSupport"));
+  if (!Speech.supported() && !Speech.canRecord()) banner(t("noSupport"));
 
   window.__ruko = { state: state, runDemo: runDemo, startAsk: startAsk, openIncomingSim: openIncomingSim, openCoachDrill: openCoachDrill, switchTab: switchTab };
 })();

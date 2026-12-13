@@ -345,3 +345,167 @@ test("Live Brain X-Ray exposes sub-5ms latency, script, signal weights, combos, 
   assert.ok(safeNews.xray.safeContext.length > 0);
   assert.ok(safeNews.layer.includes("Negation Shield"));
 });
+
+test("Layer 3 Cloud LLM skeleton resolves OpenRouter Free, Hackathon OpenAI-compatible, and parses fenced JSON", function () {
+  const { resolveLLMConfig, parseCloudVerdict } = require("../server.js");
+
+  // 1. Offline mode (no keys)
+  assert.strictEqual(resolveLLMConfig({}), null);
+
+  // 2. OpenRouter Free Models Router default ($0)
+  const orCfg = resolveLLMConfig({ OPENROUTER_API_KEY: "sk-or-test" });
+  assert.strictEqual(orCfg.model, "openrouter/free");
+  assert.strictEqual(orCfg.url, "https://openrouter.ai/api/v1/chat/completions");
+  assert.strictEqual(orCfg.shortLabel, "OpenRouter Free");
+  assert.strictEqual(orCfg.omitResponseFormat, true);
+  assert.ok(orCfg.headers["HTTP-Referer"] && orCfg.headers["X-Title"]);
+
+  // 3. Generic Hackathon OpenAI-compatible slot overrides cleanly tomorrow
+  const hackCfg = resolveLLMConfig({
+    OPENROUTER_API_KEY: "sk-or-test",
+    LLM_BASE_URL: "https://api.hackathon-llm.example/v1/",
+    LLM_API_KEY: "sk-hack",
+    LLM_MODEL: "hackathon-fast-1",
+    LLM_PROVIDER_NAME: "Emergent LLM"
+  });
+  assert.strictEqual(hackCfg.url, "https://api.hackathon-llm.example/v1/chat/completions");
+  assert.strictEqual(hackCfg.model, "hackathon-fast-1");
+  assert.strictEqual(hackCfg.shortLabel, "Emergent LLM");
+
+  // 4. Robust JSON parser handles markdown code fences, clamps scores, validates scam types
+  const fenced = parseCloudVerdict('```json\n{"level":"SCAM","score":92,"type":"upi_collect","reason":"Caller pushes QR collect prompt"}\n```');
+  assert.strictEqual(fenced.level, "scam");
+  assert.strictEqual(fenced.score, 92);
+  assert.strictEqual(fenced.type, "upi_collect");
+
+  const unknownType = parseCloudVerdict('{"level":"scam","score":20,"type":"made_up","reason":"Subtle coercion"}');
+  assert.strictEqual(unknownType.type, "generic");
+  assert.ok(unknownType.score >= 65);
+  assert.strictEqual(parseCloudVerdict("not json at all"), null);
+});
+
+test("Layer 3 /api/analyze-ai calls OpenRouter Free endpoint with headers and returns normalized verdict", async function () {
+  const http = require("node:http");
+  const { runCloudLLM } = require("../server.js");
+
+  let captured = null;
+  const mockOpenRouter = http.createServer(function (req, res) {
+    let raw = "";
+    req.on("data", function (c) { raw += c; });
+    req.on("end", function () {
+      captured = { url: req.url, headers: req.headers, body: JSON.parse(raw) };
+      res.writeHead(200, { "Content-Type": "application/json" });
+      res.end(JSON.stringify({
+        model: "meta-llama/llama-3.3-70b-instruct:free",
+        choices: [{
+          message: {
+            content: '```json\n{"level":"scam","score":89,"type":"family_emergency","reason":"Impersonates relative needing secret urgent transfer"}\n```'
+          }
+        }]
+      }));
+    });
+  });
+
+  await new Promise(function (resolve) { mockOpenRouter.listen(0, "127.0.0.1", resolve); });
+  const port = mockOpenRouter.address().port;
+  try {
+    const out = await runCloudLLM("Uncle I am calling from a clinic for your son, please move funds quietly before 5pm", {
+      OPENROUTER_API_KEY: "sk-or-mock-key",
+      OPENROUTER_BASE_URL: "http://127.0.0.1:" + port + "/api/v1"
+    });
+    assert.ok(captured, "mock OpenRouter was not called");
+    assert.strictEqual(captured.url, "/api/v1/chat/completions");
+    assert.strictEqual(captured.headers.authorization, "Bearer sk-or-mock-key");
+    assert.ok(captured.headers["http-referer"]);
+    assert.strictEqual(captured.body.model, "openrouter/free");
+    assert.strictEqual(captured.body.response_format, undefined);
+
+    assert.strictEqual(out.level, "scam");
+    assert.strictEqual(out.score, 89);
+    assert.strictEqual(out.type, "family_emergency");
+    assert.strictEqual(out.shortLabel, "OpenRouter Free");
+    assert.strictEqual(out.model, "meta-llama/llama-3.3-70b-instruct:free");
+  } finally {
+    await new Promise(function (resolve) { mockOpenRouter.close(resolve); });
+  }
+});
+
+test("Universal /api/transcribe resolves Groq/OpenAI/Hackathon STT and handles multipart audio upload", async function () {
+  const http = require("node:http");
+  const { resolveSTTConfig, runCloudSTT, createServer } = require("../server.js");
+
+  assert.strictEqual(resolveSTTConfig({}), null);
+
+  const groqCfg = resolveSTTConfig({ GROQ_API_KEY: "gsk-test" });
+  assert.strictEqual(groqCfg.model, "whisper-large-v3-turbo");
+  assert.strictEqual(groqCfg.shortLabel, "Groq Whisper");
+
+  const customCfg = resolveSTTConfig({
+    GROQ_API_KEY: "gsk-test",
+    STT_BASE_URL: "https://stt.hackathon.example/v1/",
+    STT_API_KEY: "sk-stt",
+    STT_MODEL: "whisper-fast",
+    STT_PROVIDER_NAME: "Hackathon STT"
+  });
+  assert.strictEqual(customCfg.url, "https://stt.hackathon.example/v1/audio/transcriptions");
+  assert.strictEqual(customCfg.shortLabel, "Hackathon STT");
+
+  let sttCaptured = null;
+  const mockWhisper = http.createServer(function (req, res) {
+    const chunks = [];
+    req.on("data", function (c) { chunks.push(c); });
+    req.on("end", function () {
+      sttCaptured = { url: req.url, auth: req.headers.authorization, bodyText: Buffer.concat(chunks).toString("utf8") };
+      res.writeHead(200, { "Content-Type": "application/json" });
+      res.end(JSON.stringify({ text: "Main Mumbai police se bol raha hoon aap digital arrest mein hain" }));
+    });
+  });
+
+  await new Promise(function (resolve) { mockWhisper.listen(0, "127.0.0.1", resolve); });
+  const wPort = mockWhisper.address().port;
+  const srv = createServer();
+  await new Promise(function (resolve) { srv.listen(0, "127.0.0.1", resolve); });
+  const sPort = srv.address().port;
+
+  try {
+    const out = await runCloudSTT(Buffer.from("FAKE_AUDIO_BYTES_12345"), "audio/mp4", "ta", {
+      STT_BASE_URL: "http://127.0.0.1:" + wPort + "/v1",
+      STT_API_KEY: "sk-stt-mock",
+      STT_MODEL: "whisper-large-v3-turbo"
+    });
+    assert.ok(sttCaptured, "mock Whisper endpoint was not called");
+    assert.strictEqual(sttCaptured.url, "/v1/audio/transcriptions");
+    assert.strictEqual(sttCaptured.auth, "Bearer sk-stt-mock");
+    assert.ok(sttCaptured.bodyText.includes("call.m4a"));
+    assert.ok(sttCaptured.bodyText.includes("whisper-large-v3-turbo"));
+    assert.strictEqual(out.text, "Main Mumbai police se bol raha hoon aap digital arrest mein hain");
+
+    // Server /api/transcribe returns 400 on empty audio and 200 browser-only with zero keys
+    const emptyRes = await fetch("http://127.0.0.1:" + sPort + "/api/transcribe", { method: "POST", body: "" });
+    assert.strictEqual(emptyRes.status, 400);
+
+    const okRes = await fetch("http://127.0.0.1:" + sPort + "/api/transcribe?lang=en", {
+      method: "POST",
+      headers: { "Content-Type": "audio/webm" },
+      body: Buffer.from("FAKE_WEBM_BYTES")
+    });
+    assert.strictEqual(okRes.status, 200);
+    const okJson = await okRes.json();
+    assert.strictEqual(okJson.ok, true);
+
+    const health = await (await fetch("http://127.0.0.1:" + sPort + "/health")).json();
+    assert.strictEqual(typeof health.sttConnected, "boolean");
+    assert.strictEqual(typeof health.llmConnected, "boolean");
+  } finally {
+    await new Promise(function (resolve) { srv.close(resolve); });
+    await new Promise(function (resolve) { mockWhisper.close(resolve); });
+  }
+});
+
+test("Layer 3 LLM chain prefers fast open-source Groq Llama and falls back to OpenRouter Free", function () {
+  const { resolveLLMChain } = require("../server.js");
+  const chain = resolveLLMChain({ GROQ_API_KEY: "gsk-test", OPENROUTER_API_KEY: "sk-or-test" });
+  assert.strictEqual(chain.length, 2);
+  assert.strictEqual(chain[0].shortLabel, "Groq Llama");
+  assert.strictEqual(chain[1].shortLabel, "OpenRouter Free");
+});

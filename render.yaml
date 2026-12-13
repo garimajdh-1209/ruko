@@ -1,0 +1,30 @@
+services:
+  - type: web
+    name: ruko-voice-shield
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health
+    envVars:
+      - key: PORT
+        value: "80"
+      # Set any ONE of these in the Render Dashboard to activate Layer 3 Cloud LLM:
+      - key: OPENROUTER_API_KEY
+        sync: false
+      - key: OPENROUTER_MODEL
+        value: openrouter/free
+      # Optional: drop in tomorrow's hackathon OpenAI-compatible LLM (overrides OpenRouter automatically):
+      - key: LLM_BASE_URL
+        sync: false
+      - key: LLM_API_KEY
+        sync: false
+      - key: LLM_MODEL
+        sync: false
+      # Optional: free Groq Whisper key for universal mic on iPhone Safari, Firefox & noisy halls:
+      - key: GROQ_API_KEY
+        sync: false
+      # Optional: live Cyber Cell email dispatch via Resend:
+      - key: RESEND_API_KEY
+        sync: false
+      - key: RUKO_FROM_EMAIL
+        sync: false
