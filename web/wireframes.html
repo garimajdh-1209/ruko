@@ -59,40 +59,44 @@
       position: sticky;
       top: 0;
       z-index: 40;
-      background: rgba(255, 253, 248, 0.94);
+      background: rgba(255, 253, 248, 0.95);
       backdrop-filter: blur(12px);
       border-bottom: 1px solid var(--line);
-      padding: 10px 22px;
+      padding: 8px 16px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
-      flex-wrap: wrap;
+      gap: 10px;
+      flex-wrap: nowrap;
     }
-    .brand { display: flex; align-items: center; gap: 10px; }
-    .brand strong { font-family: var(--serif); font-size: 21px; font-weight: 600; color: var(--ink); }
+    .brand { display: flex; align-items: center; gap: 9px; flex: none; }
+    .brand strong { font-family: var(--serif); font-size: 20px; font-weight: 600; color: var(--ink); white-space: nowrap; }
     .brand span {
-      font-size: 11px;
+      font-size: 10.5px;
       font-weight: 700;
       color: var(--fathom);
       background: var(--mint);
-      padding: 3px 10px;
+      padding: 3px 9px;
       border-radius: 999px;
       border: 1px solid rgba(17, 78, 36, 0.2);
+      white-space: nowrap;
     }
-    .bar-nav { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+    @media (max-width: 1080px) { .brand span { display: none; } }
+    .bar-nav { display: flex; align-items: center; gap: 2px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+    .bar-nav::-webkit-scrollbar { display: none; }
     .nav-pill {
       text-decoration: none;
       color: var(--ink-2);
       font-size: 12px;
       font-weight: 700;
-      padding: 6px 11px;
+      padding: 5px 9px;
       border-radius: 999px;
       border: 1px solid transparent;
+      white-space: nowrap;
       transition: all 0.14s ease;
     }
     .nav-pill:hover { background: var(--soft); border-color: var(--line); color: var(--ink); }
-    .bar-actions { display: flex; align-items: center; gap: 8px; }
+    .bar-actions { display: flex; align-items: center; gap: 8px; flex: none; }
     .bar-btn {
       text-decoration: none;
       display: inline-flex;
@@ -100,11 +104,12 @@
       gap: 6px;
       background: var(--ink);
       color: var(--board);
-      padding: 8px 16px;
+      padding: 7px 13px;
       border-radius: 999px;
-      font-size: 12.5px;
+      font-size: 12px;
       font-weight: 700;
       border: 0;
+      white-space: nowrap;
       transition: transform 0.14s ease, opacity 0.14s ease;
     }
     .bar-btn:hover { opacity: 0.92; transform: translateY(-1px); }
@@ -130,31 +135,31 @@
     }
     .b-head {
       display: flex;
-      align-items: flex-start;
+      align-items: center;
       justify-content: space-between;
       flex-wrap: wrap;
-      gap: 12px;
-      margin-bottom: 16px;
+      gap: 10px;
+      margin-bottom: 14px;
     }
     .b-eyebrow {
-      font-size: 10.5px;
+      font-size: 10px;
       font-weight: 800;
       text-transform: uppercase;
       letter-spacing: 0.9px;
       color: var(--fathom);
-      margin-bottom: 3px;
+      margin-bottom: 2px;
     }
     .b-head h1, .b-head h2 {
       font-family: var(--serif);
-      font-size: 27px;
+      font-size: 25px;
       font-weight: 600;
       margin: 0;
-      line-height: 1.15;
+      line-height: 1.12;
       letter-spacing: -0.3px;
       color: var(--ink);
     }
-    .b-head h2 { font-size: 24px; }
-    .b-sub { margin: 4px 0 0; font-size: 13px; color: var(--muted); font-weight: 500; }
+    .b-head h2 { font-size: 23px; }
+    .stat-pills { display: flex; gap: 7px; flex-wrap: wrap; }
 
     .b-tag {
       display: inline-flex;
@@ -165,7 +170,7 @@
       color: var(--mint-ink);
       background: var(--mint);
       border: 1px solid rgba(17, 78, 36, 0.22);
-      padding: 5px 12px;
+      padding: 4px 11px;
       border-radius: 999px;
       white-space: nowrap;
     }
@@ -173,29 +178,28 @@
     .b-tag.terra { background: var(--terra-s); color: #9c3814; border-color: rgba(217, 93, 43, 0.25); }
 
     /* ======================================================
-       BOARD 1: THE MARKET GAP (BEFORE · ON-CALL · AFTER)
+       BOARD 1: VISUAL MARKET GAP (ZERO PARAGRAPHS)
        ====================================================== */
     .gap-grid {
       display: grid;
       grid-template-columns: 1fr 24px 1.25fr 24px 1fr;
       align-items: stretch;
-      gap: 0;
     }
     @media (max-width: 820px) {
       .gap-grid { grid-template-columns: 1fr; gap: 10px; }
-      .gap-grid .arr-h { transform: rotate(90deg); height: 22px; }
+      .gap-grid .arr-h { transform: rotate(90deg); height: 20px; }
     }
     .gap-card {
       border-radius: 18px;
       border: 1.5px solid var(--line);
       background: var(--card);
-      padding: 15px 16px;
+      padding: 14px 15px;
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: 10px;
     }
     .gap-card.hero-gap {
-      background: linear-gradient(160deg, #065c52 0%, #034f46 65%, #023630 100%);
+      background: linear-gradient(155deg, #076358 0%, #034f46 65%, #023630 100%);
       color: #fffdf8;
       border: 2.5px solid #023630;
       box-shadow: 0 14px 32px rgba(3, 79, 70, 0.24);
@@ -211,7 +215,7 @@
       background: var(--soft);
       color: var(--muted);
     }
-    .gap-card.hero-gap .gap-phase { background: rgba(215, 243, 218, 0.2); color: #d7f3da; }
+    .gap-card.hero-gap .gap-phase { background: rgba(215, 243, 218, 0.22); color: #d7f3da; }
     .gap-ico {
       width: 34px;
       height: 34px;
@@ -221,19 +225,22 @@
       background: var(--soft);
       color: var(--ink-2);
     }
-    .gap-card.hero-gap .gap-ico { background: rgba(255, 214, 181, 0.2); color: #ffd6b5; }
-    .gap-card h3 { margin: 0; font-size: 15.5px; font-weight: 800; }
-    .gap-card p { margin: 0; font-size: 12.5px; line-height: 1.48; color: var(--muted); }
-    .gap-card.hero-gap p { color: rgba(255, 253, 248, 0.88); }
-    .gap-foot {
-      margin-top: auto;
-      padding-top: 8px;
-      border-top: 1px dashed var(--line);
-      font-size: 11.5px;
+    .gap-card.hero-gap .gap-ico { background: rgba(255, 214, 181, 0.22); color: #ffd6b5; }
+    .gap-card h3 { margin: 0; font-size: 16px; font-weight: 800; }
+    .gap-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .gchip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11px;
       font-weight: 700;
+      padding: 4px 9px;
+      border-radius: 999px;
+      background: var(--red-s);
       color: var(--red);
     }
-    .gap-card.hero-gap .gap-foot { border-top-color: rgba(255, 253, 248, 0.22); color: #ffd6b5; }
+    .gchip.ok { background: rgba(215, 243, 218, 0.18); color: #d7f3da; border: 1px solid rgba(215, 243, 218, 0.28); }
+    .gchip.warn { background: var(--amber-s); color: var(--amber); }
 
     /* ======================================================
        BOARD 2: INTERACTIVE REAL-TIME USER FLOW WIREFRAME
@@ -528,31 +535,35 @@
     }
 
     /* ======================================================
-       BOARD 3: ACCURACY CRITERIA, SCORING METRICS & LIVE LAB
+       BOARD 3: VISUAL ACCURACY RINGS + WEIGHT BARS + LAB
        ====================================================== */
-    .kpi-grid {
+    .ring-grid {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
-      gap: 11px;
-      margin-bottom: 16px;
+      gap: 12px;
+      margin-bottom: 14px;
     }
-    @media (max-width: 780px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
-    .kpi-card {
+    @media (max-width: 780px) { .ring-grid { grid-template-columns: repeat(2, 1fr); } }
+    .ring-card {
       background: var(--card);
       border: 1.5px solid var(--line);
-      border-radius: 16px;
+      border-radius: 18px;
       padding: 13px 14px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
     }
-    .kpi-card.mint { background: linear-gradient(155deg, var(--mint), #ffffff 70%); border-color: rgba(17, 78, 36, 0.24); }
-    .kpi-card strong { display: block; font-size: 24px; font-weight: 800; color: var(--ink); line-height: 1.1; font-variant-numeric: tabular-nums; }
-    .kpi-card span { display: block; font-size: 12px; font-weight: 700; color: var(--ink-2); margin-top: 3px; }
-    .kpi-card small { display: block; font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .ring-card.mint { background: linear-gradient(155deg, rgba(215, 243, 218, 0.5), #ffffff 70%); border-color: rgba(17, 78, 36, 0.24); }
+    .ring-svg { width: 56px; height: 56px; flex: none; }
+    .ring-copy strong { display: block; font-size: 20px; font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; }
+    .ring-copy span { display: block; font-size: 11.5px; font-weight: 700; color: var(--ink-2); margin-top: 2px; }
+    .ring-copy small { display: block; font-size: 10.5px; color: var(--muted); }
 
     .acc-split {
       display: grid;
-      grid-template-columns: 1.12fr 1fr;
-      gap: 16px;
-      align-items: start;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      align-items: stretch;
     }
     @media (max-width: 860px) { .acc-split { grid-template-columns: 1fr; } }
 
@@ -560,18 +571,19 @@
       background: var(--card);
       border: 1.5px solid var(--line);
       border-radius: 18px;
-      padding: 16px;
+      padding: 15px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
     }
-    .panel-box h3 { margin: 0 0 10px; font-size: 15px; font-weight: 800; display: flex; align-items: center; gap: 7px; }
+    .panel-box h3 { margin: 0; font-size: 14.5px; font-weight: 800; display: flex; align-items: center; gap: 7px; }
 
     /* Calibrated 0-100 Score Threshold Gauge */
-    .gauge-wrap { margin-bottom: 14px; }
     .gauge-bar {
       position: relative;
       height: 14px;
       border-radius: 999px;
       background: linear-gradient(90deg, #0d7a6e 0%, #0d7a6e 29%, #d97706 30%, #d97706 64%, #8e1e32 65%, #8e1e32 100%);
-      overflow: visible;
     }
     .gauge-needle {
       position: absolute;
@@ -582,7 +594,7 @@
       background: var(--ink);
       border: 2px solid #fff;
       box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
-      left: 0%;
+      left: 4%;
       transform: translateX(-50%);
       transition: left 0.35s cubic-bezier(0.22, 1, 0.36, 1);
     }
@@ -590,33 +602,39 @@
       display: grid;
       grid-template-columns: 29fr 35fr 36fr;
       gap: 4px;
-      margin-top: 6px;
+      margin-top: 5px;
       font-size: 10.5px;
-      font-weight: 700;
+      font-weight: 800;
     }
     .gauge-labels span:nth-child(1) { color: var(--fathom); }
     .gauge-labels span:nth-child(2) { color: var(--amber); text-align: center; }
     .gauge-labels span:nth-child(3) { color: var(--red); text-align: right; }
 
-    .metrics-tbl { width: 100%; border-collapse: collapse; font-size: 12px; }
-    .metrics-tbl th { text-align: left; font-size: 10px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--muted); padding: 6px 5px; border-bottom: 1.5px solid var(--line); }
-    .metrics-tbl td { padding: 8px 5px; border-top: 1px solid var(--line); vertical-align: top; line-height: 1.4; }
-    .metrics-tbl td:first-child { font-weight: 800; color: var(--ink); white-space: nowrap; }
-    .wt-pill {
-      display: inline-block;
-      font-size: 10.5px;
-      font-weight: 800;
-      padding: 2px 7px;
-      border-radius: 999px;
+    /* Visual Signal Weight Bars (NO Text Table!) */
+    .wbar-stack { display: flex; flex-direction: column; gap: 8px; }
+    .wbar-row {
       background: var(--soft);
       border: 1px solid var(--line);
-      white-space: nowrap;
+      border-radius: 12px;
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
     }
-    .wt-pill.g { background: var(--mint); color: var(--mint-ink); border-color: rgba(17, 78, 36, 0.2); }
-    .wt-pill.r { background: var(--red-s); color: var(--red); border-color: rgba(142, 30, 50, 0.2); }
+    .wbar-row.shield { background: var(--mint); border-color: rgba(17, 78, 36, 0.24); }
+    .wbar-top { display: flex; align-items: center; justify-content: space-between; font-size: 12px; font-weight: 800; }
+    .wbar-top em { font-style: normal; font-size: 10.5px; font-weight: 800; color: var(--fathom); }
+    .wbar-row.danger .wbar-top em { color: var(--red); }
+    .wbar-track { height: 6px; border-radius: 99px; background: rgba(20, 18, 16, 0.10); overflow: hidden; }
+    .wbar-fill { height: 100%; border-radius: 99px; background: var(--fathom); }
+    .wbar-row.danger .wbar-fill { background: var(--red); }
+    .wbar-row.terra .wbar-fill { background: var(--terra); }
+    .wbar-row.indigo .wbar-fill { background: var(--indigo); }
+    .wbar-pills { display: flex; flex-wrap: wrap; gap: 4px; }
+    .wmini { font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 999px; background: rgba(255, 255, 255, 0.85); color: var(--ink-2); }
 
     /* Live Interactive Accuracy Lab */
-    .lab-presets { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 10px; }
+    .lab-presets { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
     .lab-chip {
       border: 1px solid var(--line);
       background: var(--soft);
@@ -629,7 +647,6 @@
       align-items: center;
       justify-content: space-between;
       gap: 6px;
-      text-align: left;
       transition: all 0.14s ease;
     }
     .lab-chip:hover { border-color: var(--ink); background: var(--card); }
@@ -638,12 +655,12 @@
     .lab-chip.g em { background: var(--mint); color: var(--mint-ink); }
     .lab-chip.ai em { background: var(--indigo-s); color: var(--indigo); }
 
-    .lab-form { display: flex; gap: 7px; margin-bottom: 11px; }
+    .lab-form { display: flex; gap: 7px; }
     .lab-form input {
       flex: 1;
       border: 1.5px solid var(--line);
       border-radius: 999px;
-      padding: 9px 14px;
+      padding: 8px 13px;
       font-size: 12.5px;
       background: var(--board);
       outline: none;
@@ -653,55 +670,61 @@
       border: 0;
       background: var(--ink);
       color: var(--board);
-      padding: 9px 16px;
+      padding: 8px 15px;
       border-radius: 999px;
-      font-size: 12.5px;
+      font-size: 12px;
       font-weight: 700;
     }
 
     .lab-out {
+      flex: 1;
       border-radius: 14px;
-      padding: 12px 13px;
+      padding: 13px 14px;
       background: var(--soft);
       border: 1.5px solid var(--line);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 8px;
     }
     .lab-out[data-lvl="scam"] { background: var(--red-s); border-color: var(--red); }
     .lab-out[data-lvl="careful"] { background: var(--amber-s); border-color: var(--amber); }
     .lab-out[data-lvl="safe"] { background: var(--mint); border-color: rgba(17, 78, 36, 0.35); }
-    .lab-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
-    .lab-verdict { font-size: 14px; font-weight: 800; }
-    .lab-score { font-size: 18px; font-weight: 800; font-variant-numeric: tabular-nums; }
-    .lab-layer { font-size: 11.5px; font-weight: 600; color: var(--ink-2); margin-bottom: 7px; }
+    .lab-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .lab-verdict { font-size: 14.5px; font-weight: 800; }
+    .lab-score { font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; }
+    .lab-layer { font-size: 11.5px; font-weight: 700; color: var(--ink-2); }
     .lab-sigs { display: flex; flex-wrap: wrap; gap: 5px; }
     .lab-sig {
       font-size: 10.5px;
       font-weight: 700;
       padding: 3px 8px;
       border-radius: 999px;
-      background: rgba(255, 255, 255, 0.85);
+      background: rgba(255, 255, 255, 0.9);
       border: 1px solid var(--line);
       color: var(--ink);
     }
 
     /* ======================================================
-       BOARD 4: 8 LANGUAGES, SCALABILITY & LAUNCH CTA
+       BOARD 4: BIG-NUMBER VISUAL SCALE CARDS + 8 VOICES
        ====================================================== */
     .scale-grid {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
       gap: 11px;
-      margin-bottom: 16px;
+      margin-bottom: 14px;
     }
     @media (max-width: 820px) { .scale-grid { grid-template-columns: repeat(2, 1fr); } }
     .sc-card {
       background: var(--card);
       border: 1.5px solid var(--line);
-      border-radius: 16px;
+      border-radius: 18px;
       padding: 14px;
       display: flex;
       flex-direction: column;
       gap: 6px;
     }
+    .sc-top { display: flex; align-items: center; justify-content: space-between; }
     .sc-ico {
       width: 34px;
       height: 34px;
@@ -711,14 +734,15 @@
       background: var(--soft);
       color: var(--fathom);
     }
-    .sc-card strong { font-size: 14px; font-weight: 800; }
-    .sc-card p { margin: 0; font-size: 12px; color: var(--muted); line-height: 1.45; }
+    .sc-num { font-size: 25px; font-weight: 800; color: var(--ink); line-height: 1; font-variant-numeric: tabular-nums; }
+    .sc-card strong { font-size: 13px; font-weight: 800; color: var(--ink); }
+    .sc-card small { font-size: 11px; font-weight: 600; color: var(--muted); }
 
     .lang-strip {
       display: flex;
       flex-wrap: wrap;
       gap: 7px;
-      padding: 12px;
+      padding: 11px 12px;
       border-radius: 16px;
       background: var(--soft);
       border: 1px solid var(--line);
@@ -728,7 +752,7 @@
       border: 1px solid var(--line);
       background: var(--card);
       color: var(--ink);
-      padding: 6px 11px;
+      padding: 6px 12px;
       border-radius: 999px;
       font-size: 12px;
       font-weight: 700;
@@ -740,8 +764,8 @@
     .lang-pill:hover, .lang-pill.playing { background: var(--fathom); border-color: var(--fathom); color: #fffdf8; }
 
     .cta-banner {
-      margin-top: 16px;
-      padding: 16px 20px;
+      margin-top: 14px;
+      padding: 14px 18px;
       border-radius: 18px;
       background: var(--ink);
       color: var(--board);
@@ -751,8 +775,7 @@
       flex-wrap: wrap;
       gap: 12px;
     }
-    .cta-banner h3 { margin: 0; font-family: var(--serif); font-size: 22px; font-weight: 500; }
-    .cta-banner p { margin: 3px 0 0; font-size: 12.5px; color: rgba(255, 253, 248, 0.78); }
+    .cta-banner h3 { margin: 0; font-family: var(--serif); font-size: 21px; font-weight: 500; }
     .cta-go {
       text-decoration: none;
       display: inline-flex;
@@ -760,9 +783,9 @@
       gap: 8px;
       background: var(--mint);
       color: var(--mint-ink);
-      padding: 11px 20px;
+      padding: 10px 18px;
       border-radius: 999px;
-      font-size: 13.5px;
+      font-size: 13px;
       font-weight: 800;
       transition: transform 0.14s ease;
     }
@@ -795,10 +818,10 @@
       <span>Interactive Wireframe &amp; Accuracy Blueprint</span>
     </div>
     <nav class="bar-nav" aria-label="Blueprint sections">
-      <a class="nav-pill" href="#sec-gap">1. Market Gap</a>
-      <a class="nav-pill" href="#sec-flow">2. Live Flow</a>
-      <a class="nav-pill" href="#sec-accuracy">3. Accuracy &amp; Metrics</a>
-      <a class="nav-pill" href="#sec-scale">4. Scale &amp; Voices</a>
+      <a class="nav-pill" href="#sec-gap">1. Gap</a>
+      <a class="nav-pill" href="#sec-flow">2. Flow</a>
+      <a class="nav-pill" href="#sec-accuracy">3. Accuracy</a>
+      <a class="nav-pill" href="#sec-scale">4. Scale</a>
     </nav>
     <div class="bar-actions">
       <a class="bar-btn fathom" href="index.html">
@@ -811,27 +834,32 @@
   <main class="stage">
 
     <!-- ==========================================================
-         BOARD 1: THE MARKET GAP (BEFORE · ON-CALL · AFTER)
+         BOARD 1: VISUAL MARKET GAP (ZERO PARAGRAPHS)
          ========================================================== -->
     <section class="board" id="sec-gap">
       <div class="b-head">
         <div>
-          <div class="b-eyebrow">Step 1 · Problem &amp; Market Gap</div>
-          <h1>India Has Protection Before &amp; After — Nobody Protects You ON the Call</h1>
-          <p class="b-sub">Over 5,000 Indian families lose money to scam calls every day because fear happens live in the ear, not on a spam list.</p>
+          <div class="b-eyebrow">01 · Market Gap</div>
+          <h1>Before · ON CALL · After</h1>
         </div>
-        <span class="b-tag red">₹22,848 Cr / yr India Cyber Fraud Loss (MHA)</span>
+        <div class="stat-pills">
+          <span class="b-tag red">₹22,848 Cr / yr Fraud</span>
+          <span class="b-tag terra">5,000+ Families / Day</span>
+        </div>
       </div>
 
       <div class="gap-grid">
         <article class="gap-card">
           <div class="gap-top">
-            <span class="gap-phase">Before the Call</span>
+            <span class="gap-phase">Before Call</span>
             <span class="gap-ico"><svg class="ic"><use href="#i-phone"/></svg></span>
           </div>
-          <h3>Truecaller &amp; Caller IDs</h3>
-          <p>Check old phone-number spam databases. Cannot filter 100% of scams because scammers rotate fresh SIMs every 2 hours and call on encrypted WhatsApp Video.</p>
-          <div class="gap-foot">Gap: Blind once you pick up</div>
+          <h3>Truecaller / Caller ID</h3>
+          <div class="gap-chips">
+            <span class="gchip">Misses Fresh SIMs</span>
+            <span class="gchip">Blind on WhatsApp</span>
+            <span class="gchip">Silent After Pickup</span>
+          </div>
         </article>
 
         <div class="arr-h">
@@ -840,12 +868,16 @@
 
         <article class="gap-card hero-gap">
           <div class="gap-top">
-            <span class="gap-phase">ON THE CALL · THE MISSING GAP</span>
+            <span class="gap-phase">ON THE CALL · RUKO</span>
             <span class="gap-ico"><svg class="ic"><use href="#i-shield"/></svg></span>
           </div>
-          <h3>Ruko · On-Call Voice Bodyguard</h3>
-          <p>Screens unknown numbers first or listens live in 8 Indian languages, distinguishes real scams from normal family talk, interrupts panic out loud in &lt;3 seconds, and alerts family automatically.</p>
-          <div class="gap-foot">Stops the scam BEFORE any OTP or UPI transfer</div>
+          <h3>Live Voice Shield (&lt; 3s)</h3>
+          <div class="gap-chips">
+            <span class="gchip ok">Screens Unknowns</span>
+            <span class="gchip ok">Phone + WhatsApp</span>
+            <span class="gchip ok">Loud Interrupt</span>
+            <span class="gchip ok">8 Languages</span>
+          </div>
         </article>
 
         <div class="arr-h">
@@ -854,12 +886,14 @@
 
         <article class="gap-card">
           <div class="gap-top">
-            <span class="gap-phase">After the Scam</span>
+            <span class="gap-phase">After Scam</span>
             <span class="gap-ico"><svg class="ic"><use href="#i-bldg"/></svg></span>
           </div>
-          <h3>Cyber Police (1930) &amp; Bank Freeze</h3>
-          <p>Vital post-incident reporting and recovery portals, but triggered only after fear has won and money has already left the family's account.</p>
-          <div class="gap-foot">Gap: Recovery starts too late</div>
+          <h3>Cyber Police / 1930</h3>
+          <div class="gap-chips">
+            <span class="gchip warn">Post-Loss Only</span>
+            <span class="gchip">Money Already Sent</span>
+          </div>
         </article>
       </div>
     </section>
@@ -870,29 +904,28 @@
     <section class="board" id="sec-flow">
       <div class="b-head">
         <div>
-          <div class="b-eyebrow">Step 2 · Real-Time User Flow Wireframe</div>
-          <h2>From Unknown Ring to Closed-Loop Protection in &lt; 3 Seconds</h2>
-          <p class="b-sub">Click any live simulation below to watch Ruko's real-time path, speech scoring, and branching light up step by step.</p>
+          <div class="b-eyebrow">02 · Live User Flow</div>
+          <h2>Call to Protection in &lt; 3 Seconds</h2>
         </div>
         <span class="b-tag" id="wfLiveBadge">Live Engine Connected</span>
       </div>
 
       <div class="sim-bar">
-        <span class="sim-lbl"><span class="live-dot"></span>Live Flow Simulator</span>
+        <span class="sim-lbl"><span class="live-dot"></span>Simulate</span>
         <button class="sim-btn scam" id="btnSimScam" type="button">
           <svg class="ic xs"><use href="#i-play"/></svg>
-          <span>Simulate Digital Arrest Scam</span>
+          <span>Digital Arrest Scam</span>
         </button>
         <button class="sim-btn safe" id="btnSimSafe" type="button">
           <svg class="ic xs"><use href="#i-shield"/></svg>
-          <span>Simulate "Mummy Scam News" (Safe!)</span>
+          <span>Scam News (Safe)</span>
         </button>
         <button class="sim-btn ai" id="btnSimAi" type="button">
           <svg class="ic xs"><use href="#i-spark"/></svg>
-          <span>Simulate Zero-Keyword Gift Card (Layer 3 AI)</span>
+          <span>Gift Card (Layer 3 AI)</span>
         </button>
         <button class="sim-btn" id="btnSimReset" type="button">Reset</button>
-        <span class="sim-status" id="simStatus">Ready · Click any simulation</span>
+        <span class="sim-status" id="simStatus">Tap a simulation</span>
       </div>
 
       <!-- TOP ENTRY ROW: 1 -> 2 -> 3 -> DECISION -->
@@ -1053,118 +1086,138 @@
     </section>
 
     <!-- ==========================================================
-         BOARD 3: ACCURACY CRITERIA, SCORING METRICS & LIVE LAB
+         BOARD 3: VISUAL ACCURACY RINGS + WEIGHT BARS + LIVE LAB
          ========================================================== -->
     <section class="board" id="sec-accuracy">
       <div class="b-head">
         <div>
-          <div class="b-eyebrow">Step 3 · Accuracy Criteria &amp; Scam Identification Metrics</div>
-          <h2>How Ruko Scores Calls — High Catch Rate With Zero Crying Wolf</h2>
-          <p class="b-sub">Single keywords create false alarms. Ruko combines weighted signal pairs, a Safe-Context Negation Shield, and live open-source Cloud AI.</p>
+          <div class="b-eyebrow">03 · Accuracy &amp; Scoring</div>
+          <h2>Verified Metrics &amp; Live Scoring Engine</h2>
         </div>
-        <span class="b-tag">62 / 62 Automated Tests Passing</span>
+        <span class="b-tag">63 / 63 Tests Green</span>
       </div>
 
-      <!-- 4 VERIFIED BENCHMARK METRICS -->
-      <div class="kpi-grid">
-        <div class="kpi-card mint">
-          <strong>22 / 22 (100%)</strong>
-          <span>Scam Recall on Suite</span>
-          <small>14 Indian scam families · 8 languages</small>
+      <!-- 4 SVG METRIC RINGS -->
+      <div class="ring-grid">
+        <div class="ring-card mint">
+          <svg class="ring-svg" viewBox="0 0 60 60">
+            <circle cx="30" cy="30" r="24" fill="none" stroke="rgba(3,79,70,0.14)" stroke-width="6"/>
+            <circle cx="30" cy="30" r="24" fill="none" stroke="#034f46" stroke-width="6" stroke-dasharray="151 151" stroke-linecap="round" transform="rotate(-90 30 30)"/>
+            <text x="30" y="34" text-anchor="middle" font-size="13" font-weight="800" fill="#034f46">100%</text>
+          </svg>
+          <div class="ring-copy">
+            <strong>22 / 22</strong>
+            <span>Scams Caught</span>
+            <small>14 types · 8 langs</small>
+          </div>
         </div>
-        <div class="kpi-card mint">
-          <strong>0 / 15 (0%)</strong>
-          <span>False Alarm Rate (FPR)</span>
-          <small>Includes 8/8 tricky safe calls cleared</small>
+
+        <div class="ring-card mint">
+          <svg class="ring-svg" viewBox="0 0 60 60">
+            <circle cx="30" cy="30" r="24" fill="none" stroke="rgba(17,78,36,0.14)" stroke-width="6"/>
+            <circle cx="30" cy="30" r="24" fill="none" stroke="#114e24" stroke-width="6" stroke-dasharray="151 151" stroke-linecap="round" transform="rotate(-90 30 30)"/>
+            <text x="30" y="34" text-anchor="middle" font-size="13" font-weight="800" fill="#114e24">0%</text>
+          </svg>
+          <div class="ring-copy">
+            <strong>0 / 15</strong>
+            <span>False Alarms</span>
+            <small>8/8 tricky safe</small>
+          </div>
         </div>
-        <div class="kpi-card">
-          <strong>&lt;5 ms / ~203 ms</strong>
-          <span>On-Device + Cloud Speed</span>
-          <small>Local rules offline · Groq Qwen 3.8 online</small>
+
+        <div class="ring-card">
+          <svg class="ring-svg" viewBox="0 0 60 60">
+            <circle cx="30" cy="30" r="24" fill="none" stroke="rgba(217,93,43,0.16)" stroke-width="6"/>
+            <circle cx="30" cy="30" r="24" fill="none" stroke="#d95d2b" stroke-width="6" stroke-dasharray="136 151" stroke-linecap="round" transform="rotate(-90 30 30)"/>
+            <text x="30" y="34" text-anchor="middle" font-size="12" font-weight="800" fill="#d95d2b">&lt;5ms</text>
+          </svg>
+          <div class="ring-copy">
+            <strong>~203 ms</strong>
+            <span>Cloud AI Speed</span>
+            <small>Local &lt;5ms offline</small>
+          </div>
         </div>
-        <div class="kpi-card">
-          <strong>8 Langs · 72 Voices</strong>
-          <span>Offline Human Audio</span>
-          <small>Studio Indian voices · zero robot TTS</small>
+
+        <div class="ring-card">
+          <svg class="ring-svg" viewBox="0 0 60 60">
+            <circle cx="30" cy="30" r="24" fill="none" stroke="rgba(47,59,105,0.16)" stroke-width="6"/>
+            <circle cx="30" cy="30" r="24" fill="none" stroke="#2f3b69" stroke-width="6" stroke-dasharray="151 151" stroke-linecap="round" transform="rotate(-90 30 30)"/>
+            <text x="30" y="34" text-anchor="middle" font-size="13" font-weight="800" fill="#2f3b69">8</text>
+          </svg>
+          <div class="ring-copy">
+            <strong>72 Clips</strong>
+            <span>Indian Voices</span>
+            <small>100% offline MP3</small>
+          </div>
         </div>
       </div>
 
       <div class="acc-split">
-        <!-- LEFT: EXACT SCORING METRICS & DECISION THRESHOLDS -->
+        <!-- LEFT: VISUAL WEIGHT BARS (NO TEXT TABLE!) -->
         <div class="panel-box">
-          <h3><svg class="ic" style="color:var(--fathom)"><use href="#i-cpu"/></svg>Decision Thresholds &amp; Weighted Scoring Formula</h3>
+          <h3><svg class="ic" style="color:var(--fathom)"><use href="#i-cpu"/></svg>Scoring Layers &amp; Thresholds</h3>
 
-          <div class="gauge-wrap">
-            <div class="gauge-bar">
-              <div class="gauge-needle" id="accNeedle" style="left:4%"></div>
-            </div>
+          <div>
+            <div class="gauge-bar"><div class="gauge-needle" id="accNeedle"></div></div>
             <div class="gauge-labels">
-              <span>0–29 · SAFE (Silent)</span>
-              <span>30–64 · CAREFUL</span>
-              <span>65–100 · SCAM ALERT</span>
+              <span>0–29 SAFE</span>
+              <span>30–64 CAUTION</span>
+              <span>65–100 SCAM</span>
             </div>
           </div>
 
-          <table class="metrics-tbl">
-            <thead>
-              <tr><th>Detection Layer</th><th>What It Measures</th><th>Weight / Action</th></tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td>Layer 1 · Signals</td>
-                <td>14 Indian scam categories: Police/Gov, Bank KYC, OTP/PIN, UPI QR Collect, Challan APK, Sextortion, Fake Relative, Secrecy, Money</td>
-                <td><span class="wt-pill r">+10 to +85 pts</span></td>
-              </tr>
-              <tr>
-                <td>Combo Multipliers</td>
-                <td>9 pair bonuses so isolated words don't over-fire: <em>Authority+Money (+25)</em>, <em>Gov+Threat (+20)</em>, <em>Secrecy+Pressure (+20)</em>, <em>Family+Money (+25)</em></td>
-                <td><span class="wt-pill r">+8 to +25 pts</span></td>
-              </tr>
-              <tr>
-                <td>Safe-Context Shield</td>
-                <td>Negation &amp; real-life guard: scam-news talk (<em>"news mein scam, OTP mat dena"</em>), real bank/police branch visits, friend repayments, hostel fees</td>
-                <td><span class="wt-pill g">Forces 0 SAFE</span></td>
-              </tr>
-              <tr>
-                <td>Layer 2 · Triad</td>
-                <td>Catches subtle buzzword-free scripts combining <strong>Authority/Fear + Link/Approve + Time/Secrecy Pressure</strong></td>
-                <td><span class="wt-pill">+26 to +42 pts</span></td>
-              </tr>
-              <tr>
-                <td>Layer 3 · Open AI</td>
-                <td>Unseen zero-keyword scams (e.g., gift cards): <strong>Groq Qwen 3.8 27B</strong> → <strong>GPT-OSS 120B</strong> → <strong>OpenRouter Free</strong> (never overrides Safe Shield)</td>
-                <td><span class="wt-pill">~203ms Backup</span></td>
-              </tr>
-            </tbody>
-          </table>
+          <div class="wbar-stack">
+            <div class="wbar-row danger">
+              <div class="wbar-top"><span>L1 · 14 Scam Signals</span><em>+10 to +85 pts</em></div>
+              <div class="wbar-track"><div class="wbar-fill" style="width:85%"></div></div>
+              <div class="wbar-pills"><span class="wmini">Police +14</span><span class="wmini">Secrecy +28</span><span class="wmini">Money +34</span><span class="wmini">OTP +70</span><span class="wmini">Digital Arrest +85</span></div>
+            </div>
+
+            <div class="wbar-row terra">
+              <div class="wbar-top"><span>9 Combo Multipliers</span><em>+8 to +25 pts</em></div>
+              <div class="wbar-track"><div class="wbar-fill" style="width:45%"></div></div>
+              <div class="wbar-pills"><span class="wmini">Gov + Money +25</span><span class="wmini">Secrecy + Threat +20</span><span class="wmini">Family + Money +25</span></div>
+            </div>
+
+            <div class="wbar-row shield">
+              <div class="wbar-top"><span>Safe-Context Shield</span><em>FORCES 0 SAFE</em></div>
+              <div class="wbar-pills"><span class="wmini">Scam News Talk</span><span class="wmini">Bank Branch Visit</span><span class="wmini">Hostel / Dinner</span></div>
+            </div>
+
+            <div class="wbar-row indigo">
+              <div class="wbar-top"><span>L2 Triad + L3 Open AI</span><em>~203ms Backup</em></div>
+              <div class="wbar-track"><div class="wbar-fill" style="width:98%"></div></div>
+              <div class="wbar-pills"><span class="wmini">Groq Qwen 3.8</span><span class="wmini">GPT-OSS 120B</span><span class="wmini">OpenRouter Free</span></div>
+            </div>
+          </div>
         </div>
 
         <!-- RIGHT: REAL-TIME INTERACTIVE ACCURACY LAB -->
         <div class="panel-box">
-          <h3><svg class="ic" style="color:var(--terra)"><use href="#i-spark"/></svg>Test the Live Scoring Engine Right Here</h3>
+          <h3><svg class="ic" style="color:var(--terra)"><use href="#i-spark"/></svg>Live Engine Tester</h3>
 
           <div class="lab-presets">
-            <button class="lab-chip s" data-lab="digital" type="button"><span>Digital Arrest Threat</span><em>Scam</em></button>
-            <button class="lab-chip s" data-lab="olx" type="button"><span>OLX Army QR Collect</span><em>Scam</em></button>
-            <button class="lab-chip g" data-lab="news" type="button"><span>Mummy Scam News</span><em>Safe!</em></button>
-            <button class="lab-chip ai" data-lab="giftcard" type="button"><span>Apple Gift Card (0 Keywords)</span><em>Layer 3</em></button>
+            <button class="lab-chip s" data-lab="digital" type="button"><span>Digital Arrest</span><em>Scam</em></button>
+            <button class="lab-chip s" data-lab="olx" type="button"><span>OLX QR</span><em>Scam</em></button>
+            <button class="lab-chip g" data-lab="news" type="button"><span>Scam News</span><em>Safe</em></button>
+            <button class="lab-chip ai" data-lab="giftcard" type="button"><span>Gift Card AI</span><em>L3</em></button>
           </div>
 
           <form class="lab-form" id="labForm" autocomplete="off">
-            <input id="labInput" type="text" placeholder="Type any English, Hindi, or Hinglish line to score live…">
+            <input id="labInput" type="text" placeholder="Type any English / Hindi / Hinglish line…">
             <button type="submit">Score</button>
           </form>
 
           <div class="lab-out" id="labOut" data-lvl="safe">
             <div class="lab-top">
-              <span class="lab-verdict" id="labVerdict">READY · Tap a preset or type above</span>
+              <span class="lab-verdict" id="labVerdict">TAP ANY PRESET</span>
               <span class="lab-score" id="labScore">0 / 100</span>
             </div>
-            <div class="lab-layer" id="labLayer">Runs the exact same RukoDetector (&lt;5ms) + live /api/analyze-ai server</div>
+            <div class="lab-layer" id="labLayer">RukoDetector (&lt;5ms) + Groq Qwen 3.8 (~203ms)</div>
             <div class="lab-sigs" id="labSigs">
-              <span class="lab-sig">14 Scam Families</span>
-              <span class="lab-sig">9 Combo Multipliers</span>
-              <span class="lab-sig">Safe-Context Negation Shield</span>
+              <span class="lab-sig">14 Signals</span>
+              <span class="lab-sig">9 Combos</span>
+              <span class="lab-sig">Safe Shield</span>
             </div>
           </div>
         </div>
@@ -1172,63 +1225,59 @@
     </section>
 
     <!-- ==========================================================
-         BOARD 4: 8 LANGUAGES, PRIVACY & NATIONAL SCALABILITY
+         BOARD 4: BIG-NUMBER SCALE CARDS + 8 STUDIO VOICES
          ========================================================== -->
     <section class="board" id="sec-scale">
       <div class="b-head">
         <div>
-          <div class="b-eyebrow">Step 4 · 8 Indian Languages, Privacy &amp; Scalability</div>
-          <h2>Built to Scale Across 1 Billion Indian Phones at Under ₹4 / User / Year</h2>
-          <p class="b-sub">Click any language below to hear Ruko's real offline studio voice — zero robotic browser TTS, zero internet required.</p>
+          <div class="b-eyebrow">04 · Scale &amp; Voices</div>
+          <h2>Privacy-First Scale Across India</h2>
         </div>
-        <span class="b-tag terra">Free Forever for Families · B2B2C Bank SDK</span>
+        <span class="b-tag terra">Free B2C · B2B2C Bank SDK</span>
       </div>
 
       <div class="scale-grid">
         <article class="sc-card">
-          <span class="sc-ico"><svg class="ic"><use href="#i-lock"/></svg></span>
-          <strong>100% On-Device Contacts</strong>
-          <p>Contacts and family numbers stay strictly in local device storage — never uploaded, never sold, zero ads.</p>
+          <div class="sc-top"><span class="sc-ico"><svg class="ic"><use href="#i-lock"/></svg></span><span class="sc-num">0%</span></div>
+          <strong>Contacts Uploaded</strong>
+          <small>100% on-device storage</small>
         </article>
 
         <article class="sc-card">
-          <span class="sc-ico"><svg class="ic"><use href="#i-cpu"/></svg></span>
-          <strong>&lt; ₹4 / User / Yr Cost</strong>
-          <p>95% of calls are scored locally in &lt;5ms with 72 bundled MP3 voices. Cloud AI runs only on ambiguous calls.</p>
+          <div class="sc-top"><span class="sc-ico"><svg class="ic"><use href="#i-cpu"/></svg></span><span class="sc-num">&lt;₹4</span></div>
+          <strong>Cost / User / Year</strong>
+          <small>95% calls scored offline</small>
         </article>
 
         <article class="sc-card">
-          <span class="sc-ico"><svg class="ic"><use href="#i-users"/></svg></span>
-          <strong>2× Viral Family Wedge</strong>
-          <p>Adult children install Ruko for both parents and become their WhatsApp Guardian — organic growth at ₹0–₹12 CAC.</p>
+          <div class="sc-top"><span class="sc-ico"><svg class="ic"><use href="#i-users"/></svg></span><span class="sc-num">2×</span></div>
+          <strong>Viral Family Loop</strong>
+          <small>Child installs for 2 parents</small>
         </article>
 
         <article class="sc-card">
-          <span class="sc-ico"><svg class="ic"><use href="#i-bldg"/></svg></span>
-          <strong>SIP Bridge + Bank SDK</strong>
-          <p>Production mobile uses App-Store-safe Call-Forwarding SIP Bridge + Pre-UPI Bank SDK (₹30–₹60/yr · 50L users = ₹17.5 Cr ARR).</p>
+          <div class="sc-top"><span class="sc-ico"><svg class="ic"><use href="#i-bldg"/></svg></span><span class="sc-num">₹17.5Cr</span></div>
+          <strong>ARR @ 50L Users</strong>
+          <small>SIP Bridge + Bank SDK (₹30–60/yr)</small>
         </article>
       </div>
 
       <div class="lang-strip" id="langStrip">
-        <span class="sim-lbl" style="margin-right:4px"><svg class="ic xs"><use href="#i-vol"/></svg>Hear 8 Studio Voices:</span>
-        <button class="lang-pill" data-voice="hi" type="button">हिंदी · Swara</button>
-        <button class="lang-pill" data-voice="en" type="button">English · Neerja</button>
-        <button class="lang-pill" data-voice="mr" type="button">मराठी · Aarohi</button>
-        <button class="lang-pill" data-voice="ta" type="button">தமிழ் · Pallavi</button>
-        <button class="lang-pill" data-voice="te" type="button">తెలుగు · Shruti</button>
-        <button class="lang-pill" data-voice="bn" type="button">বাংলা · Tanishaa</button>
-        <button class="lang-pill" data-voice="gu" type="button">ગુજરાતી · Dhwani</button>
-        <button class="lang-pill" data-voice="kn" type="button">ಕನ್ನಡ · Sapna</button>
+        <span class="sim-lbl" style="margin-right:4px"><svg class="ic xs"><use href="#i-vol"/></svg>8 Offline Voices</span>
+        <button class="lang-pill" data-voice="hi" type="button">हिंदी</button>
+        <button class="lang-pill" data-voice="en" type="button">English</button>
+        <button class="lang-pill" data-voice="mr" type="button">मराठी</button>
+        <button class="lang-pill" data-voice="ta" type="button">தமிழ்</button>
+        <button class="lang-pill" data-voice="te" type="button">తెలుగు</button>
+        <button class="lang-pill" data-voice="bn" type="button">বাংলা</button>
+        <button class="lang-pill" data-voice="gu" type="button">ગુજરાતી</button>
+        <button class="lang-pill" data-voice="kn" type="button">ಕನ್ನಡ</button>
       </div>
 
       <div class="cta-banner">
-        <div>
-          <h3>When the scammer's voice is on the phone, Ruko's voice is in the room.</h3>
-          <p>Switch seamlessly to the live working prototype to screen a dummy call, test live Whisper mic, or share the phone QR code.</p>
-        </div>
+        <h3>When the scammer's voice is on the phone, Ruko's voice is in the room.</h3>
         <a class="cta-go" href="index.html">
-          <span>Open Live Working Prototype</span>
+          <span>Open Live Prototype</span>
           <svg class="ic"><use href="#i-arrow"/></svg>
         </a>
       </div>
