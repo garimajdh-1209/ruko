@@ -2072,7 +2072,7 @@
     });
   });
   $("inviteParentsBtn").addEventListener("click", function () {
-    const invite = "Namaste! Install Ruko (https://garimajdh-1209.github.io/ruko/) on your phone so it warns you out loud in our language if a fake police, bank OTP, or WhatsApp scam call arrives.";
+    const invite = "Namaste! Install Ruko (https://ruko-1saw.onrender.com/) on your phone so it warns you out loud in our language if a fake police, bank OTP, or WhatsApp scam call arrives.";
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(invite).catch(function () {});
     window.open(waUrlFor("", invite), "_blank", "noopener");
   });
@@ -2145,7 +2145,7 @@
     $("qrShareDesktop").addEventListener("click", function () {
       const savedPublic = localStorage.getItem("ruko.publicUrl") || "";
       const defaultUrl = /^https?:\/\/(localhost|127\.0\.0\.1)/i.test(window.location.origin)
-        ? (savedPublic || "https://garimajdh-1209.github.io/ruko/")
+        ? (savedPublic || "https://ruko-1saw.onrender.com/")
         : (window.location.origin + window.location.pathname);
       updateQrPreview(defaultUrl);
       if ($("qrOverlay")) $("qrOverlay").hidden = false;
