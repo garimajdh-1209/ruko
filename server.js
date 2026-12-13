@@ -151,17 +151,29 @@ function resolveLLMChain(env) {
       headers: {}
     });
   }
-  // 2. Groq Open-Source Llama (free tier, ~250ms, ultra-reliable for live demos)
+  // 2. Groq Open-Source Llama Flagship (70B primary -> 8B 14.4K/day high-quota backup)
   if (env.GROQ_API_KEY) {
+    const primary = env.GROQ_MODEL || "llama-3.3-70b-versatile";
     chain.push({
       kind: "openai-compatible",
       url: "https://api.groq.com/openai/v1/chat/completions",
       apiKey: env.GROQ_API_KEY,
-      model: env.GROQ_MODEL || "llama-3.1-8b-instant",
-      provider: "Groq Llama (Layer 3 Open-Source)",
-      shortLabel: "Groq Llama",
+      model: primary,
+      provider: "Groq Llama 70B (Layer 3 Open-Source)",
+      shortLabel: "Groq Llama 70B",
       headers: {}
     });
+    if (primary !== "llama-3.1-8b-instant") {
+      chain.push({
+        kind: "openai-compatible",
+        url: "https://api.groq.com/openai/v1/chat/completions",
+        apiKey: env.GROQ_API_KEY,
+        model: "llama-3.1-8b-instant",
+        provider: "Groq Llama 8B (Layer 3 Backup)",
+        shortLabel: "Groq Llama 8B",
+        headers: {}
+      });
+    }
   }
   // 3. OpenRouter Free Models Router ($0 automatic backup)
   if (env.OPENROUTER_API_KEY) {
@@ -348,36 +360,51 @@ function normalizeTranscribeUrl(baseUrl) {
   return clean + "/audio/transcriptions";
 }
 
-function resolveSTTConfig(env) {
+function resolveSTTChain(env) {
   env = env || process.env;
+  const chain = [];
   // 1. Generic OpenAI-compatible hackathon STT slot (Wispr/Groq/Whisper proxy)
   if (env.STT_BASE_URL && env.STT_API_KEY) {
-    return {
+    chain.push({
       url: normalizeTranscribeUrl(env.STT_BASE_URL),
       apiKey: env.STT_API_KEY,
-      model: env.STT_MODEL || "whisper-large-v3-turbo",
+      model: env.STT_MODEL || "whisper-large-v3",
       shortLabel: env.STT_PROVIDER_NAME || "Hackathon Whisper"
-    };
+    });
   }
-  // 2. Groq Whisper (free tier, ~300ms multilingual Indian speech)
+  // 2. Groq Open-Source Whisper Flagship (whisper-large-v3 -> whisper-large-v3-turbo fallback)
   if (env.GROQ_API_KEY) {
-    return {
+    const primary = env.GROQ_STT_MODEL || "whisper-large-v3";
+    chain.push({
       url: "https://api.groq.com/openai/v1/audio/transcriptions",
       apiKey: env.GROQ_API_KEY,
-      model: env.GROQ_STT_MODEL || "whisper-large-v3-turbo",
-      shortLabel: "Groq Whisper"
-    };
+      model: primary,
+      shortLabel: "Groq Whisper v3"
+    });
+    if (primary !== "whisper-large-v3-turbo") {
+      chain.push({
+        url: "https://api.groq.com/openai/v1/audio/transcriptions",
+        apiKey: env.GROQ_API_KEY,
+        model: "whisper-large-v3-turbo",
+        shortLabel: "Groq Whisper Turbo"
+      });
+    }
   }
   // 3. OpenAI Whisper
   if (env.OPENAI_API_KEY) {
-    return {
+    chain.push({
       url: "https://api.openai.com/v1/audio/transcriptions",
       apiKey: env.OPENAI_API_KEY,
       model: env.OPENAI_STT_MODEL || "whisper-1",
       shortLabel: "OpenAI Whisper"
-    };
+    });
   }
-  return null;
+  return chain;
+}
+
+function resolveSTTConfig(env) {
+  const chain = resolveSTTChain(env);
+  return chain.length ? chain[0] : null;
 }
 
 const WHISPER_NOISE_RE = /^(?:thank you\.?|thanks for watching\.?!*|you\.?|bye\.?|subtitles by.*|amara\.org.*|\.+|\s*)$/i;
@@ -409,12 +436,8 @@ function extForMime(mime) {
   return { ext: "webm", mime: "audio/webm" };
 }
 
-async function runCloudSTT(audioBuf, contentType, langCode, env) {
-  const cfg = resolveSTTConfig(env || process.env);
-  if (!cfg || !audioBuf || !audioBuf.length || typeof fetch !== "function" || typeof FormData !== "function") return null;
-
+async function callSingleSTT(cfg, audioBuf, contentType, langCode, timeoutMs) {
   const t0 = Date.now();
-  const timeoutMs = Math.max(2000, Math.min(15000, Number((env || process.env).STT_TIMEOUT_MS || 8000)));
   const controller = typeof AbortController === "function" ? new AbortController() : null;
   const timer = controller ? setTimeout(function () { controller.abort(); }, timeoutMs) : null;
 
@@ -426,7 +449,6 @@ async function runCloudSTT(audioBuf, contentType, langCode, env) {
     form.append("temperature", "0");
     form.append("prompt", "Indian phone call speech in English, Hindi, Hinglish or regional Indian language (OTP, KYC, police, digital arrest, UPI, bank, courier).");
     const normLang = String(langCode || "").toLowerCase().slice(0, 2);
-    // Keep hi/en open so code-mixed Hinglish transcribes cleanly; hint regional scripts explicitly
     if (/^(mr|ta|te|bn|gu|kn)$/.test(normLang)) form.append("language", normLang);
 
     const r = await fetch(cfg.url, {
@@ -445,6 +467,17 @@ async function runCloudSTT(audioBuf, contentType, langCode, env) {
   } finally {
     if (timer) clearTimeout(timer);
   }
+}
+
+async function runCloudSTT(audioBuf, contentType, langCode, env) {
+  const chain = resolveSTTChain(env || process.env);
+  if (!chain.length || !audioBuf || !audioBuf.length || typeof fetch !== "function" || typeof FormData !== "function") return null;
+  const timeoutMs = Math.max(2000, Math.min(15000, Number((env || process.env).STT_TIMEOUT_MS || 8000)));
+  for (let i = 0; i < chain.length; i++) {
+    const res = await callSingleSTT(chain[i], audioBuf, contentType, langCode, timeoutMs);
+    if (res) return res;
+  }
+  return null;
 }
 
 function createServer() {
