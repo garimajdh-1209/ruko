@@ -1295,9 +1295,9 @@
       let simTimers = [];
       let voiceAudio = null;
       let llmConnected = false;
-      let llmProvider = "";
+      let llmProvider = "Cloud AI";
 
-      fetch("/health").then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+      const healthReady = fetch("/health").then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
         if (!j) return;
         llmConnected = !!j.llmConnected;
         llmProvider = j.llmProvider || "Cloud AI";
@@ -1507,14 +1507,17 @@
         const v = D.analyse(clean);
         paintLab(v, null);
         const safeSuppressed = !!(v.xray && v.xray.safeContext && v.xray.safeContext.length > 0);
-        if (allowCloud && llmConnected && v.level !== "scam" && !safeSuppressed) {
-          $("labLayer").textContent = "Checking Layer 3 Open-Source AI (" + llmProvider + ")…";
-          fetch("/api/analyze-ai", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ transcript: clean })
-          }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
-            if (j && j.mode === "hybrid-cloud-llm" && j.result) paintLab(v, j.result);
+        if (allowCloud && v.level !== "scam" && !safeSuppressed) {
+          healthReady.then(function () {
+            if (!llmConnected) return;
+            $("labLayer").textContent = "Checking Layer 3 Open-Source AI (" + llmProvider + ")…";
+            return fetch("/api/analyze-ai", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ transcript: clean })
+            }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+              if (j && j.mode === "hybrid-cloud-llm" && j.result) paintLab(v, j.result);
+            });
           }).catch(function () {});
         }
       }
